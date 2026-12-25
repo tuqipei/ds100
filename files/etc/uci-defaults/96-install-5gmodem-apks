@@ -1,0 +1,21 @@
+#!/bin/sh
+# First boot: install the bundled 5G modem packages (offline, from /etc/apk-local)
+LOG=/tmp/5gmodem-apk-install.log
+: > "$LOG" 2>/dev/null
+
+cd /etc/apk-local || exit 0
+
+for p in luci-app-5gmodem-lite-4.2.30-r1.apk 5gmodem-mtk-at-1.4-r2.apk; do
+	[ -f "$p" ] || continue
+	apk add --allow-untrusted "$p" >>"$LOG" 2>&1 || \
+		apk add --allow-untrusted --force-non-repository "$p" >>"$LOG" 2>&1
+done
+
+# refresh services so the new LuCI application shows up immediately
+[ -x /etc/init.d/rpcd ] && /etc/init.d/rpcd reload >>"$LOG" 2>&1
+[ -x /etc/init.d/uhttpd ] && /etc/init.d/uhttpd reload >>"$LOG" 2>&1
+
+# the packages are installed now, free the flash space
+rm -f /etc/apk-local/*.apk
+
+exit 0
