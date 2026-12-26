@@ -3,9 +3,8 @@
 仓库地址：<https://github.com/tuqipei/ds100-openwrt>
 
 本仓库保存 DS100 的 GitHub Actions 自动编译工作流、关键源文件和完整补丁。
-工作流会自动下载固定提交的 OpenWrt / U-Boot / luci-app-5gmodem 源码，构建
-统一 multi-layout FIP、128MiB 固件和 256MiB 固件，并把结果作为 Actions
-artifacts 上传。
+**FIP 与固件已拆成两个独立 workflow**，各自手动触发，不会在同一次运行中
+同时编译两者。
 
 ## 当前版本 V3
 
@@ -23,16 +22,19 @@ artifacts 上传。
 
 ## 自动编译
 
-在 Actions → **Build DS100 V3 Firmware and FIP** → **Run workflow** 即可手动
-触发；修改 `.github/workflows/build-openwrt.yml` 并推送到 `main` 也会触发。
-只改 README/version.json 不会重复触发编译。
+两个 workflow 都只支持 **workflow_dispatch（手动触发）**，push 不会自动
+开始编译：
 
-完成后在该次运行页面的 Artifacts 下载：
+1. 固件：Actions → **Build DS100 V3 Firmware** → **Run workflow**
+   - 只编译 128MiB、256MiB 固件
+   - 完成后下载 artifact `ds100-V3-firmware`
+   - 约 1.5 小时
+2. FIP：Actions → **Build DS100 V3 FIP** → **Run workflow**
+   - 只编译统一 multi-layout FIP
+   - 完成后下载 artifact `ds100-V3-fip`
+   - 约 1～2 分钟
 
-- `ds100-V3-firmware`：两个 sysupgrade、两份 manifest、128m initramfs、5gmodem 包
-- `ds100-V3-fip`：统一的 multi-layout FIP
-
-完整运行约 1.5 小时，FIP 和固件是两个并行 job。
+两个 workflow 目录互相独立；可以只跑其中一个，也可以分别手动运行。
 
 ## 固定源码
 
@@ -42,13 +44,14 @@ artifacts 上传。
 - luci-app-5gmodem：`tuqipei/luci-app-5gmodem`，commit
   `235e183f0d953cac18ba102b683196f86e7c657f`
 
-这些写在 `.github/workflows/build-openwrt.yml` 顶部的 `env:` 中，也记录在
+这些写在两个 workflow 顶部的 `env:` 中，也记录在
 `version.json`。
 
 ## 仓库结构
 
 ```
-.github/workflows/build-openwrt.yml      自动编译工作流
+.github/workflows/build-fip.yml          只编译 FIP 的独立工作流
+.github/workflows/build-firmware.yml     只编译固件的独立工作流
 VERSION.txt                              当前版本 V3
 version.json                             固定源码与版本信息
 README.md
@@ -81,11 +84,11 @@ commit 下载源码，不依赖把这几百 MB 源码上传到本仓库。
 ## 以后升级 V4
 
 1. 在源仓库提交新改动，拿到新的 OpenWrt / U-Boot commit；
-2. 更新 `.github/workflows/build-openwrt.yml` 顶部：
-   - `DS100_VERSION: V4`
-   - `OPENWRT_REF`、`BL_REF`（以及需要时的 `MODEM_REF`）
+2. 在 `build-firmware.yml` 顶部更新 `DS100_VERSION: V4`、`OPENWRT_REF`、
+   `MODEM_REF`；在 `build-fip.yml` 顶部更新 `DS100_VERSION: V4`、`BL_REF`；
 3. 更新 `version.json`、`VERSION.txt`、`files/` 和 `patches/`；
-4. 推送后工作流会生成 `ds100-V4-firmware` / `ds100-V4-fip`。
+4. 推送后到 Actions 页面分别手动运行 `Build DS100 V4 Firmware` 和
+   `Build DS100 V4 FIP`，生成 `ds100-V4-firmware` / `ds100-V4-fip`。
 
 ## 注意
 

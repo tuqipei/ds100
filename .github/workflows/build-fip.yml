@@ -1,0 +1,63 @@
+name: Build DS100 V3 FIP
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DS100_VERSION: V3
+  BL_REPO: tuqipei/bl-mt798x-dhcpd
+  BL_REF: 263e1b48f6f970d596bd31e8b9352936bfddb524
+
+jobs:
+  fip:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout build kit
+        uses: actions/checkout@v4
+
+      - name: Install FIP build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-aarch64-linux-gnu build-essential \
+            flex bison libssl-dev device-tree-compiler qemu-user-binfmt \
+            nodejs npm rename tar python3 bc ca-certificates curl git
+
+      - name: Download bl-mt798x-dhcpd source
+        run: |
+          set -euo pipefail
+          mkdir -p src/bl-mt798x-dhcpd
+          curl -fsSL --retry 3 -o bl.tar.gz \
+            "https://codeload.github.com/${BL_REPO}/tar.gz/${BL_REF}"
+          tar -xzf bl.tar.gz -C src/bl-mt798x-dhcpd --strip-components=1
+          test -f src/bl-mt798x-dhcpd/uboot-mtk-20250711/configs/mt7981_ds100_multi_layout_defconfig
+          test -f src/bl-mt798x-dhcpd/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
+          grep -q 'mediatek,hwver' src/bl-mt798x-dhcpd/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
+          grep -q 'timer@10008000' src/bl-mt798x-dhcpd/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
+
+      - name: Build unified multi-layout FIP
+        run: |
+          set -euo pipefail
+          cd src/bl-mt798x-dhcpd
+          BOARD=ds100 VERSION=2025 VARIANT=default \
+            MULTI_LAYOUT=1 FIXED_MTDPARTS=1 COPY_BL2=0 SILENT=Y \
+            bash build.sh
+
+      - name: Collect FIP
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          cp -v src/bl-mt798x-dhcpd/output/fip-*.bin out/
+          (cd out && sha256sum * > sha256sums)
+          ls -lh out
+
+      - name: Upload FIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ds100-${{ env.DS100_VERSION }}-fip
+          path: out/
+          if-no-files-found: error
+
