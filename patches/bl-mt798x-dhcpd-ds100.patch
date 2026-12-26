@@ -1,7 +1,7 @@
 From 4f0542b44d00805c4623e28ec722701800ff7e48 Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Sat, 26 Dec 2026 21:07:04 +0800
-Subject: [PATCH] ds100: fix U-Boot serial and SPI clock providers
+Subject: [PATCH 1/2] ds100: fix U-Boot serial and SPI clock providers
 
 ---
  .../configs/mt7981_ds100_defconfig            |   9 +
@@ -1073,3 +1073,52 @@ index 000000000..7947740dc
 +		reg = <0x40000000 0x10000000>;
 +	};
 +};
+
+From 74371aab98fea472993de956278ee6cace8a35c4 Mon Sep 17 00:00:00 2001
+From: tuqipei <tuqipei@qq.com>
+Date: Sat, 26 Dec 2026 22:01:57 +0800
+Subject: [PATCH 2/2] ds100: use 2500base-x GMAC0 link for MT7531 switch
+
+---
+ uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts             | 4 ++--
+ uboot-mtk-20250711/dts/upstream/src/arm/arm/mt7981-ds100.dts | 4 ++--
+ 2 files changed, 4 insertions(+), 4 deletions(-)
+
+diff --git a/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts b/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
+index 7947740dc..a0f95c4e6 100644
+--- a/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
++++ b/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
+@@ -291,12 +291,12 @@
+ 		#size-cells = <0x00>;
+ 		status = "okay";
+ 		mediatek,gmac-id = <0x00>;
+-		phy-mode = "sgmii";
++		phy-mode = "2500base-x";
+ 		mediatek,switch = "mt7531";
+ 		reset-gpios = <0x0b 0x27 0x00>;
+ 
+ 		fixed-link {
+-			speed = <0x3e8>;
++			speed = <0x9c4>;
+ 			full-duplex;
+ 		};
+ 	};
+diff --git a/uboot-mtk-20250711/dts/upstream/src/arm/arm/mt7981-ds100.dts b/uboot-mtk-20250711/dts/upstream/src/arm/arm/mt7981-ds100.dts
+index 7947740dc..a0f95c4e6 100644
+--- a/uboot-mtk-20250711/dts/upstream/src/arm/arm/mt7981-ds100.dts
++++ b/uboot-mtk-20250711/dts/upstream/src/arm/arm/mt7981-ds100.dts
+@@ -291,12 +291,12 @@
+ 		#size-cells = <0x00>;
+ 		status = "okay";
+ 		mediatek,gmac-id = <0x00>;
+-		phy-mode = "sgmii";
++		phy-mode = "2500base-x";
+ 		mediatek,switch = "mt7531";
+ 		reset-gpios = <0x0b 0x27 0x00>;
+ 
+ 		fixed-link {
+-			speed = <0x3e8>;
++			speed = <0x9c4>;
+ 			full-duplex;
+ 		};
+ 	};
