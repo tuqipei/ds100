@@ -80,8 +80,8 @@ commit 下载源码，不依赖把这几百 MB 源码上传到本仓库。
 
 ## V4 FIP 校验值（本次只编译 FIP）
 
-- FIP（NMBM ubi 大小修复，run 51960373316）：
-  `0b7f253b8b07675d52121fc64166b4085ee7dfa99ea455aa65f71b93285b96e9`
+- FIP（NMBM ubi 大小修复 + 自动重启/分区保留，run 51963773198）：
+  `793881da9e0b0b9b16a9dad2ebb226b5f19f4bfe25e583564b5eda6322abbc62`
 
 V4 固件本次未编译；V4 固件 workflow 已更新，需要时可在 Actions 手动运行。
 当前已交付固件仍为 V3：128m `499986f3c51ba3989b7fced18bb76afc385dbdfefe378c14689a7000bdb39f4a`，

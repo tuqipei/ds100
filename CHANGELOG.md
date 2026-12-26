@@ -6,7 +6,7 @@
 
 ## 当前交付（V3）
 
-- FIP：`0b7f253b8b07675d52121fc64166b4085ee7dfa99ea455aa65f71b93285b96e9`
+- FIP：`793881da9e0b0b9b16a9dad2ebb226b5f19f4bfe25e583564b5eda6322abbc62`
 - 128MiB sysupgrade：`499986f3c51ba3989b7fced18bb76afc385dbdfefe378c14689a7000bdb39f4a`
 - 256MiB sysupgrade：`7bb0b43f5c4cdee1767b22e2641142a7c9c2d090e23c7eb3160011849e51b354`
 - GitHub Actions：https://github.com/tuqipei/ds100-openwrt/actions/runs/51919749115
@@ -87,6 +87,18 @@
 - FIP 构建：https://github.com/tuqipei/ds100-openwrt/actions/runs/51960373316
 - 新 FIP SHA-256：`0b7f253b8b07675d52121fc64166b4085ee7dfa99ea455aa65f71b93285b96e9`
 - 按要求本次只编译 FIP，V4 固件未编译
+
+### V4 FIP 自动重启与分区保留修复（只更新 FIP）
+
+- 固件升级完成后不再停在 failsafe/命令行：bootstrap UI 下
+  `failsafe_auto_reboot` 未设置时默认开启自动重启
+- 保存 mtd layout 时不再清空 `mtdids`/`mtdparts`，并重新生成当前布局的分区表
+- 修复升级后 `mtd list` 只有 spi-nand0/nmbm0、没有分区，导致
+  `MTD partition 'fip'/'bl2'/'factory' not found` 的问题
+- U-Boot 源码提交：`df54c77378d1994d0d8db6da51c45e4125b68d9f`
+- FIP 构建：https://github.com/tuqipei/ds100-openwrt/actions/runs/51963773198
+- 新 FIP SHA-256：`793881da9e0b0b9b16a9dad2ebb226b5f19f4bfe25e583564b5eda6322abbc62`
+- 固件仍未重新编译
 
 ## V2 — U-Boot Ethernet 修复
 
