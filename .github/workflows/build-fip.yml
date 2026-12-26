@@ -9,7 +9,7 @@ permissions:
 env:
   DS100_VERSION: V4
   BL_REPO: tuqipei/bl-mt798x-dhcpd
-  BL_REF: daee08262d85f4b1f77af4dc037c6f931d9b3e5e
+  BL_REF: df54c77378d1994d0d8db6da51c45e4125b68d9f
 
 jobs:
   fip:
