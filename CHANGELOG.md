@@ -6,7 +6,7 @@
 
 ## 当前交付（V3）
 
-- FIP：`c0f6f70e77ab62d3683efa1e7c3001118a58aa48d27a9612035bed6f99a2855c`
+- FIP：`7e1d300c2a83a9ff24b958c436d6d2404f4bb89393cb00370dc46e2416e7bb74`
 - 128MiB sysupgrade：`499986f3c51ba3989b7fced18bb76afc385dbdfefe378c14689a7000bdb39f4a`
 - 256MiB sysupgrade：`7bb0b43f5c4cdee1767b22e2641142a7c9c2d090e23c7eb3160011849e51b354`
 - GitHub Actions：https://github.com/tuqipei/ds100-openwrt/actions/runs/51919749115
@@ -43,6 +43,21 @@
 - `README.md`、`VERSION.txt`、`version.json`
 - `files/`：内核 DTS、U-Boot DTS、`02_network`、ds100 板级包、U-Boot/ATF 配置
 - `patches/`：OpenWrt 与 U-Boot 的完整补丁
+
+### V3 FIP 启动修复（只更新 FIP）
+
+- 修复 U-Boot 启动日志中的：
+  - `serial_mtk serial@11002000: baud clock not defined`
+  - `No serial driver found`
+  - `resetting ...`
+- UART0 的 clocks 改用当前 U-Boot 支持的 `mediatek,mt7981-infracfg` provider
+  和 `CLK_INFRA_UART0_CK`（clock id 31），并同步 assigned-clock parents
+- SPI0 的 clocks 也改用当前 infracfg clock ID 和正确的 clock-names，避免后续
+  SPI-NAND 环境加载时继续遇到旧 clock provider
+- 只重新生成 FIP，V3 固件不需要重新编译或刷写
+- U-Boot 源码提交：`4f0542b44d00805c4623e28ec722701800ff7e48`
+- FIP 构建：https://github.com/tuqipei/ds100-openwrt/actions/runs/51952092253
+- 新 FIP SHA-256：`7e1d300c2a83a9ff24b958c436d6d2404f4bb89393cb00370dc46e2416e7bb74`
 
 ## V2 — U-Boot Ethernet 修复
 
