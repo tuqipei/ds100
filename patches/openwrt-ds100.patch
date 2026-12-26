@@ -1,7 +1,7 @@
 From 2fe2425435ea222a1bf5e0ddbd6cafc872ac62c2 Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Sat, 26 Dec 2026 01:09:44 +0800
-Subject: [PATCH 01/18] mediatek: filogic: add Dinstar DS100 128MiB and 256MiB
+Subject: [PATCH 01/19] mediatek: filogic: add Dinstar DS100 128MiB and 256MiB
  firmware support
 
 Add two DS100 device profiles using distinct compatible strings:
@@ -2342,7 +2342,7 @@ index d818adc6e4c37f..15d0a8920217c3 100644
 From c2f3099383067092ddfdf4982e807c5209a9c43c Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Sat, 26 Dec 2026 01:15:34 +0800
-Subject: [PATCH 02/18] ds100: let OpenWrt target compiler build 5gmodem
+Subject: [PATCH 02/19] ds100: let OpenWrt target compiler build 5gmodem
  connector
 
 Avoid downloading zig in CI. The luci-app-5gmodem src/Makefile already
@@ -2382,7 +2382,7 @@ index 9d3bc73b636170..a15c2830eb8bd8 100644
 From b9a86d82303ac7623f6b5251131f22222aff1556 Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Sat, 26 Dec 2026 01:21:03 +0800
-Subject: [PATCH 03/18] ds100: build 128MiB and 256MiB profiles in separate
+Subject: [PATCH 03/19] ds100: build 128MiB and 256MiB profiles in separate
  defconfigs
 
 OpenWrt device selection is a Kconfig choice: setting both
@@ -2467,7 +2467,7 @@ index a15c2830eb8bd8..5b99aa74db96f1 100644
 From 14575956b7e62a2af66ffa15604ccd90f9e67275 Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Sat, 26 Dec 2026 03:03:28 +0800
-Subject: [PATCH 04/18] ds100: fix artifact collection after both images built
+Subject: [PATCH 04/19] ds100: fix artifact collection after both images built
 
 Both builds succeeded, but Collect firmware failed: sha256sum * hit the
 out/packages directory. Make the copy loop safe for unmatched globs and
@@ -2504,7 +2504,7 @@ index 5b99aa74db96f1..0faf492163c3f5 100644
 From 780564c0d01b6953043008f786237e93d303a63d Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Sat, 26 Dec 2026 04:49:35 +0800
-Subject: [PATCH 05/18] docs: document Dinstar DS100 128/256MiB firmware and
+Subject: [PATCH 05/19] docs: document Dinstar DS100 128/256MiB firmware and
  unified multi-layout FIP
 
 Record hardware, partition layouts, FIP layout selector usage, build
@@ -2655,7 +2655,7 @@ index 00000000000000..88778daa17e173
 From 75027816859c30ddbd4bdb24ff0dc7d100633b00 Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Sat, 26 Dec 2026 07:58:38 +0800
-Subject: [PATCH 06/18] docs: clarify DS100 is an independent new board
+Subject: [PATCH 06/19] docs: clarify DS100 is an independent new board
 
 Do not imply that the DS100 image or its initial setup depends on the
 older C8-660 board profile.
@@ -2689,7 +2689,7 @@ index 88778daa17e173..dadf0b76c0c213 100644
 From a300ea33e173fc1fbca3a00621da55f8170feef8 Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Sat, 26 Dec 2026 08:01:45 +0800
-Subject: [PATCH 07/18] ds100: set initial root password to root
+Subject: [PATCH 07/19] ds100: set initial root password to root
 
 Set the first-boot LuCI/SSH password to root as requested and rebuild
 both 128MiB and 256MiB firmware variants. Update the board documentation.
@@ -2735,7 +2735,7 @@ index eb71892663daae..301864cb88de3a 100755
 From 8600ca5d443a6c3cbfa806417133a6b7600d5ee4 Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Sat, 26 Dec 2026 08:59:01 +0800
-Subject: [PATCH 08/18] ci: build the unified DS100 FIP from the ds100-fip
+Subject: [PATCH 08/19] ci: build the unified DS100 FIP from the ds100-fip
  branch
 
 The bl-mt798x-dhcpd repository currently rejects workflow dispatches, so
@@ -2814,7 +2814,7 @@ index 00000000000000..acaa1f62ee1ff0
 From a2e5fc8a20354baa73cad0312c38be46363701f1 Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Sat, 26 Dec 2026 09:02:08 +0800
-Subject: [PATCH 09/18] docs: record fixed FIP with mediatek hwver CPU binding
+Subject: [PATCH 09/19] docs: record fixed FIP with mediatek hwver CPU binding
 
 The first FIP hung in print_cpuinfo because the MTK CPU uclass driver
 needs mediatek,hwver on each CPU node. Document the corrected FIP
@@ -2846,7 +2846,7 @@ index 0e7155196ea9e0..a671e702b080c7 100644
 From 3f3b5fe232595fad4a3d632a4495e4b756a169a5 Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Sat, 26 Dec 2026 09:13:51 +0800
-Subject: [PATCH 10/18] docs: record root/root rebuild and corrected FIP
+Subject: [PATCH 10/19] docs: record root/root rebuild and corrected FIP
  checksum
 
 Firmware run 51867968457 sets the initial root password to root.
@@ -2881,7 +2881,7 @@ index a671e702b080c7..71d4dae61a92e1 100644
 From b5221c57c0968129863f0ff9d3901b081d56f42e Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Sat, 26 Dec 2026 10:47:20 +0800
-Subject: [PATCH 11/18] mediatek: filogic: ds100: use lan1 as WAN and add USB
+Subject: [PATCH 11/19] mediatek: filogic: ds100: use lan1 as WAN and add USB
  drivers
 
 The DS100 has four RJ45 ports and no dedicated WAN jack. Configure lan1
@@ -2971,7 +2971,7 @@ index 15d0a8920217c3..4f701b71ee925f 100644
 From dfecd1781c9e4587902c0148eefda77abdd1cb79 Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Sat, 26 Dec 2026 12:15:42 +0800
-Subject: [PATCH 12/18] docs: record lan1 WAN, USB drivers and timer-fixed FIP
+Subject: [PATCH 12/19] docs: record lan1 WAN, USB drivers and timer-fixed FIP
 
 Firmware run 51886070251 uses lan1 as WAN, lan2-lan4 as LAN and includes
 the added USB storage/serial/net/HID drivers. Document the timer fix and
@@ -3026,7 +3026,7 @@ index 5777338b01a5c4..a3078b992f18d5 100644
 From 3c01e59198465971180adbe3f30f43a2c0fedb1a Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Sat, 26 Dec 2026 12:26:48 +0800
-Subject: [PATCH 13/18] docs: rebuild DS100 FIP from the original FIP reference
+Subject: [PATCH 13/19] docs: rebuild DS100 FIP from the original FIP reference
 
 The U-Boot control DT now comes from the original DS100 FIP embedded
 DTB and adds hwver, psci, tick-timer/bootph-all and mtd-layout. Record
@@ -3073,7 +3073,7 @@ index a3078b992f18d5..2abdb02b773448 100644
 From 7df2af92f5e49ef4f23b4270889ee31120b5801d Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Sat, 26 Dec 2026 12:58:23 +0800
-Subject: [PATCH 14/18] ds100: mark firmware release as V1
+Subject: [PATCH 14/19] ds100: mark firmware release as V1
 
 Set the model/device name to DS100 V1, add /etc/ds100-release with
 DS100_FIRMWARE_VERSION=V1, and rebuild both 128MiB and 256MiB images.
@@ -3188,7 +3188,7 @@ index 4f701b71ee925f..d9af8101c1ddc2 100644
 From d11ae962118e7d9964be6f135d110c565b255768 Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Sat, 26 Dec 2026 14:13:50 +0800
-Subject: [PATCH 15/18] docs: record DS100 V1 firmware and FIP
+Subject: [PATCH 15/19] docs: record DS100 V1 firmware and FIP
 
 V1 firmware run 51899864177 and FIP run 51899805791. Model strings and
 /etc/ds100-release carry V1; the next release will be V2.
@@ -3245,7 +3245,7 @@ index 2abdb02b773448..58305a04ae076c 100644
 From 0298b68f3ef5fd961cc3b716f181dc963b61d8ed Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Sat, 26 Dec 2026 14:26:50 +0800
-Subject: [PATCH 16/18] ds100: V2: update labels after U-Boot Ethernet fix
+Subject: [PATCH 16/19] ds100: V2: update labels after U-Boot Ethernet fix
 
 Bump the DS100 firmware/model version and /etc/ds100-release to V2.
 The U-Boot FIP is rebuilt separately from the original-reference DTS
@@ -3334,7 +3334,7 @@ index d9af8101c1ddc2..c802c3f2bff541 100644
 From 7bad79ec0c3ef8aa8d1afd6c8726bf27adc33b27 Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Sat, 26 Dec 2026 15:44:13 +0800
-Subject: [PATCH 17/18] docs: record DS100 V2 and U-Boot Ethernet reset fix
+Subject: [PATCH 17/19] docs: record DS100 V2 and U-Boot Ethernet reset fix
 
 V2 adds topmisc/mediatek,infracfg to the original-reference U-Boot DTB.
 Record firmware run 51909117515, FIP run 51909069248 and their hashes.
@@ -3402,7 +3402,7 @@ index 58305a04ae076c..521c9b09a369fc 100644
 From 66d498683c75f9ff0022aa6afc5000a73a90fbf1 Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Sat, 26 Dec 2026 16:05:03 +0800
-Subject: [PATCH 18/18] mediatek: filogic: ds100: V3: label port0 wan and
+Subject: [PATCH 18/19] mediatek: filogic: ds100: V3: label port0 wan and
  ports1-3 lan1-lan3
 
 Rename the DTS switch labels from lan1..lan4 to wan, lan1, lan2,
@@ -3576,3 +3576,74 @@ index c802c3f2bff541..1cbeeccc2d8848 100644
    DEVICE_VARIANT := 256MiB SPI-NAND
    DEVICE_DTS := mt7981b-dinstar-ds100-256m
    DEVICE_DTS_DIR := ../dts
+
+From 106bd34cb738d4f13d9ffb7e40486d3cb9d25d4f Mon Sep 17 00:00:00 2001
+From: tuqipei <tuqipei@qq.com>
+Date: Sat, 26 Dec 2026 18:00:50 +0800
+Subject: [PATCH 19/19] docs: record DS100 V3 wan/lan1-lan3 naming and GitHub
+ auto build
+
+V3 labels the switch ports wan, lan1, lan2, lan3 in physical order.
+Record the ds100-openwrt workflow run 51919749115 and its hashes.
+---
+ docs/dinstar-ds100.md | 24 ++++++++++++------------
+ 1 file changed, 12 insertions(+), 12 deletions(-)
+
+diff --git a/docs/dinstar-ds100.md b/docs/dinstar-ds100.md
+index 521c9b09a369fc..451adcac1f239c 100644
+--- a/docs/dinstar-ds100.md
++++ b/docs/dinstar-ds100.md
+@@ -1,15 +1,15 @@
+ # Dinstar DS100 128/256 MiB OpenWrt 固件
+ 
+ DS100 是独立的新板级支持，不复用 C8-660 的 DTS、镜像 profile 或板级包。
+-当前固件版本：V2（下一次更新使用 V3）。
++当前固件版本：V3（下一次更新使用 V4）。
+ 
+ ## 硬件
+ 
+ - SoC：MediaTek MT7981B（2 × Cortex-A53）
+ - RAM：256 MiB
+ - SPI-NAND：128 MiB 或 256 MiB；2 KiB 页、128 KiB 擦除块、64 字节 OOB
+-- 以太网：MT7531AE 交换机，port 0–3 对应 `lan1`–`lan4`，port 6 为 CPU
+-- 默认网络：`lan1` 作为 WAN，`lan2`–`lan4` 组成 LAN 网桥；设备没有专用 WAN 网口
++- 以太网：MT7531AE 交换机，port 0–3 的 DTS label 依次为 `wan`、`lan1`、`lan2`、`lan3`，port 6 为 CPU
++- 默认网络：`wan`（第一个 RJ45 口）作为 WAN，`lan1`–`lan3` 组成 LAN 网桥；设备没有专用 WAN 网口
+ - 蜂窝：USB 调制解调器，由 `luci-app-5gmodem` 管理，不再默认占用 WAN
+ - USB：USB3/XHCI 主机以及 USB 存储、USB 转串口、USB 网卡、USB HID 等常用驱动
+ - 无线：MT7976CN / MT7981 内置 Wi-Fi
+@@ -56,9 +56,9 @@ BOARD=ds100 VERSION=2025 VARIANT=default \
+ ```
+ 
+ 本次交付的 FIP 由 `tuqipei/bl-mt798x-dhcpd` 的 `ds100-fip` 分支、提交
+-`40985beb00542033e6139c83a3d53fc3f42582ca` 构建（本仓库 Actions run
+-`51909069248`，工作流 `build-ds100-fip.yml`），大小 984,988 字节，SHA-256
+-`a6d046e33627bf9f4bcddb561f738a90c531e8a962002dce1b87b54571856c81`。
++`263e1b48f6f970d596bd31e8b9352936bfddb524` 构建（GitHub 仓库 Actions run
++`51919749115`，工作流 `build-openwrt.yml`），大小 984,988 字节，SHA-256
++`c0f6f70e77ab62d3683efa1e7c3001118a58aa48d27a9612035bed6f99a2855c`。
+ 其 U-Boot DTS 以原版 FIP（备份中的 `mtd4-FIP.bin`）内嵌的 U-Boot DTB 为
+ 基线重建，保留原版 U-Boot 的时钟、pinctrl、SPI-NAND、GPT timer 和 MT7531
+ Ethernet 绑定，并补充：
+@@ -100,15 +100,15 @@ GitHub Actions 工作流：`.github/workflows/build-ds100.yml`。
+ 生成文件位于 `bin/targets/mediatek/filogic/`，名称包含
+ `dinstar_ds100-128m` 或 `dinstar_ds100-256m`。
+ 
+-本次交付的成功构建为 Actions run `51909117515`，构建提交
+-`0298b68f3ef5fd961cc3b716f181dc963b61d8ed`。生成的 sysupgrade 大小均为
++本次交付的成功构建为 GitHub 仓库 Actions run `51919749115`，构建提交
++`66d498683c75f9ff0022aa6afc5000a73a90fbf1`。生成的 sysupgrade 大小均为
+ 16,496,910 字节，SHA-256 分别为：
+ 
+-- `dinstar_ds100-128m`：`c04b000735820d039170c9fdecb60dcf8ad9352fe7c1e0ffc95798964d3aaaf4`
+-- `dinstar_ds100-256m`：`33ee2c40b1715fb83d948a39aa4c52571ed6fae04eb5ac46d1d80030c98455bc`
++- `dinstar_ds100-128m`：`499986f3c51ba3989b7fced18bb76afc385dbdfefe378c14689a7000bdb39f4a`
++- `dinstar_ds100-256m`：`7bb0b43f5c4cdee1767b22e2641142a7c9c2d090e23c7eb3160011849e51b354`
+ 
+-本版为 V2：DTS 的 model 为 `Dinstar DS100 V2 ...`，rootfs 内含
+-`/etc/ds100-release`，内容为 `DS100_FIRMWARE_VERSION=V2`；下一次更新使用 V3。
++本版为 V3：DTS 的 model 为 `Dinstar DS100 V3 ...`，rootfs 内含
++`/etc/ds100-release`，内容为 `DS100_FIRMWARE_VERSION=V3`；下一次更新使用 V4。
+ 
+ manifest 共 262 个包，包含 `luci-app-5gmodem 4.2.32-r1`、`ds100 1.0-r1` 和
+ `luci-i18n-5gmodem-zh-cn 4.2.32-r1`；rootfs 中包含 qmi-connector（aarch64）

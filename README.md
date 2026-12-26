@@ -59,7 +59,7 @@ files/openwrt/...
     package/ds100/...                    DS100 板级包源码
 files/bl-mt798x-dhcpd/...
     uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
-    uboot-mtk-20250711/configs/mt7981_ds100*.config
+    uboot-mtk-20250711/configs/mt7981_ds100*_defconfig
     atf-20250711/configs-ubi/mt7981_ds100_defconfig
 patches/openwrt-ds100.patch              OpenWrt 完整改动补丁
 patches/bl-mt798x-dhcpd-ds100.patch      U-Boot/ATF 完整改动补丁
@@ -68,6 +68,15 @@ patches/bl-mt798x-dhcpd-ds100.patch      U-Boot/ATF 完整改动补丁
 `files/` 是从固定提交取出的关键文件，方便直接查看（尤其两份 DTS、board.d 和
 U-Boot DTS）；`patches/` 是相对各自上游的完整 diff。工作流本身通过固定
 commit 下载源码，不依赖把这几百 MB 源码上传到本仓库。
+
+## V3 预构建校验值（Actions run 51919749115）
+
+- FIP：`c0f6f70e77ab62d3683efa1e7c3001118a58aa48d27a9612035bed6f99a2855c`
+- 128MiB sysupgrade：`499986f3c51ba3989b7fced18bb76afc385dbdfefe378c14689a7000bdb39f4a`
+- 256MiB sysupgrade：`7bb0b43f5c4cdee1767b22e2641142a7c9c2d090e23c7eb3160011849e51b354`
+
+这些是 GitHub 仓库工作流实际构建出的 V3 产物；重新运行会因 U-Boot 构建时间
+不同而变化，请以每次 run 的 artifacts 和 `sha256sums` 为准。
 
 ## 以后升级 V4
 
