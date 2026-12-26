@@ -11,6 +11,6 @@
     "firmware": "ds100-V1-firmware"
   },
   "initial_root_password": "root",
-  "default_wan": "lan1",
-  "default_lan": ["lan2", "lan3", "lan4"]
+  "default_wan": "wan",
+  "default_lan": ["lan1", "lan2", "lan3"]
 }
