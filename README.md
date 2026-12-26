@@ -80,8 +80,8 @@ commit 下载源码，不依赖把这几百 MB 源码上传到本仓库。
 
 ## V3 预构建校验值
 
-- FIP（串口/SPI 时钟修复，run 51952092253）：
-  `7e1d300c2a83a9ff24b958c436d6d2404f4bb89393cb00370dc46e2416e7bb74`
+- FIP（串口/SPI 时钟 + 2.5G 链路修复，run 51958227686）：
+  `77ced9fe152b408908efe7b05ec2a075b3528efcc330a121cb4812af5ac52bc2`
 - 128MiB sysupgrade：`499986f3c51ba3989b7fced18bb76afc385dbdfefe378c14689a7000bdb39f4a`
 - 256MiB sysupgrade：`7bb0b43f5c4cdee1767b22e2641142a7c9c2d090e23c7eb3160011849e51b354`
 

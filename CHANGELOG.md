@@ -6,7 +6,7 @@
 
 ## 当前交付（V3）
 
-- FIP：`7e1d300c2a83a9ff24b958c436d6d2404f4bb89393cb00370dc46e2416e7bb74`
+- FIP：`77ced9fe152b408908efe7b05ec2a075b3528efcc330a121cb4812af5ac52bc2`
 - 128MiB sysupgrade：`499986f3c51ba3989b7fced18bb76afc385dbdfefe378c14689a7000bdb39f4a`
 - 256MiB sysupgrade：`7bb0b43f5c4cdee1767b22e2641142a7c9c2d090e23c7eb3160011849e51b354`
 - GitHub Actions：https://github.com/tuqipei/ds100-openwrt/actions/runs/51919749115
@@ -58,6 +58,19 @@
 - U-Boot 源码提交：`4f0542b44d00805c4623e28ec722701800ff7e48`
 - FIP 构建：https://github.com/tuqipei/ds100-openwrt/actions/runs/51952092253
 - 新 FIP SHA-256：`7e1d300c2a83a9ff24b958c436d6d2404f4bb89393cb00370dc46e2416e7bb74`
+
+### V3 FIP 链路修复（只更新 FIP）
+
+- 现象：U-Boot 能打印菜单，但 TFTP 报 `ARP Retry count exceeded`，
+  网页后台也无法打开
+- 原因：原版 U-Boot DTB 将 GMAC0 与 MT7531 的 CPU 端口写成 sgmii / 1G；
+  当前 MT7531 switch driver 需要 2500base-x / 2.5G 才会初始化
+  SGMII CPU 端口
+- 修改：`phy-mode = "2500base-x"`，`fixed-link speed = <2500>`（与内核 DTS 一致）
+- U-Boot 源码提交：`74371aab98fea472993de956278ee6cace8a35c4`
+- FIP 构建：https://github.com/tuqipei/ds100-openwrt/actions/runs/51958227686
+- 新 FIP SHA-256：`77ced9fe152b408908efe7b05ec2a075b3528efcc330a121cb4812af5ac52bc2`
+- 只更新 FIP，V3 固件不变
 
 ## V2 — U-Boot Ethernet 修复
 
