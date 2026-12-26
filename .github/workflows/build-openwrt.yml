@@ -1,111 +1,241 @@
-name: Build DS100 Firmware
+name: Build DS100 V1 Firmware and FIP
 
 on:
   workflow_dispatch:
   push:
-    branches: [main]
-    tags: ['v*']
+    branches: [ main, master ]
+
+permissions:
+  contents: read
 
 env:
-  OPENWRT_REPO: https://github.com/openwrt/openwrt.git
+  DS100_VERSION: V1
+  OPENWRT_REPO: tuqipei/openwrt
+  OPENWRT_REF: d11ae962118e7d9964be6f135d110c565b255768
+  BL_REPO: tuqipei/bl-mt798x-dhcpd
+  BL_REF: dd0bd06f18d02c9223b5f1ba97defbf11dbe55d5
+  MODEM_REPO: tuqipei/luci-app-5gmodem
+  MODEM_REF: 235e183f0d953cac18ba102b683196f86e7c657f
 
 jobs:
-  build:
+  fip:
     runs-on: ubuntu-22.04
-    timeout-minutes: 350
+    timeout-minutes: 60
     steps:
-      # Actions 默认只有 ~14GB 可用，OpenWrt 全量编译要 35GB+，必须先清盘
-      - name: 释放磁盘空间
-        uses: jlumbroso/free-disk-space@main
-        with:
-          tool-cache: true
-          android: true
-          dotnet: true
-          haskell: true
-          large-packages: true
-          docker-images: true
-          swap-storage: true
-
-      - name: 检出本仓库
+      - name: Checkout build kit
         uses: actions/checkout@v4
-        with:
-          path: repo
 
-      - name: 安装编译依赖
+      - name: Install FIP build dependencies
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq build-essential clang flex bison g++ gawk \
-            gcc-multilib g++-multilib gettext git libelf-dev libncurses-dev \
-            libssl-dev python3 python3-dev python3-setuptools python3-pyelftools \
-            rsync unzip zlib1g-dev file wget curl ca-certificates \
-            device-tree-compiler u-boot-tools cpio xxd bc time
+          sudo apt-get update
+          sudo apt-get install -y gcc-aarch64-linux-gnu build-essential \
+            flex bison libssl-dev device-tree-compiler qemu-user-binfmt \
+            nodejs npm rename tar python3 bc ca-certificates curl git
+
+      - name: Download bl-mt798x-dhcpd source
+        run: |
+          set -euo pipefail
+          mkdir -p src/bl-mt798x-dhcpd
+          curl -fsSL --retry 3 -o bl.tar.gz \
+            "https://codeload.github.com/${BL_REPO}/tar.gz/${BL_REF}"
+          tar -xzf bl.tar.gz -C src/bl-mt798x-dhcpd --strip-components=1
+          test -f src/bl-mt798x-dhcpd/uboot-mtk-20250711/configs/mt7981_ds100_multi_layout_defconfig
+          test -f src/bl-mt798x-dhcpd/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
+          grep -q 'mediatek,hwver' src/bl-mt798x-dhcpd/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
+          grep -q 'timer@10008000' src/bl-mt798x-dhcpd/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
+
+      - name: Build unified multi-layout FIP
+        run: |
+          set -euo pipefail
+          cd src/bl-mt798x-dhcpd
+          BOARD=ds100 VERSION=2025 VARIANT=default \
+            MULTI_LAYOUT=1 FIXED_MTDPARTS=1 COPY_BL2=0 SILENT=Y \
+            bash build.sh
+
+      - name: Collect FIP
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          cp -v src/bl-mt798x-dhcpd/output/fip-*.bin out/
+          (cd out && sha256sum * > sha256sums)
+          ls -lh out
+
+      - name: Upload FIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ds100-${{ env.DS100_VERSION }}-fip
+          path: out/
+          if-no-files-found: error
+
+  firmware:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/src/openwrt/.ccache
+    steps:
+      - name: Checkout build kit
+        uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/boost 2>/dev/null || true
           df -h /
 
-      - name: 克隆 OpenWrt 源码
-        run: git clone --depth 1 "$OPENWRT_REPO" openwrt
-
-      - name: 配置 feeds（走 GitHub，避开 git.openwrt.org）
-        working-directory: openwrt
+      - name: Install OpenWrt build dependencies
         run: |
-          cat > feeds.conf.default <<'EOF'
-          src-git packages https://github.com/openwrt/packages.git
-          src-git luci https://github.com/openwrt/luci.git
-          src-git routing https://github.com/openwrt/routing.git
-          src-git telephony https://github.com/openwrt/telephony.git
-          EOF
+          sudo apt-get update
+          sudo apt-get install -y build-essential gawk gettext git \
+            libncurses-dev libssl-dev zlib1g-dev swig unzip python3 \
+            python3-setuptools rsync subversion flex bison libelf-dev \
+            device-tree-compiler file wget curl ccache bc zstd xz-utils
+
+      - name: Download OpenWrt source
+        run: |
+          set -euo pipefail
+          mkdir -p src/openwrt
+          curl -fsSL --retry 3 -o openwrt.tar.gz \
+            "https://codeload.github.com/${OPENWRT_REPO}/tar.gz/${OPENWRT_REF}"
+          tar -xzf openwrt.tar.gz -C src/openwrt --strip-components=1
+          test -f src/openwrt/scripts/feeds
+          test -f src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-128m.dts
+          test -f src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
+
+      - name: Cache OpenWrt downloads
+        uses: actions/cache@v4
+        with:
+          path: src/openwrt/dl
+          key: ds100-autobuild-dl-v1
+          restore-keys: |
+            ds100-autobuild-dl-
+
+      - name: Cache ccache
+        uses: actions/cache@v4
+        with:
+          path: src/openwrt/.ccache
+          key: ds100-autobuild-ccache-${{ github.run_id }}
+          restore-keys: |
+            ds100-autobuild-ccache-
+
+      - name: Add luci-app-5gmodem source
+        run: |
+          set -euo pipefail
+          src="$RUNNER_TEMP/5gmodem-src"
+          rm -rf "$src"
+          mkdir -p "$src"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/5gmodem.tar.gz" \
+            "https://codeload.github.com/${MODEM_REPO}/tar.gz/${MODEM_REF}"
+          tar -xzf "$RUNNER_TEMP/5gmodem.tar.gz" -C "$src" --strip-components=1
+          cp -a "$src/luci-app-5gmodem" src/openwrt/package/luci-app-5gmodem
+          test ! -d src/openwrt/package/luci-app-5gmodem/src/qmi-connectors
+          test ! -f src/openwrt/package/luci-app-5gmodem/src/fg360-mipc
+
+      - name: Update feeds
+        working-directory: src/openwrt
+        run: |
+          set -euo pipefail
           ./scripts/feeds update -a
           ./scripts/feeds install -a
 
-      - name: 打入 DS100 设备补丁 + 设备树
+      - name: Build 128MiB variant
+        working-directory: src/openwrt
         run: |
-          cd openwrt
-          git apply --verbose ../repo/patch/0001-add-dinstar-ds100-device.patch
-          cp ../repo/patch/mt7981-dinstar-ds100.dts target/linux/mediatek/dts/
-          ls -l target/linux/mediatek/dts/mt7981-dinstar-ds100.dts
-
-      - name: 拷入定制文件（两个 apk + 无密码 + 首启安装脚本）
-        run: |
-          mkdir -p openwrt/files
-          cp -a repo/files/. openwrt/files/
-          chmod +x openwrt/files/etc/uci-defaults/*
-          find openwrt/files -type f | sort
-
-      - name: 应用 .config 并校验 profile
-        run: |
-          cp repo/config.seed openwrt/.config
-          cd openwrt
+          set -euo pipefail
+          cat > .config <<'EOF'
+          CONFIG_TARGET_mediatek=y
+          CONFIG_TARGET_mediatek_filogic=y
+          CONFIG_TARGET_mediatek_filogic_DEVICE_dinstar_ds100-128m=y
+          CONFIG_CCACHE=y
+          CONFIG_BUSYBOX_CUSTOM=y
+          CONFIG_BUSYBOX_CONFIG_MICROCOM=y
+          CONFIG_BUSYBOX_CONFIG_FLOCK=y
+          CONFIG_PACKAGE_luci=y
+          CONFIG_PACKAGE_luci-i18n-base-zh-cn=y
+          CONFIG_PACKAGE_luci-app-5gmodem=y
+          CONFIG_PACKAGE_luci-i18n-5gmodem-zh-cn=y
+          CONFIG_PACKAGE_ds100=y
+          EOF
           make defconfig
-          grep -E '^CONFIG_TARGET_PROFILE|^CONFIG_TARGET_mediatek_filogic_DEVICE_dinstar_ds100' .config || true
-
-      - name: 下载源码包
-        working-directory: openwrt
-        run: make -j"$(nproc)" download DOWNLOAD_MIRROR=https://sources.openwrt.org
-
-      - name: 编译（约 2–2.5 小时）
-        working-directory: openwrt
-        run: make -j"$(nproc)"
-
-      - name: 收集产物
-        run: |
+          echo '=== selected target/profile (128m) ==='
+          grep -E 'CONFIG_TARGET_mediatek_filogic_DEVICE_dinstar_ds100|^CONFIG_PACKAGE_(luci-app-5gmodem|luci-i18n-5gmodem-zh-cn|ds100|luci-base)=' .config || true
+          grep -q '^CONFIG_TARGET_mediatek_filogic_DEVICE_dinstar_ds100-128m=y$' .config
+          grep -q '^CONFIG_PACKAGE_ds100=y$' .config
+          grep -q '^CONFIG_PACKAGE_luci-app-5gmodem=y$' .config
+          grep -q '^CONFIG_PACKAGE_luci-i18n-5gmodem-zh-cn=y$' .config
+          grep -q '^CONFIG_BUSYBOX_CONFIG_FLOCK=y$' .config
+          set -o pipefail
+          make -j"$(nproc)" V=s 2>&1 | tee build.log
           mkdir -p out
-          cp openwrt/bin/targets/mediatek/filogic/*dinstar_ds100* out/ 2>/dev/null || true
-          cp openwrt/bin/targets/mediatek/filogic/*.bin out/ 2>/dev/null || true
-          cp openwrt/bin/targets/mediatek/filogic/*.itb out/ 2>/dev/null || true
-          cp openwrt/bin/targets/mediatek/filogic/config.buildinfo out/ 2>/dev/null || true
-          (cd out && sha256sum * > sha256sums.txt) || true
-          ls -lh out/
+          cp -v bin/targets/mediatek/filogic/*dinstar_ds100-128m* out/
 
-      - name: 上传固件（Artifacts）
+      - name: Build 256MiB variant
+        working-directory: src/openwrt
+        run: |
+          set -euo pipefail
+          cat > .config <<'EOF'
+          CONFIG_TARGET_mediatek=y
+          CONFIG_TARGET_mediatek_filogic=y
+          CONFIG_TARGET_mediatek_filogic_DEVICE_dinstar_ds100-256m=y
+          CONFIG_CCACHE=y
+          CONFIG_BUSYBOX_CUSTOM=y
+          CONFIG_BUSYBOX_CONFIG_MICROCOM=y
+          CONFIG_BUSYBOX_CONFIG_FLOCK=y
+          CONFIG_PACKAGE_luci=y
+          CONFIG_PACKAGE_luci-i18n-base-zh-cn=y
+          CONFIG_PACKAGE_luci-app-5gmodem=y
+          CONFIG_PACKAGE_luci-i18n-5gmodem-zh-cn=y
+          CONFIG_PACKAGE_ds100=y
+          EOF
+          make defconfig
+          echo '=== selected target/profile (256m) ==='
+          grep -E 'CONFIG_TARGET_mediatek_filogic_DEVICE_dinstar_ds100|^CONFIG_PACKAGE_(luci-app-5gmodem|luci-i18n-5gmodem-zh-cn|ds100|luci-base)=' .config || true
+          grep -q '^CONFIG_TARGET_mediatek_filogic_DEVICE_dinstar_ds100-256m=y$' .config
+          grep -q '^CONFIG_PACKAGE_ds100=y$' .config
+          grep -q '^CONFIG_PACKAGE_luci-app-5gmodem=y$' .config
+          grep -q '^CONFIG_PACKAGE_luci-i18n-5gmodem-zh-cn=y$' .config
+          grep -q '^CONFIG_BUSYBOX_CONFIG_FLOCK=y$' .config
+          set -o pipefail
+          make -j"$(nproc)" V=s 2>&1 | tee -a build.log
+
+      - name: Collect firmware
+        working-directory: src/openwrt
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          for variant in 128m 256m; do
+            for f in \
+              bin/targets/mediatek/filogic/*dinstar_ds100-${variant}*sysupgrade*.bin \
+              bin/targets/mediatek/filogic/*dinstar_ds100-${variant}*.manifest \
+              bin/targets/mediatek/filogic/*dinstar_ds100-${variant}*.buildinfo; do
+              if [ -f "$f" ]; then cp -v "$f" out/; fi
+            done
+          done
+          cp -v bin/targets/mediatek/filogic/*dinstar_ds100-128m-initramfs-kernel.bin out/ 2>/dev/null || true
+          test -n "$(ls out/*128m*sysupgrade*.bin 2>/dev/null)"
+          test -n "$(ls out/*256m*sysupgrade*.bin 2>/dev/null)"
+          grep -q 'luci-app-5gmodem' out/*128m*.manifest
+          grep -q 'luci-app-5gmodem' out/*256m*.manifest
+          grep -q '^ds100 ' out/*128m*.manifest
+          grep -q '^ds100 ' out/*256m*.manifest
+          mkdir -p out/packages
+          find bin -type f \( -name '*5gmodem*.ipk' -o -name '*5gmodem*.apk' \) \
+            -exec cp -v {} out/packages/ \; || true
+          (cd out && find . -maxdepth 1 -type f ! -name sha256sums -printf '%f\n' \
+            | sort | xargs -r sha256sum > sha256sums)
+          (cd out/packages && sha256sum * > sha256sums 2>/dev/null || true)
+          ls -lh out
+
+      - name: Upload build log
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: openwrt-dinstar-ds100-${{ github.run_number }}
-          path: out/
-          retention-days: 30
-          if-no-files-found: error
+          name: ds100-${{ env.DS100_VERSION }}-build-log-${{ github.run_number }}
+          path: src/openwrt/build.log
+          if-no-files-found: ignore
 
-      - name: 打 tag 时创建 Release
-        if: startsWith(github.ref, 'refs/tags/')
-        uses: softprops/action-gh-release@v2
+      - name: Upload firmware artifact
+        uses: actions/upload-artifact@v4
         with:
-          files: out/*
-          generate_release_notes: true
+          name: ds100-${{ env.DS100_VERSION }}-firmware
+          path: src/openwrt/out/
+          if-no-files-found: error
