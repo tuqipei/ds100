@@ -1,0 +1,3578 @@
+From 2fe2425435ea222a1bf5e0ddbd6cafc872ac62c2 Mon Sep 17 00:00:00 2001
+From: tuqipei <tuqipei@qq.com>
+Date: Sat, 26 Dec 2026 01:09:44 +0800
+Subject: [PATCH 01/18] mediatek: filogic: add Dinstar DS100 128MiB and 256MiB
+ firmware support
+
+Add two DS100 device profiles using distinct compatible strings:
+- dinstar_ds100-128m (125440k UBI)
+- dinstar_ds100-256m (256512k UBI)
+Both derive MACs from the Factory partition with safe fallbacks, configure
+lan1..lan4 plus USB WAN, LEDs, envtools and nand_do_upgrade.
+
+Include luci-app-5gmodem (pinned to upstream 235e183f) from the build
+workflow, along with the board ds100 package for modem power-key
+sequencing, hostname/timezone and the initial LuCI root password.
+---
+ .github/workflows/build-ds100.yml             | 149 +++
+ .../uboot-envtools/files/mediatek_filogic     |   5 +
+ package/ds100/Makefile                        |  35 +
+ package/ds100/files/etc/init.d/ds100-modem    |  12 +
+ .../files/etc/uci-defaults/50-ds100-defaults  |   8 +
+ .../etc/uci-defaults/99-ds100-root-password   |   9 +
+ .../ds100/files/usr/sbin/ds100-modem-power    |  46 +
+ .../dts/mt7981b-dinstar-ds100-128m.dts        | 919 ++++++++++++++++++
+ .../dts/mt7981b-dinstar-ds100-256m.dts        | 919 ++++++++++++++++++
+ .../filogic/base-files/etc/board.d/01_leds    |   7 +
+ .../filogic/base-files/etc/board.d/02_network |  23 +
+ .../base-files/lib/upgrade/platform.sh        |   9 +
+ target/linux/mediatek/image/filogic.mk        |  46 +
+ 13 files changed, 2187 insertions(+)
+ create mode 100644 .github/workflows/build-ds100.yml
+ create mode 100644 package/ds100/Makefile
+ create mode 100755 package/ds100/files/etc/init.d/ds100-modem
+ create mode 100755 package/ds100/files/etc/uci-defaults/50-ds100-defaults
+ create mode 100755 package/ds100/files/etc/uci-defaults/99-ds100-root-password
+ create mode 100755 package/ds100/files/usr/sbin/ds100-modem-power
+ create mode 100644 target/linux/mediatek/dts/mt7981b-dinstar-ds100-128m.dts
+ create mode 100644 target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
+
+diff --git a/.github/workflows/build-ds100.yml b/.github/workflows/build-ds100.yml
+new file mode 100644
+index 00000000000000..9d3bc73b636170
+--- /dev/null
++++ b/.github/workflows/build-ds100.yml
+@@ -0,0 +1,149 @@
++name: Build Dinstar DS100 Firmware
++
++on:
++  workflow_dispatch:
++  push:
++    branches: [ ds100-firmware ]
++    paths:
++      - '.github/workflows/build-ds100.yml'
++      - 'target/linux/mediatek/**'
++      - 'package/ds100/**'
++
++permissions:
++  contents: read
++
++env:
++  MODEM_REF: '235e183f0d953cac18ba102b683196f86e7c657f'
++
++jobs:
++  build:
++    runs-on: ubuntu-latest
++    timeout-minutes: 350
++
++    steps:
++      - name: Checkout
++        uses: actions/checkout@v4
++
++      - name: Free disk space
++        run: |
++          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc \
++            /opt/hostedtoolcache/CodeQL /usr/local/share/boost 2>/dev/null || true
++          df -h /
++
++      - name: Install dependencies
++        run: |
++          sudo apt-get update
++          sudo apt-get install -y build-essential gawk gettext git \
++            libncurses-dev libssl-dev zlib1g-dev swig unzip python3 \
++            python3-setuptools rsync subversion flex bison libelf-dev \
++            device-tree-compiler file wget curl ccache bc zstd xz-utils
++
++      - name: Cache OpenWrt downloads
++        uses: actions/cache@v4
++        with:
++          path: dl
++          key: openwrt-ds100-dl-v1
++          restore-keys: |
++            openwrt-ds100-dl-
++
++      - name: Cache ccache
++        uses: actions/cache@v4
++        with:
++          path: .ccache
++          key: openwrt-ds100-ccache-${{ github.run_id }}
++          restore-keys: |
++            openwrt-ds100-ccache-
++
++      - name: Add luci-app-5gmodem ${{ env.MODEM_REF }}
++        run: |
++          set -euo pipefail
++          src="$RUNNER_TEMP/5gmodem-src"
++          rm -rf "$src"
++          mkdir -p "$src"
++          curl -fsSL --retry 3 -o "$RUNNER_TEMP/5gmodem.tar.gz" \
++            "https://codeload.github.com/tuqipei/luci-app-5gmodem/tar.gz/$MODEM_REF"
++          tar -xzf "$RUNNER_TEMP/5gmodem.tar.gz" -C "$src" --strip-components=1
++          # luci-app-5gmodem ships static QMI connector sources.  The release
++          # build normally generates the per-architecture binaries with zig;
++          # do the same here before copying the package into OpenWrt.
++          (cd "$src" && sh .github/scripts/build-qmi-connectors.sh)
++          cp -a "$src/luci-app-5gmodem" package/luci-app-5gmodem
++          test -d package/luci-app-5gmodem/src/qmi-connectors
++          test -f package/luci-app-5gmodem/src/fg360-mipc
++          ls -1 package/luci-app-5gmodem/src/qmi-connectors | wc -l
++
++      - name: Update feeds
++        run: |
++          ./scripts/feeds update -a
++          ./scripts/feeds install -a
++
++      - name: Configure
++        run: |
++          cat > .config <<'EOF'
++          CONFIG_TARGET_mediatek=y
++          CONFIG_TARGET_mediatek_filogic=y
++          CONFIG_TARGET_mediatek_filogic_DEVICE_dinstar_ds100-128m=y
++          CONFIG_TARGET_mediatek_filogic_DEVICE_dinstar_ds100-256m=y
++          CONFIG_CCACHE=y
++          CONFIG_BUSYBOX_CUSTOM=y
++          CONFIG_BUSYBOX_CONFIG_MICROCOM=y
++          CONFIG_BUSYBOX_CONFIG_FLOCK=y
++          CONFIG_PACKAGE_luci=y
++          CONFIG_PACKAGE_luci-i18n-base-zh-cn=y
++          CONFIG_PACKAGE_luci-app-5gmodem=y
++          CONFIG_PACKAGE_luci-i18n-5gmodem-zh-cn=y
++          CONFIG_PACKAGE_ds100=y
++          EOF
++          make defconfig
++          echo '=== selected target/profile ==='
++          grep -E 'CONFIG_TARGET_mediatek_filogic_DEVICE_dinstar_ds100|^CONFIG_PACKAGE_(luci-app-5gmodem|luci-i18n-5gmodem-zh-cn|ds100|luci-base)=' .config || true
++          grep -q '^CONFIG_TARGET_mediatek_filogic_DEVICE_dinstar_ds100-128m=y$' .config
++          grep -q '^CONFIG_TARGET_mediatek_filogic_DEVICE_dinstar_ds100-256m=y$' .config
++          grep -q '^CONFIG_PACKAGE_ds100=y$' .config
++          grep -q '^CONFIG_PACKAGE_luci-app-5gmodem=y$' .config
++          grep -q '^CONFIG_PACKAGE_luci-i18n-5gmodem-zh-cn=y$' .config
++          grep -q '^CONFIG_BUSYBOX_CONFIG_FLOCK=y$' .config
++
++      - name: Build
++        run: |
++          set -o pipefail
++          make -j"$(nproc)" V=s 2>&1 | tee build.log
++
++      - name: Upload build log
++        if: always()
++        uses: actions/upload-artifact@v4
++        with:
++          name: ds100-build-log-${{ github.run_number }}
++          path: build.log
++          if-no-files-found: ignore
++
++      - name: Collect firmware
++        run: |
++          set -euo pipefail
++          mkdir -p out
++          for variant in 128m 256m; do
++            for f in \
++              bin/targets/mediatek/filogic/*dinstar_ds100-${variant}*sysupgrade*.bin \
++              bin/targets/mediatek/filogic/*dinstar_ds100-${variant}*.manifest \
++              bin/targets/mediatek/filogic/*dinstar_ds100-${variant}*.buildinfo; do
++              [ -f "$f" ] && cp -v "$f" out/
++            done
++          done
++          test -n "$(ls -A out 2>/dev/null)"
++          grep -q 'luci-app-5gmodem' out/*128m*.manifest
++          grep -q 'luci-app-5gmodem' out/*256m*.manifest
++          grep -q '^ds100 ' out/*128m*.manifest
++          grep -q '^ds100 ' out/*256m*.manifest
++          mkdir -p out/packages
++          find bin -type f \( -name '*5gmodem*.ipk' -o -name '*5gmodem*.apk' \) \
++            -exec cp -v {} out/packages/ \; || true
++          ls -lh out
++          (cd out && sha256sum * > sha256sums)
++
++      - name: Upload firmware artifact
++        if: success()
++        uses: actions/upload-artifact@v4
++        with:
++          name: ds100-firmware-${{ github.run_number }}
++          path: out/
++          if-no-files-found: error
+diff --git a/package/boot/uboot-tools/uboot-envtools/files/mediatek_filogic b/package/boot/uboot-tools/uboot-envtools/files/mediatek_filogic
+index d37f5797f9abd4..1d18ee4cfd5f2c 100644
+--- a/package/boot/uboot-tools/uboot-envtools/files/mediatek_filogic
++++ b/package/boot/uboot-tools/uboot-envtools/files/mediatek_filogic
+@@ -26,6 +26,11 @@ nradio,c8-660)
+ 	local envdev=/dev/mtd$(find_mtd_index "u-boot-env")
+ 	ubootenv_add_uci_config "$envdev" "0x0" "0x80000" "0x20000" "1"
+ 	;;
++dinstar,ds100-128m|\
++dinstar,ds100-256m)
++	local envdev=/dev/mtd$(find_mtd_index "u-boot-env")
++	ubootenv_add_uci_config "$envdev" "0x0" "0x80000" "0x20000" "1"
++	;;
+ abt,asr3000|\
+ acer,predator-w6x-ubootmod|\
+ asus,rt-ax59u-ubi|\
+diff --git a/package/ds100/Makefile b/package/ds100/Makefile
+new file mode 100644
+index 00000000000000..66765fd5fd16d3
+--- /dev/null
++++ b/package/ds100/Makefile
+@@ -0,0 +1,35 @@
++include $(TOPDIR)/rules.mk
++
++PKG_NAME:=ds100
++PKG_VERSION:=1.0
++PKG_RELEASE:=1
++PKG_LICENSE:=GPL-2.0-only
++PKGARCH:=all
++
++include $(INCLUDE_DIR)/package.mk
++
++define Package/ds100
++  SECTION:=utils
++  CATEGORY:=Utilities
++  TITLE:=Dinstar DS100 board support
++endef
++
++define Package/ds100/description
++  Dinstar DS100 board helpers: cellular modem power-key sequencing,
++  default hostname/timezone, and the initial LuCI/SSH root password.
++endef
++
++define Build/Compile
++endef
++
++define Package/ds100/install
++	$(INSTALL_DIR) $(1)/usr/sbin
++	$(INSTALL_BIN) ./files/usr/sbin/ds100-modem-power $(1)/usr/sbin/ds100-modem-power
++	$(INSTALL_DIR) $(1)/etc/init.d
++	$(INSTALL_BIN) ./files/etc/init.d/ds100-modem $(1)/etc/init.d/ds100-modem
++	$(INSTALL_DIR) $(1)/etc/uci-defaults
++	$(INSTALL_BIN) ./files/etc/uci-defaults/50-ds100-defaults $(1)/etc/uci-defaults/50-ds100-defaults
++	$(INSTALL_BIN) ./files/etc/uci-defaults/99-ds100-root-password $(1)/etc/uci-defaults/99-ds100-root-password
++endef
++
++$(eval $(call BuildPackage,ds100))
+diff --git a/package/ds100/files/etc/init.d/ds100-modem b/package/ds100/files/etc/init.d/ds100-modem
+new file mode 100755
+index 00000000000000..cc45b56e563b76
+--- /dev/null
++++ b/package/ds100/files/etc/init.d/ds100-modem
+@@ -0,0 +1,12 @@
++#!/bin/sh /etc/rc.common
++
++START=95
++STOP=05
++
++start() {
++	/usr/sbin/ds100-modem-power >/tmp/ds100-modem-power.log 2>&1 &
++}
++
++boot() {
++	start
++}
+diff --git a/package/ds100/files/etc/uci-defaults/50-ds100-defaults b/package/ds100/files/etc/uci-defaults/50-ds100-defaults
+new file mode 100755
+index 00000000000000..58a919ce28c88b
+--- /dev/null
++++ b/package/ds100/files/etc/uci-defaults/50-ds100-defaults
+@@ -0,0 +1,8 @@
++#!/bin/sh
++
++uci -q set system.@system[0].hostname='DS100'
++uci -q set system.@system[0].timezone='CST-8'
++uci -q set system.@system[0].zonename='Asia/Shanghai'
++uci -q commit system
++
++exit 0
+diff --git a/package/ds100/files/etc/uci-defaults/99-ds100-root-password b/package/ds100/files/etc/uci-defaults/99-ds100-root-password
+new file mode 100755
+index 00000000000000..eb71892663daae
+--- /dev/null
++++ b/package/ds100/files/etc/uci-defaults/99-ds100-root-password
+@@ -0,0 +1,9 @@
++#!/bin/sh
++
++# Set the initial root password for LuCI / SSH on first boot.
++# This is the same initial password used by the earlier firmware; change it
++# from LuCI (System -> Administration -> Router Password) after first login.
++ROOT_HASH='$6$rounds=10000$Z/4yChH.odVUTziZ$b5kU1GsTYascKyqvBJffxzOYD3l2Pudb64ytezDJKOvhvX3qu9frejHEqThGAhRyEtzBYxHQPplKwi1b1Jb3f/'
++sed -i "s|^root:[^:]*:|root:${ROOT_HASH}:|" /etc/shadow 2>/dev/null
++chmod 600 /etc/shadow 2>/dev/null
++exit 0
+diff --git a/package/ds100/files/usr/sbin/ds100-modem-power b/package/ds100/files/usr/sbin/ds100-modem-power
+new file mode 100755
+index 00000000000000..19eccc4052d0eb
+--- /dev/null
++++ b/package/ds100/files/usr/sbin/ds100-modem-power
+@@ -0,0 +1,46 @@
++#!/bin/sh
++
++# Dinstar DS100: the cellular modem is powered through the mod-powerkey
++# GPIO exposed by the gpio-leds node.  The vendor firmware pulses it for
++# about two seconds when the USB modem is not already enumerated.
++
++LEDS=/sys/class/leds
++
++log() {
++	logger -t ds100-modem "$*" 2>/dev/null || echo "$*"
++}
++
++modem_present() {
++	[ -e /dev/ttyUSB2 ] || [ -e /dev/ttyUSB0 ] || \
++		[ -e /dev/cdc-wdm0 ] || [ -e /dev/wwan0 ]
++}
++
++modem_present && exit 0
++
++# Give the USB stack a moment to enumerate an already powered module.
++i=0
++while [ "$i" -lt 5 ]; do
++	modem_present && exit 0
++	sleep 1
++	i=$((i + 1))
++done
++
++# Hold reset low (the gpio-leds are active high), then pulse power-key.
++echo 0 > "$LEDS/mod-reset/brightness" 2>/dev/null
++sleep 1
++echo 1 > "$LEDS/mod-powerkey/brightness" 2>/dev/null
++sleep 2
++echo 0 > "$LEDS/mod-powerkey/brightness" 2>/dev/null
++log "pulsed modem power key"
++
++# Quectel modules can take about 25 seconds to expose ttyUSB2.
++i=0
++while [ "$i" -lt 40 ]; do
++	[ -e /dev/ttyUSB2 ] && { log "modem AT port is ready"; exit 0; }
++	[ -e /dev/cdc-wdm0 ] && { log "modem QMI/MBIM port is ready"; exit 0; }
++	sleep 1
++	i=$((i + 1))
++done
++
++log "modem did not enumerate within 40 seconds"
++exit 0
+diff --git a/target/linux/mediatek/dts/mt7981b-dinstar-ds100-128m.dts b/target/linux/mediatek/dts/mt7981b-dinstar-ds100-128m.dts
+new file mode 100644
+index 00000000000000..f6f95708a75448
+--- /dev/null
++++ b/target/linux/mediatek/dts/mt7981b-dinstar-ds100-128m.dts
+@@ -0,0 +1,919 @@
++/dts-v1/;
++
++/*
++ * Dinstar DS100 - 128 MiB SPI-NAND variant
++ *
++ * Based on the vendor firmware.dts recovered from the DS100. Four LAN
++ * ports (lan1..lan4) are provided by the MT7531 switch. The cellular
++ * modem is the WAN device and is managed by luci-app-5gmodem.
++ */
++
++#include <dt-bindings/gpio/gpio.h>
++#include <dt-bindings/input/linux-event-codes.h>
++#include <dt-bindings/interrupt-controller/arm-gic.h>
++#include <dt-bindings/interrupt-controller/irq.h>
++#include <dt-bindings/leds/common.h>
++#include <dt-bindings/pinctrl/mt65xx.h>
++
++/ {
++	#address-cells = <2>;
++	#size-cells = <2>;
++	compatible = "dinstar,ds100-128m", "dinstar,mt7981-spim-snand-ds100", "mediatek,mt7981";
++	model = "Dinstar DS100 128MiB SPI-NAND";
++	interrupt-parent = <&gic>;
++
++	aliases {
++		serial0 = &uart0;
++		led-boot = &led_run;
++		led-failsafe = &led_run;
++		led-running = &led_run;
++		led-upgrade = &led_run;
++		label-mac-device = &gmac0;
++	};
++
++	chosen {
++		stdout-path = "serial0:115200n8";
++		u-boot,bootconf = "config-1";
++		u-boot,version = "2025.07.1-Mediatek";
++	};
++
++	memory@40000000 {
++		device_type = "memory";
++		reg = <0x0 0x40000000 0x0 0x10000000>; /* 256MiB QN3B128M16H-18A */
++	};
++
++	oscillator-40m {
++		compatible = "fixed-clock";
++		#clock-cells = <0>;
++		clock-frequency = <40000000>;
++		clock-output-names = "clkxtal";
++	};
++
++	cpus {
++		#address-cells = <1>;
++		#size-cells = <0>;
++
++		cpu@0 {
++			device_type = "cpu";
++			compatible = "arm,cortex-a53";
++			reg = <0>;
++			enable-method = "psci";
++		};
++
++		cpu@1 {
++			device_type = "cpu";
++			compatible = "arm,cortex-a53";
++			reg = <1>;
++			enable-method = "psci";
++		};
++	};
++
++	psci {
++		compatible = "arm,psci-1.0";
++		method = "smc";
++	};
++
++	reserved-memory {
++		#address-cells = <2>;
++		#size-cells = <2>;
++		ranges;
++
++		ramoops@42ff0000 {
++			compatible = "ramoops";
++			reg = <0x0 0x42ff0000 0x0 0x10000>;
++			record-size = <0x1000>;
++		};
++
++		secmon@43000000 {
++			reg = <0x0 0x43000000 0x0 0x30000>;
++			no-map;
++		};
++
++		wmcpu_emi: wmcpu-reserved@47c80000 {
++			reg = <0x0 0x47c80000 0x0 0x100000>;
++			no-map;
++		};
++
++		wo_emi0: wo-emi@47d80000 {
++			reg = <0x0 0x47d80000 0x0 0x40000>;
++			no-map;
++		};
++
++		wo_data: wo-data@47dc0000 {
++			reg = <0x0 0x47dc0000 0x0 0x240000>;
++			no-map;
++		};
++	};
++
++	reg_3p3v: regulator-3p3v {
++		compatible = "regulator-fixed";
++		regulator-name = "fixed-3.3V";
++		regulator-min-microvolt = <3300000>;
++		regulator-max-microvolt = <3300000>;
++		regulator-boot-on;
++		regulator-always-on;
++	};
++
++	fan: pwm-fan {
++		compatible = "pwm-fan";
++		cooling-levels = <0 128 192 255>;
++		#cooling-cells = <2>;
++		status = "disabled";
++	};
++
++	gpio-keys {
++		compatible = "gpio-keys";
++
++		button-reset {
++			label = "reset";
++			linux,code = <KEY_RESTART>;
++			gpios = <&pio 1 GPIO_ACTIVE_LOW>;
++		};
++
++		button-wps {
++			label = "wps";
++			linux,code = <KEY_WPS_BUTTON>;
++			gpios = <&pio 0 GPIO_ACTIVE_HIGH>;
++		};
++	};
++
++	leds {
++		compatible = "gpio-leds";
++
++		led_run: led-run {
++			label = "run-led";
++			gpios = <&pio 6 GPIO_ACTIVE_LOW>;
++			linux,default-trigger = "default-on";
++			default-state = "on";
++		};
++
++		led_wifi: led-wifi {
++			label = "wifi-led";
++			gpios = <&pio 35 GPIO_ACTIVE_LOW>;
++			linux,default-trigger = "default-on";
++			default-state = "on";
++		};
++
++		led_5g: led-5g {
++			label = "5G-led";
++			gpios = <&pio 7 GPIO_ACTIVE_LOW>;
++			default-state = "off";
++		};
++
++		led_4g: led-4g {
++			label = "4G-led";
++			gpios = <&pio 8 GPIO_ACTIVE_LOW>;
++			default-state = "off";
++		};
++
++		mod_poweron: mod-poweron {
++			label = "mod-poweron-n";
++			gpios = <&pio 23 GPIO_ACTIVE_HIGH>;
++			default-state = "off";
++		};
++
++		mod_pwrkey: mod-pwrkey {
++			label = "mod-powerkey";
++			gpios = <&pio 24 GPIO_ACTIVE_HIGH>;
++			default-state = "off";
++		};
++
++		mod_reset: mod-reset {
++			label = "mod-reset";
++			gpios = <&pio 22 GPIO_ACTIVE_HIGH>;
++			default-state = "off";
++		};
++
++		mod_airplane: mod-airplane {
++			label = "mod-airplane";
++			gpios = <&pio 5 GPIO_ACTIVE_HIGH>;
++			default-state = "off";
++		};
++
++		audio_pa: audio-pa {
++			label = "es8311-pa-switch";
++			gpios = <&pio 27 GPIO_ACTIVE_HIGH>;
++			default-state = "off";
++		};
++	};
++	thermal-zones {
++		cpu-thermal {
++			polling-delay-passive = <1000>;
++			polling-delay = <1000>;
++			thermal-sensors = <&thermal 0>;
++
++			trips {
++				cpu_trip_crit: crit {
++					temperature = <125000>;
++					hysteresis = <2000>;
++					type = "critical";
++				};
++
++				cpu_trip_hot: hot {
++					temperature = <120000>;
++					hysteresis = <2000>;
++					type = "hot";
++				};
++
++				cpu_trip_active_high: active-high {
++					temperature = <115000>;
++					hysteresis = <2000>;
++					type = "active";
++				};
++
++				cpu_trip_active_med: active-med {
++					temperature = <85000>;
++					hysteresis = <2000>;
++					type = "active";
++				};
++
++				cpu_trip_active_low: active-low {
++					temperature = <60000>;
++					hysteresis = <2000>;
++					type = "active";
++				};
++			};
++
++			cooling-maps {
++				cpu-active-high {
++					cooling-device = <&fan 3 3>;
++					trip = <&cpu_trip_active_high>;
++				};
++
++				cpu-active-med {
++					cooling-device = <&fan 2 2>;
++					trip = <&cpu_trip_active_med>;
++				};
++
++				cpu-active-low {
++					cooling-device = <&fan 1 1>;
++					trip = <&cpu_trip_active_low>;
++				};
++			};
++		};
++	};
++
++	timer {
++		compatible = "arm,armv8-timer";
++		interrupt-parent = <&gic>;
++		interrupts = <GIC_PPI 13 IRQ_TYPE_LEVEL_LOW>,
++			     <GIC_PPI 14 IRQ_TYPE_LEVEL_LOW>,
++			     <GIC_PPI 11 IRQ_TYPE_LEVEL_LOW>,
++			     <GIC_PPI 10 IRQ_TYPE_LEVEL_LOW>;
++	};
++
++	trng {
++		compatible = "mediatek,mt7981-rng";
++	};
++
++	sound_es8311 {
++		compatible = "mediatek,mt79xx-es8311-machine";
++		mediatek,platform = <&afe>;
++		mediatek,audio-codec = <&codec>;
++		audio-routing = "Headphone", "DIFFERENTIAL OUT",
++			"ETDM Playback", "I032", "AMIC", "INPUT PGA";
++		status = "okay";
++	};
++
++	soc {
++		#address-cells = <2>;
++		#size-cells = <2>;
++		compatible = "simple-bus";
++		ranges;
++
++		gic: interrupt-controller@c000000 {
++			compatible = "arm,gic-v3";
++			reg = <0x0 0xc000000 0x0 0x40000>,
++			      <0x0 0xc080000 0x0 0x200000>;
++			interrupt-parent = <&gic>;
++			interrupts = <GIC_PPI 9 IRQ_TYPE_LEVEL_HIGH>;
++			interrupt-controller;
++			#interrupt-cells = <3>;
++		};
++
++		infracfg: clock-controller@10001000 {
++			compatible = "mediatek,mt7981-infracfg", "syscon";
++			reg = <0x0 0x10001000 0x0 0x1000>;
++			#clock-cells = <1>;
++		};
++
++		topckgen: clock-controller@1001b000 {
++			compatible = "mediatek,mt7981-topckgen", "syscon";
++			reg = <0x0 0x1001b000 0x0 0x1000>;
++			#clock-cells = <1>;
++		};
++
++		watchdog: watchdog@1001c000 {
++			compatible = "mediatek,mt7986-wdt";
++			reg = <0x0 0x1001c000 0x0 0x1000>;
++			interrupts = <GIC_SPI 110 IRQ_TYPE_LEVEL_HIGH>;
++			#reset-cells = <1>;
++			status = "okay";
++		};
++
++		apmixedsys: clock-controller@1001e000 {
++			compatible = "mediatek,mt7981-apmixedsys", "syscon";
++			reg = <0x0 0x1001e000 0x0 0x1000>;
++			#clock-cells = <1>;
++		};
++
++		pwm: pwm@10048000 {
++			compatible = "mediatek,mt7981-pwm";
++			reg = <0x0 0x10048000 0x0 0x1000>;
++			clocks = <&infracfg 14>, <&infracfg 13>, <&infracfg 15>,
++				 <&infracfg 16>, <&infracfg 17>;
++			clock-names = "top", "main", "pwm1", "pwm2", "pwm3";
++			#pwm-cells = <2>;
++		};
++
++		crypto: crypto@10320000 {
++			compatible = "inside-secure,safexcel-eip97";
++			reg = <0x0 0x10320000 0x0 0x40000>;
++			interrupts = <GIC_SPI 116 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 117 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 118 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 119 IRQ_TYPE_LEVEL_HIGH>;
++			interrupt-names = "ring0", "ring1", "ring2", "ring3";
++			clocks = <&topckgen 66>;
++			clock-names = "top_eip97_ck";
++			assigned-clocks = <&topckgen 99>;
++			assigned-clock-parents = <&topckgen 21>;
++		};
++
++		uart0: serial@11002000 {
++			compatible = "mediatek,mt7981-uart", "mediatek,mt6577-uart";
++			reg = <0x0 0x11002000 0x0 0x100>;
++			interrupts = <GIC_SPI 123 IRQ_TYPE_LEVEL_HIGH>;
++			interrupt-names = "uart", "wakeup";
++			clocks = <&infracfg 1>, <&infracfg 31>;
++			clock-names = "baud", "bus";
++			pinctrl-0 = <&uart0_pins>;
++			pinctrl-names = "default";
++			status = "okay";
++		};
++
++		uart1: serial@11003000 {
++			compatible = "mediatek,mt7981-uart", "mediatek,mt6577-uart";
++			reg = <0x0 0x11003000 0x0 0x100>;
++			interrupts = <GIC_SPI 124 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&infracfg 2>, <&infracfg 32>;
++			clock-names = "baud", "bus";
++			status = "disabled";
++		};
++
++		uart2: serial@11004000 {
++			compatible = "mediatek,mt7981-uart", "mediatek,mt6577-uart";
++			reg = <0x0 0x11004000 0x0 0x100>;
++			interrupts = <GIC_SPI 125 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&infracfg 3>, <&infracfg 33>;
++			clock-names = "baud", "bus";
++			status = "disabled";
++		};
++
++		i2c0: i2c@11007000 {
++			compatible = "mediatek,mt7981-i2c";
++			reg = <0x0 0x11007000 0x0 0x1000>,
++			      <0x0 0x10217080 0x0 0x80>;
++			interrupts = <GIC_SPI 136 IRQ_TYPE_LEVEL_HIGH>;
++			clock-div = <1>;
++			clocks = <&infracfg 30>, <&infracfg 26>, <&infracfg 51>,
++				 <&infracfg 52>;
++			clock-names = "main", "dma", "arb", "pmic";
++			#address-cells = <1>;
++			#size-cells = <0>;
++			pinctrl-0 = <&i2c0_pins>;
++			pinctrl-names = "default";
++			status = "okay";
++
++			codec: audio-codec@19 {
++				compatible = "everest,es8311";
++				reg = <0x19>;
++				#sound-dai-cells = <0>;
++			};
++		};
++
++		thermal: thermal@1100c800 {
++			#thermal-sensor-cells = <1>;
++			compatible = "mediatek,mt7981-thermal", "mediatek,mt7986-thermal";
++			reg = <0x0 0x1100c800 0x0 0x800>;
++			interrupts = <GIC_SPI 138 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&infracfg 29>, <&infracfg 48>;
++			clock-names = "therm", "auxadc";
++			mediatek,auxadc = <&auxadc>;
++			mediatek,apmixedsys = <&apmixedsys>;
++			nvmem-cells = <&thermal_calibration>;
++			nvmem-cell-names = "calibration-data";
++		};
++
++		auxadc: adc@1100d000 {
++			compatible = "mediatek,mt7981-auxadc", "mediatek,mt7986-auxadc",
++				     "mediatek,mt7622-auxadc";
++			reg = <0x0 0x1100d000 0x0 0x1000>;
++			clocks = <&infracfg 48>, <&infracfg 49>;
++			clock-names = "main", "32k";
++			#io-channel-cells = <1>;
++		};
++
++		spi2: spi@11009000 {
++			compatible = "mediatek,mt7981-spi-ipm", "mediatek,spi-ipm";
++			reg = <0x0 0x11009000 0x0 0x1000>;
++			interrupts = <GIC_SPI 142 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&topckgen 2>, <&topckgen 78>, <&infracfg 34>,
++				 <&infracfg 35>;
++			clock-names = "parent-clk", "sel-clk", "spi-clk", "hclk";
++			#address-cells = <1>;
++			#size-cells = <0>;
++			status = "disabled";
++		};
++
++		spi0: spi@1100a000 {
++			compatible = "mediatek,mt7981-spi-ipm", "mediatek,spi-ipm";
++			reg = <0x0 0x1100a000 0x0 0x1000>;
++			interrupts = <GIC_SPI 140 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&topckgen 2>, <&topckgen 78>, <&infracfg 39>,
++				 <&infracfg 41>;
++			clock-names = "parent-clk", "sel-clk", "spi-clk", "hclk";
++			#address-cells = <1>;
++			#size-cells = <0>;
++			pinctrl-0 = <&spi0_flash_pins>;
++			pinctrl-names = "default";
++			status = "okay";
++
++			/* 256 MiB SPI-NAND */
++			spi_nand: flash@0 {
++				compatible = "spi-nand";
++				reg = <0>;
++				spi-max-frequency = <52000000>;
++				spi-tx-bus-width = <4>;
++				spi-rx-bus-width = <4>;
++				spi-cal-enable;
++				spi-cal-mode = "read-data";
++				spi-cal-datalen = <7>;
++				spi-cal-data = [53 50 49 4e 41 4e 44];
++				spi-cal-addrlen = <5>;
++				spi-cal-addr = <0 0 0 0 0>;
++				mediatek,nmbm;
++				mediatek,bmt-max-ratio = <1>;
++				mediatek,bmt-max-reserved-blocks = <64>;
++
++				partitions {
++					compatible = "fixed-partitions";
++					#address-cells = <1>;
++					#size-cells = <1>;
++
++					partition@0 {
++						label = "BL2";
++						reg = <0x0 0x100000>;
++						read-only;
++					};
++
++					partition@100000 {
++						label = "u-boot-env";
++						reg = <0x100000 0x80000>;
++					};
++
++					partition@180000 {
++						label = "factory";
++						reg = <0x180000 0x200000>;
++						read-only;
++
++						nvmem-layout {
++							compatible = "fixed-layout";
++							#address-cells = <1>;
++							#size-cells = <1>;
++
++							eeprom_factory_0: eeprom@0 {
++								reg = <0x0 0x1000>;
++							};
++						};
++					};
++
++					partition@380000 {
++						label = "FIP";
++						reg = <0x380000 0x200000>;
++						read-only;
++					};
++
++					partition@580000 {
++						label = "ubi";
++						reg = <0x580000 0x7a80000>; /* ends at 128 MiB (0x8000000) */
++						compatible = "linux,ubi";
++					};
++				};
++			};
++		};
++
++		spi1: spi@1100b000 {
++			compatible = "mediatek,mt7981-spi-ipm", "mediatek,spi-ipm";
++			reg = <0x0 0x1100b000 0x0 0x1000>;
++			interrupts = <GIC_SPI 141 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&topckgen 2>, <&topckgen 78>, <&infracfg 40>,
++				 <&infracfg 42>;
++			clock-names = "parent-clk", "sel-clk", "spi-clk", "hclk";
++			#address-cells = <1>;
++			#size-cells = <0>;
++			status = "disabled";
++		};
++
++		pcie: pcie@11280000 {
++			compatible = "mediatek,mt7981-pcie", "mediatek,mt8192-pcie";
++			device_type = "pci";
++			reg = <0x0 0x11280000 0x0 0x4000>;
++			reg-names = "pcie-mac";
++			#address-cells = <3>;
++			#size-cells = <2>;
++			interrupts = <GIC_SPI 168 IRQ_TYPE_LEVEL_HIGH>;
++			bus-range = <0x00 0xff>;
++			ranges = <0x82000000 0 0x20000000 0 0x20000000 0 0x10000000>;
++			status = "disabled";
++			clocks = <&infracfg 57>, <&infracfg 58>, <&infracfg 59>,
++				 <&infracfg 60>;
++			phys = <&u3port0 2>;
++			phy-names = "pcie-phy";
++		};
++
++		pio: pinctrl@11d00000 {
++			compatible = "mediatek,mt7981-pinctrl";
++			reg = <0x0 0x11d00000 0x0 0x1000>,
++			      <0x0 0x11c00000 0x0 0x1000>,
++			      <0x0 0x11c10000 0x0 0x1000>,
++			      <0x0 0x11d20000 0x0 0x1000>,
++			      <0x0 0x11e00000 0x0 0x1000>,
++			      <0x0 0x11e20000 0x0 0x1000>,
++			      <0x0 0x11f00000 0x0 0x1000>,
++			      <0x0 0x11f10000 0x0 0x1000>,
++			      <0x0 0x1000b000 0x0 0x1000>;
++			reg-names = "gpio", "iocfg_rt", "iocfg_rm", "iocfg_rb",
++				    "iocfg_lb", "iocfg_bl", "iocfg_tm",
++				    "iocfg_tl", "eint";
++			interrupt-controller;
++			interrupts = <GIC_SPI 225 IRQ_TYPE_LEVEL_HIGH>;
++			interrupt-parent = <&gic>;
++			gpio-ranges = <&pio 0 0 57>;
++			gpio-controller;
++			#gpio-cells = <2>;
++			#interrupt-cells = <2>;
++
++			mdc-mdio-pins {
++				mux {
++					function = "eth";
++					groups = "smi_mdc_mdio";
++				};
++			};
++
++			uart0_pins: uart0-pins {
++				mux {
++					function = "uart";
++					groups = "uart0";
++				};
++			};
++
++			i2c0_pins: i2c0-pins {
++				mux {
++					function = "i2c";
++					groups = "i2c0_1";
++				};
++			};
++
++			pcm_pins: pcm-pins {
++				mux {
++					function = "pcm";
++					groups = "pcm";
++				};
++			};
++
++			wifi_dbdc_pins: wifi-dbdc-pins {
++				mux {
++					function = "eth";
++					groups = "wf0_mode1";
++				};
++
++				conf {
++					pins = "WF_HB1", "WF_HB2", "WF_HB3",
++					       "WF_HB4", "WF_HB0", "WF_HB0_B",
++					       "WF_HB5", "WF_HB6", "WF_HB7",
++					       "WF_HB8", "WF_HB9", "WF_HB10",
++					       "WF_TOP_CLK", "WF_TOP_DATA",
++					       "WF_XO_REQ", "WF_CBA_RESETB",
++					       "WF_DIG_RESETB";
++					drive-strength = <4>;
++				};
++			};
++
++			spi0_flash_pins: spi0-pins {
++				mux {
++					function = "spi";
++					groups = "spi0", "spi0_wp_hold";
++				};
++
++				conf-pu {
++					pins = "SPI0_CS", "SPI0_HOLD", "SPI0_WP";
++					drive-strength = <8>;
++					bias-pull-up = <MTK_PUPD_SET_R1R0_11>;
++				};
++
++				conf-pd {
++					pins = "SPI0_CLK", "SPI0_MOSI", "SPI0_MISO";
++					drive-strength = <8>;
++					bias-pull-down = <MTK_PUPD_SET_R1R0_11>;
++				};
++			};
++		};
++
++		efuse@11f20000 {
++			compatible = "mediatek,mt7981-efuse", "mediatek,efuse";
++			reg = <0x0 0x11f20000 0x0 0x1000>;
++			#address-cells = <1>;
++			#size-cells = <1>;
++
++			thermal_calibration: thermal-calib@274 {
++				reg = <0x274 0xc>;
++			};
++
++			phy_calibration: phy-calib@8dc {
++				reg = <0x8dc 0x10>;
++			};
++
++			usb3_rx_imp: usb3-rx-imp@8c8 {
++				reg = <0x8c8 0x1>;
++				bits = <0 5>;
++			};
++
++			usb3_tx_imp: usb3-tx-imp@8c8 {
++				reg = <0x8c8 0x2>;
++				bits = <5 5>;
++			};
++
++			usb3_intr: usb3-intr@8c9 {
++				reg = <0x8c9 0x1>;
++				bits = <2 6>;
++			};
++		};
++
++		ethsys: clock-controller@15000000 {
++			compatible = "mediatek,mt7981-ethsys", "syscon";
++			reg = <0x0 0x15000000 0x0 0x1000>;
++			#clock-cells = <1>;
++			#reset-cells = <1>;
++		};
++
++		wed: wed@15010000 {
++			compatible = "mediatek,mt7981-wed", "mediatek,mt7986-wed",
++				     "syscon";
++			reg = <0x0 0x15010000 0x0 0x1000>;
++			interrupt-parent = <&gic>;
++			interrupts = <GIC_SPI 205 IRQ_TYPE_LEVEL_HIGH>;
++			memory-region = <&wo_emi0>, <&wo_data>;
++			memory-region-names = "wo-emi", "wo-data";
++		};
++
++		eth: ethernet@15100000 {
++			compatible = "mediatek,mt7981-eth";
++			reg = <0x0 0x15100000 0x0 0x80000>;
++			#address-cells = <1>;
++			#size-cells = <0>;
++			interrupts = <GIC_SPI 196 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 197 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 198 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 199 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&ethsys 0>, <&ethsys 1>, <&ethsys 2>, <&ethsys 3>,
++				 <&sgmiisys0 0>, <&sgmiisys0 1>, <&sgmiisys0 2>,
++				 <&sgmiisys0 3>, <&sgmiisys1 0>, <&sgmiisys1 1>,
++				 <&sgmiisys1 2>, <&sgmiisys1 3>, <&topckgen 64>,
++				 <&topckgen 93>, <&topckgen 94>;
++			clock-names = "fe", "gp2", "gp1", "wocpu0",
++				      "sgmii_tx250m", "sgmii_rx250m",
++				      "sgmii_cdr_ref", "sgmii_cdr_fb",
++				      "sgmii2_tx250m", "sgmii2_rx250m",
++				      "sgmii2_cdr_ref", "sgmii2_cdr_fb",
++				      "sgmii_ck", "netsys0", "netsys1";
++			assigned-clocks = <&topckgen 96>, <&topckgen 97>;
++			assigned-clock-parents = <&topckgen 27>, <&topckgen 34>;
++			mediatek,ethsys = <&ethsys>;
++			mediatek,sgmiisys = <&sgmiisys0>, <&sgmiisys1>;
++			mediatek,infracfg = <&topmisc>;
++			mediatek,wed = <&wed>;
++			status = "okay";
++
++			mdio: mdio-bus {
++				#address-cells = <1>;
++				#size-cells = <0>;
++
++				/* MT7981 integrated GbE PHY; not an external PHY chip */
++				int_gbe_phy: ethernet-phy@0 {
++					reg = <0>;
++					compatible = "ethernet-phy-ieee802.3-c22";
++					phy-mode = "gmii";
++					phy-is-integrated;
++					nvmem-cells = <&phy_calibration>;
++					nvmem-cell-names = "phy-cal-data";
++				};
++
++				/* MT7531AE: 所有 4 个外部网口均使用交换机内置 PHY，无外置 PHY 芯片 */
++				switch@1f {
++					compatible = "mediatek,mt7531";
++					reg = <31>;
++					reset-gpios = <&pio 39 GPIO_ACTIVE_HIGH>;
++
++					ports {
++						#address-cells = <1>;
++						#size-cells = <0>;
++
++						port@0 {
++							reg = <0>;
++							label = "lan1";
++						};
++
++						port@1 {
++							reg = <1>;
++							label = "lan2";
++						};
++
++						port@2 {
++							reg = <2>;
++							label = "lan3";
++						};
++
++						port@3 {
++							reg = <3>;
++							label = "lan4";
++						};
++
++						port@6 {
++							reg = <6>;
++							label = "cpu";
++							ethernet = <&gmac0>;
++							phy-mode = "2500base-x";
++
++							fixed-link {
++								speed = <2500>;
++								full-duplex;
++								pause;
++							};
++						};
++					};
++				};
++			};
++
++			gmac0: mac@0 {
++				compatible = "mediatek,eth-mac";
++				reg = <0>;
++				phy-mode = "2500base-x";
++
++				fixed-link {
++					speed = <2500>;
++					full-duplex;
++					pause;
++				};
++			};
++
++			gmac1: mac@1 {
++				compatible = "mediatek,eth-mac";
++				reg = <1>;
++				phy-mode = "gmii";
++				phy-handle = <&int_gbe_phy>;
++			};
++		};
++
++		wdma: wdma@15104800 {
++			compatible = "mediatek,wed-wdma";
++			reg = <0x0 0x15104800 0x0 0x400>,
++			      <0x0 0x15104c00 0x0 0x400>;
++		};
++
++		sgmiisys0: syscon@10060000 {
++			compatible = "mediatek,mt7981-sgmiisys_0",
++				     "mediatek,mt7986-sgmiisys_0", "syscon";
++			reg = <0x0 0x10060000 0x0 0x1000>;
++			mediatek,pnswap;
++			#clock-cells = <1>;
++		};
++
++		sgmiisys1: syscon@10070000 {
++			compatible = "mediatek,mt7981-sgmiisys_1",
++				     "mediatek,mt7986-sgmiisys_1", "syscon";
++			reg = <0x0 0x10070000 0x0 0x1000>;
++			#clock-cells = <1>;
++		};
++
++		topmisc: topmisc@11d10000 {
++			compatible = "mediatek,mt7981-topmisc", "syscon";
++			reg = <0x0 0x11d10000 0x0 0x10000>;
++			#clock-cells = <1>;
++		};
++
++		afe: audio-controller@11210000 {
++			compatible = "mediatek,mt79xx-audio";
++			reg = <0x0 0x11210000 0x0 0x9000>;
++			interrupts = <GIC_SPI 106 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&infracfg 18>, <&infracfg 19>, <&infracfg 20>,
++				 <&infracfg 21>, <&infracfg 22>, <&topckgen 101>;
++			clock-names = "aud_bus_ck", "aud_26m_ck", "aud_l_ck",
++				      "aud_aud_ck", "aud_eg2_ck", "aud_sel";
++			assigned-clocks = <&topckgen 101>, <&topckgen 102>,
++					  <&topckgen 103>, <&topckgen 104>;
++			assigned-clock-parents = <&topckgen 16>, <&topckgen 18>,
++						 <&topckgen 16>, <&topckgen 18>;
++			pinctrl-0 = <&pcm_pins>;
++			pinctrl-names = "default";
++			status = "okay";
++		};
++
++		mmc0: mmc@11230000 {
++			compatible = "mediatek,mt7986-mmc", "mediatek,mt7981-mmc";
++			reg = <0x0 0x11230000 0x0 0x1000>,
++			      <0x0 0x11c20000 0x0 0x1000>;
++			interrupts = <GIC_SPI 143 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&infracfg 44>, <&infracfg 45>, <&infracfg 47>,
++				 <&infracfg 46>;
++			assigned-clocks = <&topckgen 84>, <&topckgen 85>;
++			assigned-clock-parents = <&topckgen 2>, <&topckgen 28>;
++			clock-names = "source", "hclk", "axi_cg", "ahb_cg";
++			status = "disabled";
++		};
++
++		wed_pcie: wed_pcie@10003000 {
++			compatible = "mediatek,wed_pcie";
++			reg = <0x0 0x10003000 0x0 0x10>;
++		};
++
++		consys: consys@10000000 {
++			compatible = "mediatek,mt7981-consys";
++			reg = <0x0 0x10000000 0x0 0x8600000>;
++			memory-region = <&wmcpu_emi>;
++		};
++
++		xhci: usb@11200000 {
++			compatible = "mediatek,mt7986-xhci", "mediatek,mtk-xhci";
++			reg = <0x0 0x11200000 0x0 0x2e00>,
++			      <0x0 0x11203e00 0x0 0x100>;
++			reg-names = "mac", "ippc";
++			interrupts = <GIC_SPI 173 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&infracfg 55>, <&infracfg 56>, <&infracfg 53>,
++				 <&infracfg 54>, <&topckgen 107>;
++			clock-names = "sys_ck", "ref_ck", "mcu_ck", "dma_ck",
++				      "xhci_ck";
++			/* 启用 USB3.0：移除 u3p-dis-msk */
++			phys = <&u2port0 3>, <&u3port0 4>;
++			vusb33-supply = <&reg_3p3v>;
++			status = "okay";
++		};
++
++		usb_phy: usb-phy@11e10000 {
++			compatible = "mediatek,mt7981", "mediatek,generic-tphy-v2";
++			#address-cells = <1>;
++			#size-cells = <1>;
++			ranges = <0x0 0x0 0x11e10000 0x1700>;
++			status = "okay";
++
++			u2port0: usb-phy@0 {
++				reg = <0x0 0x700>;
++				clocks = <&topckgen 108>;
++				clock-names = "ref";
++				#phy-cells = <1>;
++			};
++
++			u3port0: usb-phy@700 {
++				reg = <0x700 0x900>;
++				clocks = <&topckgen 100>;
++				clock-names = "ref";
++				#phy-cells = <1>;
++				mediatek,syscon-type = <&topmisc 0x218 0x0>;
++				nvmem-cells = <&usb3_intr>, <&usb3_rx_imp>, <&usb3_tx_imp>;
++				nvmem-cell-names = "intr", "rx_imp", "tx_imp";
++				status = "okay";
++			};
++		};
++
++		wifi: wifi@18000000 {
++			compatible = "mediatek,mt7981-wmac";
++			pinctrl-0 = <&wifi_dbdc_pins>;
++			pinctrl-names = "dbdc";
++			reg = <0x0 0x18000000 0x0 0x1000000>,
++			      <0x0 0x10003000 0x0 0x1000>,
++			      <0x0 0x11d10000 0x0 0x1000>;
++			interrupts = <GIC_SPI 213 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 214 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 215 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 216 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&topckgen 95>, <&topckgen 92>;
++			clock-names = "mcu", "ap2conn";
++			resets = <&watchdog 23>;
++			reset-names = "consys";
++			memory-region = <&wmcpu_emi>;
++			status = "okay";
++			#address-cells = <1>;
++			#size-cells = <0>;
++			nvmem-cells = <&eeprom_factory_0>;
++			nvmem-cell-names = "eeprom";
++
++			band@0 {
++				reg = <0>;
++			};
++
++			band@1 {
++				reg = <1>;
++			};
++		};
++	};
++};
+diff --git a/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts b/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
+new file mode 100644
+index 00000000000000..a3101c5ce441a0
+--- /dev/null
++++ b/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
+@@ -0,0 +1,919 @@
++/dts-v1/;
++
++/*
++ * Dinstar DS100 - 256 MiB SPI-NAND variant
++ *
++ * Based on the vendor firmware.dts recovered from the DS100. Four LAN
++ * ports (lan1..lan4) are provided by the MT7531 switch. The cellular
++ * modem is the WAN device and is managed by luci-app-5gmodem.
++ */
++
++#include <dt-bindings/gpio/gpio.h>
++#include <dt-bindings/input/linux-event-codes.h>
++#include <dt-bindings/interrupt-controller/arm-gic.h>
++#include <dt-bindings/interrupt-controller/irq.h>
++#include <dt-bindings/leds/common.h>
++#include <dt-bindings/pinctrl/mt65xx.h>
++
++/ {
++	#address-cells = <2>;
++	#size-cells = <2>;
++	compatible = "dinstar,ds100-256m", "dinstar,mt7981-spim-snand-ds100", "mediatek,mt7981";
++	model = "Dinstar DS100 256MiB SPI-NAND";
++	interrupt-parent = <&gic>;
++
++	aliases {
++		serial0 = &uart0;
++		led-boot = &led_run;
++		led-failsafe = &led_run;
++		led-running = &led_run;
++		led-upgrade = &led_run;
++		label-mac-device = &gmac0;
++	};
++
++	chosen {
++		stdout-path = "serial0:115200n8";
++		u-boot,bootconf = "config-1";
++		u-boot,version = "2025.07.1-Mediatek";
++	};
++
++	memory@40000000 {
++		device_type = "memory";
++		reg = <0x0 0x40000000 0x0 0x10000000>; /* 256MiB QN3B128M16H-18A */
++	};
++
++	oscillator-40m {
++		compatible = "fixed-clock";
++		#clock-cells = <0>;
++		clock-frequency = <40000000>;
++		clock-output-names = "clkxtal";
++	};
++
++	cpus {
++		#address-cells = <1>;
++		#size-cells = <0>;
++
++		cpu@0 {
++			device_type = "cpu";
++			compatible = "arm,cortex-a53";
++			reg = <0>;
++			enable-method = "psci";
++		};
++
++		cpu@1 {
++			device_type = "cpu";
++			compatible = "arm,cortex-a53";
++			reg = <1>;
++			enable-method = "psci";
++		};
++	};
++
++	psci {
++		compatible = "arm,psci-1.0";
++		method = "smc";
++	};
++
++	reserved-memory {
++		#address-cells = <2>;
++		#size-cells = <2>;
++		ranges;
++
++		ramoops@42ff0000 {
++			compatible = "ramoops";
++			reg = <0x0 0x42ff0000 0x0 0x10000>;
++			record-size = <0x1000>;
++		};
++
++		secmon@43000000 {
++			reg = <0x0 0x43000000 0x0 0x30000>;
++			no-map;
++		};
++
++		wmcpu_emi: wmcpu-reserved@47c80000 {
++			reg = <0x0 0x47c80000 0x0 0x100000>;
++			no-map;
++		};
++
++		wo_emi0: wo-emi@47d80000 {
++			reg = <0x0 0x47d80000 0x0 0x40000>;
++			no-map;
++		};
++
++		wo_data: wo-data@47dc0000 {
++			reg = <0x0 0x47dc0000 0x0 0x240000>;
++			no-map;
++		};
++	};
++
++	reg_3p3v: regulator-3p3v {
++		compatible = "regulator-fixed";
++		regulator-name = "fixed-3.3V";
++		regulator-min-microvolt = <3300000>;
++		regulator-max-microvolt = <3300000>;
++		regulator-boot-on;
++		regulator-always-on;
++	};
++
++	fan: pwm-fan {
++		compatible = "pwm-fan";
++		cooling-levels = <0 128 192 255>;
++		#cooling-cells = <2>;
++		status = "disabled";
++	};
++
++	gpio-keys {
++		compatible = "gpio-keys";
++
++		button-reset {
++			label = "reset";
++			linux,code = <KEY_RESTART>;
++			gpios = <&pio 1 GPIO_ACTIVE_LOW>;
++		};
++
++		button-wps {
++			label = "wps";
++			linux,code = <KEY_WPS_BUTTON>;
++			gpios = <&pio 0 GPIO_ACTIVE_HIGH>;
++		};
++	};
++
++	leds {
++		compatible = "gpio-leds";
++
++		led_run: led-run {
++			label = "run-led";
++			gpios = <&pio 6 GPIO_ACTIVE_LOW>;
++			linux,default-trigger = "default-on";
++			default-state = "on";
++		};
++
++		led_wifi: led-wifi {
++			label = "wifi-led";
++			gpios = <&pio 35 GPIO_ACTIVE_LOW>;
++			linux,default-trigger = "default-on";
++			default-state = "on";
++		};
++
++		led_5g: led-5g {
++			label = "5G-led";
++			gpios = <&pio 7 GPIO_ACTIVE_LOW>;
++			default-state = "off";
++		};
++
++		led_4g: led-4g {
++			label = "4G-led";
++			gpios = <&pio 8 GPIO_ACTIVE_LOW>;
++			default-state = "off";
++		};
++
++		mod_poweron: mod-poweron {
++			label = "mod-poweron-n";
++			gpios = <&pio 23 GPIO_ACTIVE_HIGH>;
++			default-state = "off";
++		};
++
++		mod_pwrkey: mod-pwrkey {
++			label = "mod-powerkey";
++			gpios = <&pio 24 GPIO_ACTIVE_HIGH>;
++			default-state = "off";
++		};
++
++		mod_reset: mod-reset {
++			label = "mod-reset";
++			gpios = <&pio 22 GPIO_ACTIVE_HIGH>;
++			default-state = "off";
++		};
++
++		mod_airplane: mod-airplane {
++			label = "mod-airplane";
++			gpios = <&pio 5 GPIO_ACTIVE_HIGH>;
++			default-state = "off";
++		};
++
++		audio_pa: audio-pa {
++			label = "es8311-pa-switch";
++			gpios = <&pio 27 GPIO_ACTIVE_HIGH>;
++			default-state = "off";
++		};
++	};
++	thermal-zones {
++		cpu-thermal {
++			polling-delay-passive = <1000>;
++			polling-delay = <1000>;
++			thermal-sensors = <&thermal 0>;
++
++			trips {
++				cpu_trip_crit: crit {
++					temperature = <125000>;
++					hysteresis = <2000>;
++					type = "critical";
++				};
++
++				cpu_trip_hot: hot {
++					temperature = <120000>;
++					hysteresis = <2000>;
++					type = "hot";
++				};
++
++				cpu_trip_active_high: active-high {
++					temperature = <115000>;
++					hysteresis = <2000>;
++					type = "active";
++				};
++
++				cpu_trip_active_med: active-med {
++					temperature = <85000>;
++					hysteresis = <2000>;
++					type = "active";
++				};
++
++				cpu_trip_active_low: active-low {
++					temperature = <60000>;
++					hysteresis = <2000>;
++					type = "active";
++				};
++			};
++
++			cooling-maps {
++				cpu-active-high {
++					cooling-device = <&fan 3 3>;
++					trip = <&cpu_trip_active_high>;
++				};
++
++				cpu-active-med {
++					cooling-device = <&fan 2 2>;
++					trip = <&cpu_trip_active_med>;
++				};
++
++				cpu-active-low {
++					cooling-device = <&fan 1 1>;
++					trip = <&cpu_trip_active_low>;
++				};
++			};
++		};
++	};
++
++	timer {
++		compatible = "arm,armv8-timer";
++		interrupt-parent = <&gic>;
++		interrupts = <GIC_PPI 13 IRQ_TYPE_LEVEL_LOW>,
++			     <GIC_PPI 14 IRQ_TYPE_LEVEL_LOW>,
++			     <GIC_PPI 11 IRQ_TYPE_LEVEL_LOW>,
++			     <GIC_PPI 10 IRQ_TYPE_LEVEL_LOW>;
++	};
++
++	trng {
++		compatible = "mediatek,mt7981-rng";
++	};
++
++	sound_es8311 {
++		compatible = "mediatek,mt79xx-es8311-machine";
++		mediatek,platform = <&afe>;
++		mediatek,audio-codec = <&codec>;
++		audio-routing = "Headphone", "DIFFERENTIAL OUT",
++			"ETDM Playback", "I032", "AMIC", "INPUT PGA";
++		status = "okay";
++	};
++
++	soc {
++		#address-cells = <2>;
++		#size-cells = <2>;
++		compatible = "simple-bus";
++		ranges;
++
++		gic: interrupt-controller@c000000 {
++			compatible = "arm,gic-v3";
++			reg = <0x0 0xc000000 0x0 0x40000>,
++			      <0x0 0xc080000 0x0 0x200000>;
++			interrupt-parent = <&gic>;
++			interrupts = <GIC_PPI 9 IRQ_TYPE_LEVEL_HIGH>;
++			interrupt-controller;
++			#interrupt-cells = <3>;
++		};
++
++		infracfg: clock-controller@10001000 {
++			compatible = "mediatek,mt7981-infracfg", "syscon";
++			reg = <0x0 0x10001000 0x0 0x1000>;
++			#clock-cells = <1>;
++		};
++
++		topckgen: clock-controller@1001b000 {
++			compatible = "mediatek,mt7981-topckgen", "syscon";
++			reg = <0x0 0x1001b000 0x0 0x1000>;
++			#clock-cells = <1>;
++		};
++
++		watchdog: watchdog@1001c000 {
++			compatible = "mediatek,mt7986-wdt";
++			reg = <0x0 0x1001c000 0x0 0x1000>;
++			interrupts = <GIC_SPI 110 IRQ_TYPE_LEVEL_HIGH>;
++			#reset-cells = <1>;
++			status = "okay";
++		};
++
++		apmixedsys: clock-controller@1001e000 {
++			compatible = "mediatek,mt7981-apmixedsys", "syscon";
++			reg = <0x0 0x1001e000 0x0 0x1000>;
++			#clock-cells = <1>;
++		};
++
++		pwm: pwm@10048000 {
++			compatible = "mediatek,mt7981-pwm";
++			reg = <0x0 0x10048000 0x0 0x1000>;
++			clocks = <&infracfg 14>, <&infracfg 13>, <&infracfg 15>,
++				 <&infracfg 16>, <&infracfg 17>;
++			clock-names = "top", "main", "pwm1", "pwm2", "pwm3";
++			#pwm-cells = <2>;
++		};
++
++		crypto: crypto@10320000 {
++			compatible = "inside-secure,safexcel-eip97";
++			reg = <0x0 0x10320000 0x0 0x40000>;
++			interrupts = <GIC_SPI 116 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 117 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 118 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 119 IRQ_TYPE_LEVEL_HIGH>;
++			interrupt-names = "ring0", "ring1", "ring2", "ring3";
++			clocks = <&topckgen 66>;
++			clock-names = "top_eip97_ck";
++			assigned-clocks = <&topckgen 99>;
++			assigned-clock-parents = <&topckgen 21>;
++		};
++
++		uart0: serial@11002000 {
++			compatible = "mediatek,mt7981-uart", "mediatek,mt6577-uart";
++			reg = <0x0 0x11002000 0x0 0x100>;
++			interrupts = <GIC_SPI 123 IRQ_TYPE_LEVEL_HIGH>;
++			interrupt-names = "uart", "wakeup";
++			clocks = <&infracfg 1>, <&infracfg 31>;
++			clock-names = "baud", "bus";
++			pinctrl-0 = <&uart0_pins>;
++			pinctrl-names = "default";
++			status = "okay";
++		};
++
++		uart1: serial@11003000 {
++			compatible = "mediatek,mt7981-uart", "mediatek,mt6577-uart";
++			reg = <0x0 0x11003000 0x0 0x100>;
++			interrupts = <GIC_SPI 124 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&infracfg 2>, <&infracfg 32>;
++			clock-names = "baud", "bus";
++			status = "disabled";
++		};
++
++		uart2: serial@11004000 {
++			compatible = "mediatek,mt7981-uart", "mediatek,mt6577-uart";
++			reg = <0x0 0x11004000 0x0 0x100>;
++			interrupts = <GIC_SPI 125 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&infracfg 3>, <&infracfg 33>;
++			clock-names = "baud", "bus";
++			status = "disabled";
++		};
++
++		i2c0: i2c@11007000 {
++			compatible = "mediatek,mt7981-i2c";
++			reg = <0x0 0x11007000 0x0 0x1000>,
++			      <0x0 0x10217080 0x0 0x80>;
++			interrupts = <GIC_SPI 136 IRQ_TYPE_LEVEL_HIGH>;
++			clock-div = <1>;
++			clocks = <&infracfg 30>, <&infracfg 26>, <&infracfg 51>,
++				 <&infracfg 52>;
++			clock-names = "main", "dma", "arb", "pmic";
++			#address-cells = <1>;
++			#size-cells = <0>;
++			pinctrl-0 = <&i2c0_pins>;
++			pinctrl-names = "default";
++			status = "okay";
++
++			codec: audio-codec@19 {
++				compatible = "everest,es8311";
++				reg = <0x19>;
++				#sound-dai-cells = <0>;
++			};
++		};
++
++		thermal: thermal@1100c800 {
++			#thermal-sensor-cells = <1>;
++			compatible = "mediatek,mt7981-thermal", "mediatek,mt7986-thermal";
++			reg = <0x0 0x1100c800 0x0 0x800>;
++			interrupts = <GIC_SPI 138 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&infracfg 29>, <&infracfg 48>;
++			clock-names = "therm", "auxadc";
++			mediatek,auxadc = <&auxadc>;
++			mediatek,apmixedsys = <&apmixedsys>;
++			nvmem-cells = <&thermal_calibration>;
++			nvmem-cell-names = "calibration-data";
++		};
++
++		auxadc: adc@1100d000 {
++			compatible = "mediatek,mt7981-auxadc", "mediatek,mt7986-auxadc",
++				     "mediatek,mt7622-auxadc";
++			reg = <0x0 0x1100d000 0x0 0x1000>;
++			clocks = <&infracfg 48>, <&infracfg 49>;
++			clock-names = "main", "32k";
++			#io-channel-cells = <1>;
++		};
++
++		spi2: spi@11009000 {
++			compatible = "mediatek,mt7981-spi-ipm", "mediatek,spi-ipm";
++			reg = <0x0 0x11009000 0x0 0x1000>;
++			interrupts = <GIC_SPI 142 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&topckgen 2>, <&topckgen 78>, <&infracfg 34>,
++				 <&infracfg 35>;
++			clock-names = "parent-clk", "sel-clk", "spi-clk", "hclk";
++			#address-cells = <1>;
++			#size-cells = <0>;
++			status = "disabled";
++		};
++
++		spi0: spi@1100a000 {
++			compatible = "mediatek,mt7981-spi-ipm", "mediatek,spi-ipm";
++			reg = <0x0 0x1100a000 0x0 0x1000>;
++			interrupts = <GIC_SPI 140 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&topckgen 2>, <&topckgen 78>, <&infracfg 39>,
++				 <&infracfg 41>;
++			clock-names = "parent-clk", "sel-clk", "spi-clk", "hclk";
++			#address-cells = <1>;
++			#size-cells = <0>;
++			pinctrl-0 = <&spi0_flash_pins>;
++			pinctrl-names = "default";
++			status = "okay";
++
++			/* 256 MiB SPI-NAND */
++			spi_nand: flash@0 {
++				compatible = "spi-nand";
++				reg = <0>;
++				spi-max-frequency = <52000000>;
++				spi-tx-bus-width = <4>;
++				spi-rx-bus-width = <4>;
++				spi-cal-enable;
++				spi-cal-mode = "read-data";
++				spi-cal-datalen = <7>;
++				spi-cal-data = [53 50 49 4e 41 4e 44];
++				spi-cal-addrlen = <5>;
++				spi-cal-addr = <0 0 0 0 0>;
++				mediatek,nmbm;
++				mediatek,bmt-max-ratio = <1>;
++				mediatek,bmt-max-reserved-blocks = <64>;
++
++				partitions {
++					compatible = "fixed-partitions";
++					#address-cells = <1>;
++					#size-cells = <1>;
++
++					partition@0 {
++						label = "BL2";
++						reg = <0x0 0x100000>;
++						read-only;
++					};
++
++					partition@100000 {
++						label = "u-boot-env";
++						reg = <0x100000 0x80000>;
++					};
++
++					partition@180000 {
++						label = "factory";
++						reg = <0x180000 0x200000>;
++						read-only;
++
++						nvmem-layout {
++							compatible = "fixed-layout";
++							#address-cells = <1>;
++							#size-cells = <1>;
++
++							eeprom_factory_0: eeprom@0 {
++								reg = <0x0 0x1000>;
++							};
++						};
++					};
++
++					partition@380000 {
++						label = "FIP";
++						reg = <0x380000 0x200000>;
++						read-only;
++					};
++
++					partition@580000 {
++						label = "ubi";
++						reg = <0x580000 0xfa80000>; /* ends at 256 MiB (0x10000000) */
++						compatible = "linux,ubi";
++					};
++				};
++			};
++		};
++
++		spi1: spi@1100b000 {
++			compatible = "mediatek,mt7981-spi-ipm", "mediatek,spi-ipm";
++			reg = <0x0 0x1100b000 0x0 0x1000>;
++			interrupts = <GIC_SPI 141 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&topckgen 2>, <&topckgen 78>, <&infracfg 40>,
++				 <&infracfg 42>;
++			clock-names = "parent-clk", "sel-clk", "spi-clk", "hclk";
++			#address-cells = <1>;
++			#size-cells = <0>;
++			status = "disabled";
++		};
++
++		pcie: pcie@11280000 {
++			compatible = "mediatek,mt7981-pcie", "mediatek,mt8192-pcie";
++			device_type = "pci";
++			reg = <0x0 0x11280000 0x0 0x4000>;
++			reg-names = "pcie-mac";
++			#address-cells = <3>;
++			#size-cells = <2>;
++			interrupts = <GIC_SPI 168 IRQ_TYPE_LEVEL_HIGH>;
++			bus-range = <0x00 0xff>;
++			ranges = <0x82000000 0 0x20000000 0 0x20000000 0 0x10000000>;
++			status = "disabled";
++			clocks = <&infracfg 57>, <&infracfg 58>, <&infracfg 59>,
++				 <&infracfg 60>;
++			phys = <&u3port0 2>;
++			phy-names = "pcie-phy";
++		};
++
++		pio: pinctrl@11d00000 {
++			compatible = "mediatek,mt7981-pinctrl";
++			reg = <0x0 0x11d00000 0x0 0x1000>,
++			      <0x0 0x11c00000 0x0 0x1000>,
++			      <0x0 0x11c10000 0x0 0x1000>,
++			      <0x0 0x11d20000 0x0 0x1000>,
++			      <0x0 0x11e00000 0x0 0x1000>,
++			      <0x0 0x11e20000 0x0 0x1000>,
++			      <0x0 0x11f00000 0x0 0x1000>,
++			      <0x0 0x11f10000 0x0 0x1000>,
++			      <0x0 0x1000b000 0x0 0x1000>;
++			reg-names = "gpio", "iocfg_rt", "iocfg_rm", "iocfg_rb",
++				    "iocfg_lb", "iocfg_bl", "iocfg_tm",
++				    "iocfg_tl", "eint";
++			interrupt-controller;
++			interrupts = <GIC_SPI 225 IRQ_TYPE_LEVEL_HIGH>;
++			interrupt-parent = <&gic>;
++			gpio-ranges = <&pio 0 0 57>;
++			gpio-controller;
++			#gpio-cells = <2>;
++			#interrupt-cells = <2>;
++
++			mdc-mdio-pins {
++				mux {
++					function = "eth";
++					groups = "smi_mdc_mdio";
++				};
++			};
++
++			uart0_pins: uart0-pins {
++				mux {
++					function = "uart";
++					groups = "uart0";
++				};
++			};
++
++			i2c0_pins: i2c0-pins {
++				mux {
++					function = "i2c";
++					groups = "i2c0_1";
++				};
++			};
++
++			pcm_pins: pcm-pins {
++				mux {
++					function = "pcm";
++					groups = "pcm";
++				};
++			};
++
++			wifi_dbdc_pins: wifi-dbdc-pins {
++				mux {
++					function = "eth";
++					groups = "wf0_mode1";
++				};
++
++				conf {
++					pins = "WF_HB1", "WF_HB2", "WF_HB3",
++					       "WF_HB4", "WF_HB0", "WF_HB0_B",
++					       "WF_HB5", "WF_HB6", "WF_HB7",
++					       "WF_HB8", "WF_HB9", "WF_HB10",
++					       "WF_TOP_CLK", "WF_TOP_DATA",
++					       "WF_XO_REQ", "WF_CBA_RESETB",
++					       "WF_DIG_RESETB";
++					drive-strength = <4>;
++				};
++			};
++
++			spi0_flash_pins: spi0-pins {
++				mux {
++					function = "spi";
++					groups = "spi0", "spi0_wp_hold";
++				};
++
++				conf-pu {
++					pins = "SPI0_CS", "SPI0_HOLD", "SPI0_WP";
++					drive-strength = <8>;
++					bias-pull-up = <MTK_PUPD_SET_R1R0_11>;
++				};
++
++				conf-pd {
++					pins = "SPI0_CLK", "SPI0_MOSI", "SPI0_MISO";
++					drive-strength = <8>;
++					bias-pull-down = <MTK_PUPD_SET_R1R0_11>;
++				};
++			};
++		};
++
++		efuse@11f20000 {
++			compatible = "mediatek,mt7981-efuse", "mediatek,efuse";
++			reg = <0x0 0x11f20000 0x0 0x1000>;
++			#address-cells = <1>;
++			#size-cells = <1>;
++
++			thermal_calibration: thermal-calib@274 {
++				reg = <0x274 0xc>;
++			};
++
++			phy_calibration: phy-calib@8dc {
++				reg = <0x8dc 0x10>;
++			};
++
++			usb3_rx_imp: usb3-rx-imp@8c8 {
++				reg = <0x8c8 0x1>;
++				bits = <0 5>;
++			};
++
++			usb3_tx_imp: usb3-tx-imp@8c8 {
++				reg = <0x8c8 0x2>;
++				bits = <5 5>;
++			};
++
++			usb3_intr: usb3-intr@8c9 {
++				reg = <0x8c9 0x1>;
++				bits = <2 6>;
++			};
++		};
++
++		ethsys: clock-controller@15000000 {
++			compatible = "mediatek,mt7981-ethsys", "syscon";
++			reg = <0x0 0x15000000 0x0 0x1000>;
++			#clock-cells = <1>;
++			#reset-cells = <1>;
++		};
++
++		wed: wed@15010000 {
++			compatible = "mediatek,mt7981-wed", "mediatek,mt7986-wed",
++				     "syscon";
++			reg = <0x0 0x15010000 0x0 0x1000>;
++			interrupt-parent = <&gic>;
++			interrupts = <GIC_SPI 205 IRQ_TYPE_LEVEL_HIGH>;
++			memory-region = <&wo_emi0>, <&wo_data>;
++			memory-region-names = "wo-emi", "wo-data";
++		};
++
++		eth: ethernet@15100000 {
++			compatible = "mediatek,mt7981-eth";
++			reg = <0x0 0x15100000 0x0 0x80000>;
++			#address-cells = <1>;
++			#size-cells = <0>;
++			interrupts = <GIC_SPI 196 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 197 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 198 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 199 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&ethsys 0>, <&ethsys 1>, <&ethsys 2>, <&ethsys 3>,
++				 <&sgmiisys0 0>, <&sgmiisys0 1>, <&sgmiisys0 2>,
++				 <&sgmiisys0 3>, <&sgmiisys1 0>, <&sgmiisys1 1>,
++				 <&sgmiisys1 2>, <&sgmiisys1 3>, <&topckgen 64>,
++				 <&topckgen 93>, <&topckgen 94>;
++			clock-names = "fe", "gp2", "gp1", "wocpu0",
++				      "sgmii_tx250m", "sgmii_rx250m",
++				      "sgmii_cdr_ref", "sgmii_cdr_fb",
++				      "sgmii2_tx250m", "sgmii2_rx250m",
++				      "sgmii2_cdr_ref", "sgmii2_cdr_fb",
++				      "sgmii_ck", "netsys0", "netsys1";
++			assigned-clocks = <&topckgen 96>, <&topckgen 97>;
++			assigned-clock-parents = <&topckgen 27>, <&topckgen 34>;
++			mediatek,ethsys = <&ethsys>;
++			mediatek,sgmiisys = <&sgmiisys0>, <&sgmiisys1>;
++			mediatek,infracfg = <&topmisc>;
++			mediatek,wed = <&wed>;
++			status = "okay";
++
++			mdio: mdio-bus {
++				#address-cells = <1>;
++				#size-cells = <0>;
++
++				/* MT7981 integrated GbE PHY; not an external PHY chip */
++				int_gbe_phy: ethernet-phy@0 {
++					reg = <0>;
++					compatible = "ethernet-phy-ieee802.3-c22";
++					phy-mode = "gmii";
++					phy-is-integrated;
++					nvmem-cells = <&phy_calibration>;
++					nvmem-cell-names = "phy-cal-data";
++				};
++
++				/* MT7531AE: 所有 4 个外部网口均使用交换机内置 PHY，无外置 PHY 芯片 */
++				switch@1f {
++					compatible = "mediatek,mt7531";
++					reg = <31>;
++					reset-gpios = <&pio 39 GPIO_ACTIVE_HIGH>;
++
++					ports {
++						#address-cells = <1>;
++						#size-cells = <0>;
++
++						port@0 {
++							reg = <0>;
++							label = "lan1";
++						};
++
++						port@1 {
++							reg = <1>;
++							label = "lan2";
++						};
++
++						port@2 {
++							reg = <2>;
++							label = "lan3";
++						};
++
++						port@3 {
++							reg = <3>;
++							label = "lan4";
++						};
++
++						port@6 {
++							reg = <6>;
++							label = "cpu";
++							ethernet = <&gmac0>;
++							phy-mode = "2500base-x";
++
++							fixed-link {
++								speed = <2500>;
++								full-duplex;
++								pause;
++							};
++						};
++					};
++				};
++			};
++
++			gmac0: mac@0 {
++				compatible = "mediatek,eth-mac";
++				reg = <0>;
++				phy-mode = "2500base-x";
++
++				fixed-link {
++					speed = <2500>;
++					full-duplex;
++					pause;
++				};
++			};
++
++			gmac1: mac@1 {
++				compatible = "mediatek,eth-mac";
++				reg = <1>;
++				phy-mode = "gmii";
++				phy-handle = <&int_gbe_phy>;
++			};
++		};
++
++		wdma: wdma@15104800 {
++			compatible = "mediatek,wed-wdma";
++			reg = <0x0 0x15104800 0x0 0x400>,
++			      <0x0 0x15104c00 0x0 0x400>;
++		};
++
++		sgmiisys0: syscon@10060000 {
++			compatible = "mediatek,mt7981-sgmiisys_0",
++				     "mediatek,mt7986-sgmiisys_0", "syscon";
++			reg = <0x0 0x10060000 0x0 0x1000>;
++			mediatek,pnswap;
++			#clock-cells = <1>;
++		};
++
++		sgmiisys1: syscon@10070000 {
++			compatible = "mediatek,mt7981-sgmiisys_1",
++				     "mediatek,mt7986-sgmiisys_1", "syscon";
++			reg = <0x0 0x10070000 0x0 0x1000>;
++			#clock-cells = <1>;
++		};
++
++		topmisc: topmisc@11d10000 {
++			compatible = "mediatek,mt7981-topmisc", "syscon";
++			reg = <0x0 0x11d10000 0x0 0x10000>;
++			#clock-cells = <1>;
++		};
++
++		afe: audio-controller@11210000 {
++			compatible = "mediatek,mt79xx-audio";
++			reg = <0x0 0x11210000 0x0 0x9000>;
++			interrupts = <GIC_SPI 106 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&infracfg 18>, <&infracfg 19>, <&infracfg 20>,
++				 <&infracfg 21>, <&infracfg 22>, <&topckgen 101>;
++			clock-names = "aud_bus_ck", "aud_26m_ck", "aud_l_ck",
++				      "aud_aud_ck", "aud_eg2_ck", "aud_sel";
++			assigned-clocks = <&topckgen 101>, <&topckgen 102>,
++					  <&topckgen 103>, <&topckgen 104>;
++			assigned-clock-parents = <&topckgen 16>, <&topckgen 18>,
++						 <&topckgen 16>, <&topckgen 18>;
++			pinctrl-0 = <&pcm_pins>;
++			pinctrl-names = "default";
++			status = "okay";
++		};
++
++		mmc0: mmc@11230000 {
++			compatible = "mediatek,mt7986-mmc", "mediatek,mt7981-mmc";
++			reg = <0x0 0x11230000 0x0 0x1000>,
++			      <0x0 0x11c20000 0x0 0x1000>;
++			interrupts = <GIC_SPI 143 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&infracfg 44>, <&infracfg 45>, <&infracfg 47>,
++				 <&infracfg 46>;
++			assigned-clocks = <&topckgen 84>, <&topckgen 85>;
++			assigned-clock-parents = <&topckgen 2>, <&topckgen 28>;
++			clock-names = "source", "hclk", "axi_cg", "ahb_cg";
++			status = "disabled";
++		};
++
++		wed_pcie: wed_pcie@10003000 {
++			compatible = "mediatek,wed_pcie";
++			reg = <0x0 0x10003000 0x0 0x10>;
++		};
++
++		consys: consys@10000000 {
++			compatible = "mediatek,mt7981-consys";
++			reg = <0x0 0x10000000 0x0 0x8600000>;
++			memory-region = <&wmcpu_emi>;
++		};
++
++		xhci: usb@11200000 {
++			compatible = "mediatek,mt7986-xhci", "mediatek,mtk-xhci";
++			reg = <0x0 0x11200000 0x0 0x2e00>,
++			      <0x0 0x11203e00 0x0 0x100>;
++			reg-names = "mac", "ippc";
++			interrupts = <GIC_SPI 173 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&infracfg 55>, <&infracfg 56>, <&infracfg 53>,
++				 <&infracfg 54>, <&topckgen 107>;
++			clock-names = "sys_ck", "ref_ck", "mcu_ck", "dma_ck",
++				      "xhci_ck";
++			/* 启用 USB3.0：移除 u3p-dis-msk */
++			phys = <&u2port0 3>, <&u3port0 4>;
++			vusb33-supply = <&reg_3p3v>;
++			status = "okay";
++		};
++
++		usb_phy: usb-phy@11e10000 {
++			compatible = "mediatek,mt7981", "mediatek,generic-tphy-v2";
++			#address-cells = <1>;
++			#size-cells = <1>;
++			ranges = <0x0 0x0 0x11e10000 0x1700>;
++			status = "okay";
++
++			u2port0: usb-phy@0 {
++				reg = <0x0 0x700>;
++				clocks = <&topckgen 108>;
++				clock-names = "ref";
++				#phy-cells = <1>;
++			};
++
++			u3port0: usb-phy@700 {
++				reg = <0x700 0x900>;
++				clocks = <&topckgen 100>;
++				clock-names = "ref";
++				#phy-cells = <1>;
++				mediatek,syscon-type = <&topmisc 0x218 0x0>;
++				nvmem-cells = <&usb3_intr>, <&usb3_rx_imp>, <&usb3_tx_imp>;
++				nvmem-cell-names = "intr", "rx_imp", "tx_imp";
++				status = "okay";
++			};
++		};
++
++		wifi: wifi@18000000 {
++			compatible = "mediatek,mt7981-wmac";
++			pinctrl-0 = <&wifi_dbdc_pins>;
++			pinctrl-names = "dbdc";
++			reg = <0x0 0x18000000 0x0 0x1000000>,
++			      <0x0 0x10003000 0x0 0x1000>,
++			      <0x0 0x11d10000 0x0 0x1000>;
++			interrupts = <GIC_SPI 213 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 214 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 215 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 216 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&topckgen 95>, <&topckgen 92>;
++			clock-names = "mcu", "ap2conn";
++			resets = <&watchdog 23>;
++			reset-names = "consys";
++			memory-region = <&wmcpu_emi>;
++			status = "okay";
++			#address-cells = <1>;
++			#size-cells = <0>;
++			nvmem-cells = <&eeprom_factory_0>;
++			nvmem-cell-names = "eeprom";
++
++			band@0 {
++				reg = <0>;
++			};
++
++			band@1 {
++				reg = <1>;
++			};
++		};
++	};
++};
+diff --git a/target/linux/mediatek/filogic/base-files/etc/board.d/01_leds b/target/linux/mediatek/filogic/base-files/etc/board.d/01_leds
+index beaf8024db63d9..4471daec49c72b 100644
+--- a/target/linux/mediatek/filogic/base-files/etc/board.d/01_leds
++++ b/target/linux/mediatek/filogic/base-files/etc/board.d/01_leds
+@@ -12,6 +12,13 @@ nradio,c8-660)
+ 	ucidef_set_led_default "5g" "5G" "green:5g" "0"
+ 	ucidef_set_led_default "4g" "4G" "green:4g" "0"
+ 	;;
++dinstar,ds100-128m|\
++dinstar,ds100-256m)
++	ucidef_set_led_default "run" "RUN" "run-led" "1"
++	ucidef_set_led_netdev "wifi" "WIFI" "wifi-led" "phy1-ap0" "link tx rx"
++	ucidef_set_led_default "5g" "5G" "5G-led" "0"
++	ucidef_set_led_default "4g" "4G" "4G-led" "0"
++	;;
+ airpi,ap3000m)
+ 	ucidef_set_led_netdev "wlan2g" "WLAN2G" "orange:wlan-2ghz" "phy0-ap0" "link tx rx"
+ 	ucidef_set_led_netdev "wlan5g" "WLAN5G" "white:wlan-5ghz" "phy1-ap0" "link tx rx"
+diff --git a/target/linux/mediatek/filogic/base-files/etc/board.d/02_network b/target/linux/mediatek/filogic/base-files/etc/board.d/02_network
+index 6a99863d1f8e58..cd4e45e863e9c7 100644
+--- a/target/linux/mediatek/filogic/base-files/etc/board.d/02_network
++++ b/target/linux/mediatek/filogic/base-files/etc/board.d/02_network
+@@ -94,6 +94,10 @@ mediatek_setup_interfaces()
+ 	nradio,c8-660)
+ 		ucidef_set_interfaces_lan_wan "lan1 lan2 lan3" "wan"
+ 		;;
++	dinstar,ds100-128m|\
++	dinstar,ds100-256m)
++		ucidef_set_interfaces_lan_wan "lan1 lan2 lan3 lan4" "usb0"
++		;;
+ 	ruijie,rg-x60-pro|\
+ 	tplink,ex820v|\
+ 	tplink,tl-7dr7230*|\
+@@ -403,6 +407,25 @@ mediatek_setup_macs()
+ 		wan_mac=$(macaddr_add "$lan_mac" 1)
+ 		label_mac=$lan_mac
+ 		;;
++	dinstar,ds100-128m|\
++	dinstar,ds100-256m)
++		# Factory has only the WiFi MAC at 0x4 on some units. The
++		# dedicated LAN/WAN MAC fields are at 0x2a/0x24 when programmed.
++		label_mac=$(mtd_get_mac_binary factory 0x4)
++		lan_mac=$(mtd_get_mac_binary factory 0x2a)
++		wan_mac=$(mtd_get_mac_binary factory 0x24)
++		case "$lan_mac" in
++		''|00:00:00:00:00:00|ff:ff:ff:ff:ff:ff)
++			lan_mac=$(macaddr_add "$label_mac" 2)
++			;;
++		esac
++		case "$wan_mac" in
++		''|00:00:00:00:00:00|ff:ff:ff:ff:ff:ff)
++			wan_mac=$(macaddr_add "$label_mac" 3)
++			;;
++		esac
++		label_mac=$lan_mac
++		;;
+ 	qihoo,360t7)
+ 		lan_mac=$(mtd_get_mac_ascii factory lanMac)
+ 		wan_mac=$(macaddr_add "$lan_mac" 1)
+diff --git a/target/linux/mediatek/filogic/base-files/lib/upgrade/platform.sh b/target/linux/mediatek/filogic/base-files/lib/upgrade/platform.sh
+index 24658cf2310fca..3231d628957206 100644
+--- a/target/linux/mediatek/filogic/base-files/lib/upgrade/platform.sh
++++ b/target/linux/mediatek/filogic/base-files/lib/upgrade/platform.sh
+@@ -163,6 +163,11 @@ platform_do_upgrade() {
+ 		CI_UBIPART="ubi"
+ 		nand_do_upgrade "$1"
+ 		;;
++	dinstar,ds100-128m|\
++	dinstar,ds100-256m)
++		CI_UBIPART="ubi"
++		nand_do_upgrade "$1"
++		;;
+ 	abt,asr3000|\
+ 	acer,predator-w6x-ubootmod|\
+ 	asus,rt-ax59u-ubi|\
+@@ -431,6 +436,10 @@ platform_check_image() {
+ 	nradio,c8-660)
+ 	nand_do_platform_check "$board" "$1"
+ 	;;
++	dinstar,ds100-128m|\
++	dinstar,ds100-256m)
++	nand_do_platform_check "$board" "$1"
++	;;
+ 	abt,asr3000|\
+ 	acer,predator-w6x-ubootmod|\
+ 	asus,rt-ax59u-ubi|\
+diff --git a/target/linux/mediatek/image/filogic.mk b/target/linux/mediatek/image/filogic.mk
+index d818adc6e4c37f..15d0a8920217c3 100644
+--- a/target/linux/mediatek/image/filogic.mk
++++ b/target/linux/mediatek/image/filogic.mk
+@@ -4761,3 +4761,49 @@ define Device/nradio_c8-660-256m
+   IMAGE/sysupgrade.bin := sysupgrade-tar | append-metadata | check-size
+ endef
+ TARGET_DEVICES += nradio_c8-660-256m
++
++define Device/dinstar_ds100-128m
++  DEVICE_VENDOR := Dinstar
++  DEVICE_MODEL := DS100
++  DEVICE_VARIANT := 128MiB SPI-NAND
++  DEVICE_DTS := mt7981b-dinstar-ds100-128m
++  DEVICE_DTS_DIR := ../dts
++  DEVICE_PACKAGES := kmod-mt7915e kmod-mt7981-firmware mt7981-wo-firmware \
++    kmod-usb3 kmod-usb-net-cdc-ether kmod-usb-net-rndis \
++    kmod-usb-net-cdc-ncm kmod-usb-net-cdc-mbim kmod-usb-net-qmi-wwan \
++    kmod-usb-serial-option kmod-usb-serial-qualcomm \
++    uqmi umbim usb-modeswitch \
++    luci luci-i18n-base-zh-cn luci-app-5gmodem luci-i18n-5gmodem-zh-cn ds100
++  UBINIZE_OPTS := -E 5
++  BLOCKSIZE := 128k
++  PAGESIZE := 2048
++  IMAGE_SIZE := 125440k
++  KERNEL_IN_UBI := 1
++  UBOOTENV_IN_UBI := 1
++  IMAGES := sysupgrade.bin
++  IMAGE/sysupgrade.bin := sysupgrade-tar | append-metadata | check-size
++endef
++TARGET_DEVICES += dinstar_ds100-128m
++
++define Device/dinstar_ds100-256m
++  DEVICE_VENDOR := Dinstar
++  DEVICE_MODEL := DS100
++  DEVICE_VARIANT := 256MiB SPI-NAND
++  DEVICE_DTS := mt7981b-dinstar-ds100-256m
++  DEVICE_DTS_DIR := ../dts
++  DEVICE_PACKAGES := kmod-mt7915e kmod-mt7981-firmware mt7981-wo-firmware \
++    kmod-usb3 kmod-usb-net-cdc-ether kmod-usb-net-rndis \
++    kmod-usb-net-cdc-ncm kmod-usb-net-cdc-mbim kmod-usb-net-qmi-wwan \
++    kmod-usb-serial-option kmod-usb-serial-qualcomm \
++    uqmi umbim usb-modeswitch \
++    luci luci-i18n-base-zh-cn luci-app-5gmodem luci-i18n-5gmodem-zh-cn ds100
++  UBINIZE_OPTS := -E 5
++  BLOCKSIZE := 128k
++  PAGESIZE := 2048
++  IMAGE_SIZE := 256512k
++  KERNEL_IN_UBI := 1
++  UBOOTENV_IN_UBI := 1
++  IMAGES := sysupgrade.bin
++  IMAGE/sysupgrade.bin := sysupgrade-tar | append-metadata | check-size
++endef
++TARGET_DEVICES += dinstar_ds100-256m
+
+From c2f3099383067092ddfdf4982e807c5209a9c43c Mon Sep 17 00:00:00 2001
+From: tuqipei <tuqipei@qq.com>
+Date: Sat, 26 Dec 2026 01:15:34 +0800
+Subject: [PATCH 02/18] ds100: let OpenWrt target compiler build 5gmodem
+ connector
+
+Avoid downloading zig in CI. The luci-app-5gmodem src/Makefile already
+builds qmi-connect with the target CC and installs it under the
+architecture id when qmi-connectors/ is absent.
+---
+ .github/workflows/build-ds100.yml | 14 +++++++-------
+ 1 file changed, 7 insertions(+), 7 deletions(-)
+
+diff --git a/.github/workflows/build-ds100.yml b/.github/workflows/build-ds100.yml
+index 9d3bc73b636170..a15c2830eb8bd8 100644
+--- a/.github/workflows/build-ds100.yml
++++ b/.github/workflows/build-ds100.yml
+@@ -63,14 +63,14 @@ jobs:
+           curl -fsSL --retry 3 -o "$RUNNER_TEMP/5gmodem.tar.gz" \
+             "https://codeload.github.com/tuqipei/luci-app-5gmodem/tar.gz/$MODEM_REF"
+           tar -xzf "$RUNNER_TEMP/5gmodem.tar.gz" -C "$src" --strip-components=1
+-          # luci-app-5gmodem ships static QMI connector sources.  The release
+-          # build normally generates the per-architecture binaries with zig;
+-          # do the same here before copying the package into OpenWrt.
+-          (cd "$src" && sh .github/scripts/build-qmi-connectors.sh)
++          # The package's src/Makefile compiles qmi-connect for the OpenWrt
++          # target (aarch64 musl) when no prebuilt qmi-connectors directory
++          # exists.  Let the normal package build do that instead of fetching
++          # the external zig toolchain in this workflow.
+           cp -a "$src/luci-app-5gmodem" package/luci-app-5gmodem
+-          test -d package/luci-app-5gmodem/src/qmi-connectors
+-          test -f package/luci-app-5gmodem/src/fg360-mipc
+-          ls -1 package/luci-app-5gmodem/src/qmi-connectors | wc -l
++          test ! -d package/luci-app-5gmodem/src/qmi-connectors
++          test ! -f package/luci-app-5gmodem/src/fg360-mipc
++          ls package/luci-app-5gmodem/src
+ 
+       - name: Update feeds
+         run: |
+
+From b9a86d82303ac7623f6b5251131f22222aff1556 Mon Sep 17 00:00:00 2001
+From: tuqipei <tuqipei@qq.com>
+Date: Sat, 26 Dec 2026 01:21:03 +0800
+Subject: [PATCH 03/18] ds100: build 128MiB and 256MiB profiles in separate
+ defconfigs
+
+OpenWrt device selection is a Kconfig choice: setting both
+CONFIG_TARGET_mediatek_filogic_DEVICE_dinstar_ds100-* symbols in one
+.config keeps only the last one. Build the two variants sequentially,
+each with its own defconfig, reusing the already built packages.
+---
+ .github/workflows/build-ds100.yml | 38 ++++++++++++++++++++++++++-----
+ 1 file changed, 32 insertions(+), 6 deletions(-)
+
+diff --git a/.github/workflows/build-ds100.yml b/.github/workflows/build-ds100.yml
+index a15c2830eb8bd8..5b99aa74db96f1 100644
+--- a/.github/workflows/build-ds100.yml
++++ b/.github/workflows/build-ds100.yml
+@@ -77,13 +77,13 @@ jobs:
+           ./scripts/feeds update -a
+           ./scripts/feeds install -a
+ 
+-      - name: Configure
++      - name: Build 128MiB variant
+         run: |
++          set -euo pipefail
+           cat > .config <<'EOF'
+           CONFIG_TARGET_mediatek=y
+           CONFIG_TARGET_mediatek_filogic=y
+           CONFIG_TARGET_mediatek_filogic_DEVICE_dinstar_ds100-128m=y
+-          CONFIG_TARGET_mediatek_filogic_DEVICE_dinstar_ds100-256m=y
+           CONFIG_CCACHE=y
+           CONFIG_BUSYBOX_CUSTOM=y
+           CONFIG_BUSYBOX_CONFIG_MICROCOM=y
+@@ -95,19 +95,45 @@ jobs:
+           CONFIG_PACKAGE_ds100=y
+           EOF
+           make defconfig
+-          echo '=== selected target/profile ==='
++          echo '=== selected target/profile (128m) ==='
+           grep -E 'CONFIG_TARGET_mediatek_filogic_DEVICE_dinstar_ds100|^CONFIG_PACKAGE_(luci-app-5gmodem|luci-i18n-5gmodem-zh-cn|ds100|luci-base)=' .config || true
+           grep -q '^CONFIG_TARGET_mediatek_filogic_DEVICE_dinstar_ds100-128m=y$' .config
+-          grep -q '^CONFIG_TARGET_mediatek_filogic_DEVICE_dinstar_ds100-256m=y$' .config
+           grep -q '^CONFIG_PACKAGE_ds100=y$' .config
+           grep -q '^CONFIG_PACKAGE_luci-app-5gmodem=y$' .config
+           grep -q '^CONFIG_PACKAGE_luci-i18n-5gmodem-zh-cn=y$' .config
+           grep -q '^CONFIG_BUSYBOX_CONFIG_FLOCK=y$' .config
++          set -o pipefail
++          make -j"$(nproc)" V=s 2>&1 | tee build.log
++          mkdir -p out
++          cp -v bin/targets/mediatek/filogic/*dinstar_ds100-128m* out/
+ 
+-      - name: Build
++      - name: Build 256MiB variant
+         run: |
++          set -euo pipefail
++          cat > .config <<'EOF'
++          CONFIG_TARGET_mediatek=y
++          CONFIG_TARGET_mediatek_filogic=y
++          CONFIG_TARGET_mediatek_filogic_DEVICE_dinstar_ds100-256m=y
++          CONFIG_CCACHE=y
++          CONFIG_BUSYBOX_CUSTOM=y
++          CONFIG_BUSYBOX_CONFIG_MICROCOM=y
++          CONFIG_BUSYBOX_CONFIG_FLOCK=y
++          CONFIG_PACKAGE_luci=y
++          CONFIG_PACKAGE_luci-i18n-base-zh-cn=y
++          CONFIG_PACKAGE_luci-app-5gmodem=y
++          CONFIG_PACKAGE_luci-i18n-5gmodem-zh-cn=y
++          CONFIG_PACKAGE_ds100=y
++          EOF
++          make defconfig
++          echo '=== selected target/profile (256m) ==='
++          grep -E 'CONFIG_TARGET_mediatek_filogic_DEVICE_dinstar_ds100|^CONFIG_PACKAGE_(luci-app-5gmodem|luci-i18n-5gmodem-zh-cn|ds100|luci-base)=' .config || true
++          grep -q '^CONFIG_TARGET_mediatek_filogic_DEVICE_dinstar_ds100-256m=y$' .config
++          grep -q '^CONFIG_PACKAGE_ds100=y$' .config
++          grep -q '^CONFIG_PACKAGE_luci-app-5gmodem=y$' .config
++          grep -q '^CONFIG_PACKAGE_luci-i18n-5gmodem-zh-cn=y$' .config
++          grep -q '^CONFIG_BUSYBOX_CONFIG_FLOCK=y$' .config
+           set -o pipefail
+-          make -j"$(nproc)" V=s 2>&1 | tee build.log
++          make -j"$(nproc)" V=s 2>&1 | tee -a build.log
+ 
+       - name: Upload build log
+         if: always()
+
+From 14575956b7e62a2af66ffa15604ccd90f9e67275 Mon Sep 17 00:00:00 2001
+From: tuqipei <tuqipei@qq.com>
+Date: Sat, 26 Dec 2026 03:03:28 +0800
+Subject: [PATCH 04/18] ds100: fix artifact collection after both images built
+
+Both builds succeeded, but Collect firmware failed: sha256sum * hit the
+out/packages directory. Make the copy loop safe for unmatched globs and
+checksum only top-level files before collecting packages.
+---
+ .github/workflows/build-ds100.yml | 6 ++++--
+ 1 file changed, 4 insertions(+), 2 deletions(-)
+
+diff --git a/.github/workflows/build-ds100.yml b/.github/workflows/build-ds100.yml
+index 5b99aa74db96f1..0faf492163c3f5 100644
+--- a/.github/workflows/build-ds100.yml
++++ b/.github/workflows/build-ds100.yml
+@@ -152,7 +152,7 @@ jobs:
+               bin/targets/mediatek/filogic/*dinstar_ds100-${variant}*sysupgrade*.bin \
+               bin/targets/mediatek/filogic/*dinstar_ds100-${variant}*.manifest \
+               bin/targets/mediatek/filogic/*dinstar_ds100-${variant}*.buildinfo; do
+-              [ -f "$f" ] && cp -v "$f" out/
++              if [ -f "$f" ]; then cp -v "$f" out/; fi
+             done
+           done
+           test -n "$(ls -A out 2>/dev/null)"
+@@ -164,7 +164,9 @@ jobs:
+           find bin -type f \( -name '*5gmodem*.ipk' -o -name '*5gmodem*.apk' \) \
+             -exec cp -v {} out/packages/ \; || true
+           ls -lh out
+-          (cd out && sha256sum * > sha256sums)
++          (cd out && find . -maxdepth 1 -type f ! -name sha256sums -printf '%f\n' \
++            | sort | xargs -r sha256sum > sha256sums)
++          (cd out/packages && sha256sum * > sha256sums 2>/dev/null || true)
+ 
+       - name: Upload firmware artifact
+         if: success()
+
+From 780564c0d01b6953043008f786237e93d303a63d Mon Sep 17 00:00:00 2001
+From: tuqipei <tuqipei@qq.com>
+Date: Sat, 26 Dec 2026 04:49:35 +0800
+Subject: [PATCH 05/18] docs: document Dinstar DS100 128/256MiB firmware and
+ unified multi-layout FIP
+
+Record hardware, partition layouts, FIP layout selector usage, build
+results (run 51833508776) and artifact checksums.
+---
+ docs/dinstar-ds100.md | 131 ++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 131 insertions(+)
+ create mode 100644 docs/dinstar-ds100.md
+
+diff --git a/docs/dinstar-ds100.md b/docs/dinstar-ds100.md
+new file mode 100644
+index 00000000000000..88778daa17e173
+--- /dev/null
++++ b/docs/dinstar-ds100.md
+@@ -0,0 +1,131 @@
++# Dinstar DS100 128/256 MiB OpenWrt 固件
++
++## 硬件
++
++- SoC：MediaTek MT7981B（2 × Cortex-A53）
++- RAM：256 MiB
++- SPI-NAND：128 MiB 或 256 MiB；2 KiB 页、128 KiB 擦除块、64 字节 OOB
++- 以太网：MT7531AE 交换机，port 0–3 对应 `lan1`–`lan4`，port 6 为 CPU
++- 蜂窝：USB 调制解调器，WAN 默认使用 `usb0`，由 `luci-app-5gmodem` 管理
++- 无线：MT7976CN / MT7981 内置 Wi-Fi
++- 音频：I2C ES8311，audio PA 控制线为 `es8311-pa-switch`
++
++设备树：
++
++- `target/linux/mediatek/dts/mt7981b-dinstar-ds100-128m.dts`
++- `target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts`
++
++镜像配置名：
++
++- `dinstar_ds100-128m`（`IMAGE_SIZE := 125440k`）
++- `dinstar_ds100-256m`（`IMAGE_SIZE := 256512k`）
++
++## 闪存布局
++
++两个版本共用以下前缀，只有 `ubi` 大小不同：
++
++| 分区 | 起始 | 大小 |
++|---|---:|---:|
++| BL2 | `0x000000` | `0x100000` |
++| u-boot-env | `0x100000` | `0x080000` |
++| factory | `0x180000` | `0x200000` |
++| FIP | `0x380000` | `0x200000` |
++| ubi (128 MiB) | `0x580000` | `0x7a80000` |
++| ubi (256 MiB) | `0x580000` | `0xfa80000` |
++
++`factory` 的 0x0 处为 Wi-Fi 校准 EEPROM，0x4 处为 Wi-Fi MAC。
++部分 DS100 的 0x24/0x2a（WAN/LAN MAC）还是空值，因此 `02_network` 会在
++0x24/0x2a 无效时按 `0x4 + 2`、`0x4 + 3` 派生 LAN/WAN MAC，避免与无线 MAC
++重复。MAC 仍从设备自身的 factory 分区读取，没有在固件中写死。
++
++## 一个 FIP，两种布局
++
++`bl-mt798x-dhcpd` 的 `ds100` 是一个 **multi-layout** 单 FIP 固件：U-Boot DTB
++中的 `mtd-layout` 有两个条目，标签分别为 `128m` 和 `256m`。
++
++构建命令：
++
++```sh
++BOARD=ds100 VERSION=2025 VARIANT=default \
++  MULTI_LAYOUT=1 FIXED_MTDPARTS=1 ./build.sh
++```
++
++本次交付的 FIP 由 `tuqipei/bl-mt798x-dhcpd` 的 `ds100-fip` 分支、提交
++`96a31997039ff192bd136f82dff59d8e9598670c` 构建（Actions run
++`51821615546`），大小 1,005,708 字节，SHA-256
++`66c19e93f32e593a4d31127b810dc59a1f26729d2d7e6d670f1701bbdc4c58c5`。
++从 FIP 内嵌 U-Boot DTB 解出的 `/mtd-layout` 同时包含 `128m` 和 `256m`
++两个条目，mtdparts 分别为 120M(ubi) 与 248M(ubi)。
++
++在 U-Boot failsafe Web UI 中先选择与设备 NAND 容量一致的 MTD layout
++（`128m` 或 `256m`），再升级对应的 OpenWrt sysupgrade 固件。
++没有选择时使用第一个条目，即 `128m`。
++
++布局切换不会自动改变正在运行的固件：128m 固件只能配合 `128m` layout，
++256m 固件只能配合 `256m` layout。切换时要在 Web UI 里同时选对两者。
++
++`build.sh` 同时会生成 BL2。除非需要替换原机 BL2，否则只刷 FIP 分区
++（`mtd4`/FIP）；原厂 BL2 和新 FIP 的启动流程兼容。不要刷写或覆盖
++`factory`（RF 校准/设备 MAC）。
++
++## 固件构建
++
++GitHub Actions 工作流：`.github/workflows/build-ds100.yml`。
++它在 ubuntu runner 上：
++
++1. 从 `tuqipei/luci-app-5gmodem` 拉取固定提交 `235e183f0d953cac18ba102b683196f86e7c657f`，
++   生成 aarch64 QMI connector 二进制后放入 `package/luci-app-5gmodem`；
++2. `feeds update -a`、`feeds install -a`；
++3. 分别用 `dinstar_ds100-128m` 和 `dinstar_ds100-256m` 的 defconfig
++   顺序构建（OpenWrt 的设备选择是 Kconfig 单选项，不能在同一 `.config`
++   中同时选中两个设备）；
++4. 上传两个 sysupgrade、manifest、buildinfo 以及 `luci-app-5gmodem` 包。
++
++生成文件位于 `bin/targets/mediatek/filogic/`，名称包含
++`dinstar_ds100-128m` 或 `dinstar_ds100-256m`。
++
++本次交付的成功构建为 Actions run `51833508776`，构建提交
++`14575956b7e62a2af66ffa15604ccd90f9e67275`。生成的 sysupgrade 大小均为
++15,728,910 字节，SHA-256 分别为：
++
++- `dinstar_ds100-128m`：`3e99725ccd55b8c0436cc0573f89e2751e978b6212d47a1095b72493f55f3c2c`
++- `dinstar_ds100-256m`：`047d250bffee89346712967512b259ee3b5e6ddea671aafc69509de30f7da4db`
++
++manifest 共 210 个包，包含 `luci-app-5gmodem 4.2.32-r1`、`ds100 1.0-r1` 和
++`luci-i18n-5gmodem-zh-cn 4.2.32-r1`；rootfs 中包含 qmi-connector（aarch64）
++和 `fg360-mipc`。
++
++## 首次登录
++
++- 默认 LAN 地址：`192.168.1.1`
++- 用户名：`root`
++- 初始密码由 `package/ds100/files/etc/uci-defaults/99-ds100-root-password`
++  在首次启动时设置（与前面的 C8-660 固件使用的初始密码相同）；
++  本地交付说明中会给出明文，公开仓库不保存明文。
++- 登录 LuCI 后进入 **系统 → 管理 → 路由器密码** 修改 root 密码；
++  也可以在 SSH 中执行 `passwd`。修改立即用于 LuCI 和 Dropbear。
++
++## 5G 调制解调器
++
++菜单中的 **调制解调器 / 5G 调制解调器** 使用 `luci-app-5gmodem`。
++`package/ds100` 只负责上电时序：
++
++- 上电时如果未发现 `/dev/ttyUSB2` 等 USB 设备，会拉低 `mod-reset`，
++  给 `mod-powerkey` 一个约 2 秒的高脉冲，再等待模组枚举；
++- 模组枚举后由 `luci-app-5gmodem`（Full，含 ModemManager/QMI/MBIM）
++  自动识别并管理，不再运行原厂 `modem.sh` 里的强制 AT 拨号逻辑；
++- 如果模组没有出现，可以查看 `/tmp/ds100-modem-power.log` 和
++  `logread -e ds100-modem`。
++
++## 注意
++
++- 这是根据备份设备树、原厂 factory 数据和 MT7981 参考设计整理的板级支持，
++  未在实体 DS100 上做刷写/射频/音频/蜂窝回归；刷写前请保留现有备份。
++- 请只在对应 NAND 容量的设备上刷对应固件；128 MiB 与 256 MiB 的 sysupgrade
++  不是同一个镜像，U-Boot 的 layout 也需要一致。
++- 首次从原厂固件迁移时，不要使用原厂网页升级入口上传本固件；应按上面的
++  FIP + U-Boot failsafe 流程操作，并先备份原厂 `BL2`、`factory`、`FIP`、
++  `u-boot-env` 和 UBI。
++- U-Boot failsafe Web UI 里选择的是 MTD layout（`128m`/`256m`），随后上传
++  对应容量的 OpenWrt sysupgrade 文件；现在 OpenWrt 的网页固件升级只上传
++  sysupgrade 文件，不需要在 LuCI 中另外选择 layout。
+
+From 75027816859c30ddbd4bdb24ff0dc7d100633b00 Mon Sep 17 00:00:00 2001
+From: tuqipei <tuqipei@qq.com>
+Date: Sat, 26 Dec 2026 07:58:38 +0800
+Subject: [PATCH 06/18] docs: clarify DS100 is an independent new board
+
+Do not imply that the DS100 image or its initial setup depends on the
+older C8-660 board profile.
+---
+ docs/dinstar-ds100.md | 5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/docs/dinstar-ds100.md b/docs/dinstar-ds100.md
+index 88778daa17e173..dadf0b76c0c213 100644
+--- a/docs/dinstar-ds100.md
++++ b/docs/dinstar-ds100.md
+@@ -1,5 +1,7 @@
+ # Dinstar DS100 128/256 MiB OpenWrt 固件
+ 
++DS100 是独立的新板级支持，不复用 C8-660 的 DTS、镜像 profile 或板级包。
++
+ ## 硬件
+ 
+ - SoC：MediaTek MT7981B（2 × Cortex-A53）
+@@ -100,8 +102,7 @@ manifest 共 210 个包，包含 `luci-app-5gmodem 4.2.32-r1`、`ds100 1.0-r1` 
+ - 默认 LAN 地址：`192.168.1.1`
+ - 用户名：`root`
+ - 初始密码由 `package/ds100/files/etc/uci-defaults/99-ds100-root-password`
+-  在首次启动时设置（与前面的 C8-660 固件使用的初始密码相同）；
+-  本地交付说明中会给出明文，公开仓库不保存明文。
++  在首次启动时设置；本地交付说明中会给出明文，公开仓库不保存明文。
+ - 登录 LuCI 后进入 **系统 → 管理 → 路由器密码** 修改 root 密码；
+   也可以在 SSH 中执行 `passwd`。修改立即用于 LuCI 和 Dropbear。
+ 
+
+From a300ea33e173fc1fbca3a00621da55f8170feef8 Mon Sep 17 00:00:00 2001
+From: tuqipei <tuqipei@qq.com>
+Date: Sat, 26 Dec 2026 08:01:45 +0800
+Subject: [PATCH 07/18] ds100: set initial root password to root
+
+Set the first-boot LuCI/SSH password to root as requested and rebuild
+both 128MiB and 256MiB firmware variants. Update the board documentation.
+---
+ docs/dinstar-ds100.md                                      | 5 +++--
+ .../ds100/files/etc/uci-defaults/99-ds100-root-password    | 7 +++----
+ 2 files changed, 6 insertions(+), 6 deletions(-)
+
+diff --git a/docs/dinstar-ds100.md b/docs/dinstar-ds100.md
+index dadf0b76c0c213..0e7155196ea9e0 100644
+--- a/docs/dinstar-ds100.md
++++ b/docs/dinstar-ds100.md
+@@ -101,8 +101,9 @@ manifest 共 210 个包，包含 `luci-app-5gmodem 4.2.32-r1`、`ds100 1.0-r1` 
+ 
+ - 默认 LAN 地址：`192.168.1.1`
+ - 用户名：`root`
+-- 初始密码由 `package/ds100/files/etc/uci-defaults/99-ds100-root-password`
+-  在首次启动时设置；本地交付说明中会给出明文，公开仓库不保存明文。
++- 初始 root 密码为 `root`，由
++  `package/ds100/files/etc/uci-defaults/99-ds100-root-password` 在首次启动时
++  设置；登录后请立即在 LuCI 或 SSH 中修改。
+ - 登录 LuCI 后进入 **系统 → 管理 → 路由器密码** 修改 root 密码；
+   也可以在 SSH 中执行 `passwd`。修改立即用于 LuCI 和 Dropbear。
+ 
+diff --git a/package/ds100/files/etc/uci-defaults/99-ds100-root-password b/package/ds100/files/etc/uci-defaults/99-ds100-root-password
+index eb71892663daae..301864cb88de3a 100755
+--- a/package/ds100/files/etc/uci-defaults/99-ds100-root-password
++++ b/package/ds100/files/etc/uci-defaults/99-ds100-root-password
+@@ -1,9 +1,8 @@
+ #!/bin/sh
+ 
+-# Set the initial root password for LuCI / SSH on first boot.
+-# This is the same initial password used by the earlier firmware; change it
+-# from LuCI (System -> Administration -> Router Password) after first login.
+-ROOT_HASH='$6$rounds=10000$Z/4yChH.odVUTziZ$b5kU1GsTYascKyqvBJffxzOYD3l2Pudb64ytezDJKOvhvX3qu9frejHEqThGAhRyEtzBYxHQPplKwi1b1Jb3f/'
++# Set the initial root password for LuCI / SSH on first boot to "root".
++# Change it from LuCI (System -> Administration -> Router Password) after login.
++ROOT_HASH='$6$ds100root$iM2IHJWdKQc72J7P1l3sssZxoGBUR1lW6ytqwt/SdoDOnVzeUuvAEyasLiOkoF2swETl4vz3R1qvdyiJILI2k1'
+ sed -i "s|^root:[^:]*:|root:${ROOT_HASH}:|" /etc/shadow 2>/dev/null
+ chmod 600 /etc/shadow 2>/dev/null
+ exit 0
+
+From 8600ca5d443a6c3cbfa806417133a6b7600d5ee4 Mon Sep 17 00:00:00 2001
+From: tuqipei <tuqipei@qq.com>
+Date: Sat, 26 Dec 2026 08:59:01 +0800
+Subject: [PATCH 08/18] ci: build the unified DS100 FIP from the ds100-fip
+ branch
+
+The bl-mt798x-dhcpd repository currently rejects workflow dispatches, so
+build the same FIP here. The workflow clones tuqipei/bl-mt798x-dhcpd
+branch ds100-fip and runs BOARD=ds100 VERSION=2025 MULTI_LAYOUT=1
+FIXED_MTDPARTS=1 COPY_BL2=0.
+---
+ .github/workflows/build-ds100-fip.yml | 57 +++++++++++++++++++++++++++
+ 1 file changed, 57 insertions(+)
+ create mode 100644 .github/workflows/build-ds100-fip.yml
+
+diff --git a/.github/workflows/build-ds100-fip.yml b/.github/workflows/build-ds100-fip.yml
+new file mode 100644
+index 00000000000000..acaa1f62ee1ff0
+--- /dev/null
++++ b/.github/workflows/build-ds100-fip.yml
+@@ -0,0 +1,57 @@
++name: Build Dinstar DS100 FIP
++
++on:
++  workflow_dispatch:
++  push:
++    branches: [ ds100-firmware ]
++    paths:
++      - '.github/workflows/build-ds100-fip.yml'
++
++permissions:
++  contents: read
++
++jobs:
++  build:
++    runs-on: ubuntu-22.04
++    timeout-minutes: 60
++
++    steps:
++      - name: Checkout build workflow
++        uses: actions/checkout@v4
++
++      - name: Install dependencies
++        run: |
++          sudo apt-get update
++          sudo apt-get install -y gcc-aarch64-linux-gnu build-essential \
++            flex bison libssl-dev device-tree-compiler qemu-user-binfmt \
++            nodejs npm rename tar python3 bc ca-certificates curl git
++
++      - name: Checkout bl-mt798x-dhcpd ds100-fip
++        run: |
++          git clone --depth 1 --branch ds100-fip \
++            https://github.com/tuqipei/bl-mt798x-dhcpd.git bl-mt798x-dhcpd
++          test -f bl-mt798x-dhcpd/uboot-mtk-20250711/configs/mt7981_ds100_multi_layout_defconfig
++          test -f bl-mt798x-dhcpd/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
++          grep -q 'mediatek,hwver' bl-mt798x-dhcpd/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
++
++      - name: Build unified FIP
++        run: |
++          cd bl-mt798x-dhcpd
++          BOARD=ds100 VERSION=2025 VARIANT=default \
++            MULTI_LAYOUT=1 FIXED_MTDPARTS=1 COPY_BL2=0 SILENT=Y \
++            bash build.sh
++
++      - name: Collect artifacts
++        run: |
++          mkdir -p out
++          cp -v bl-mt798x-dhcpd/output/fip-*.bin out/
++          cp -v bl-mt798x-dhcpd/output/bl2-*.bin out/ 2>/dev/null || true
++          (cd out && sha256sum * > sha256sums)
++          ls -lh out
++
++      - name: Upload artifact
++        uses: actions/upload-artifact@v4
++        with:
++          name: ds100-fip-fixed-${{ github.run_number }}
++          path: out/
++          if-no-files-found: error
+
+From a2e5fc8a20354baa73cad0312c38be46363701f1 Mon Sep 17 00:00:00 2001
+From: tuqipei <tuqipei@qq.com>
+Date: Sat, 26 Dec 2026 09:02:08 +0800
+Subject: [PATCH 09/18] docs: record fixed FIP with mediatek hwver CPU binding
+
+The first FIP hung in print_cpuinfo because the MTK CPU uclass driver
+needs mediatek,hwver on each CPU node. Document the corrected FIP
+(run 51874306086) and its new checksum.
+---
+ docs/dinstar-ds100.md | 8 +++++---
+ 1 file changed, 5 insertions(+), 3 deletions(-)
+
+diff --git a/docs/dinstar-ds100.md b/docs/dinstar-ds100.md
+index 0e7155196ea9e0..a671e702b080c7 100644
+--- a/docs/dinstar-ds100.md
++++ b/docs/dinstar-ds100.md
+@@ -53,9 +53,11 @@ BOARD=ds100 VERSION=2025 VARIANT=default \
+ ```
+ 
+ 本次交付的 FIP 由 `tuqipei/bl-mt798x-dhcpd` 的 `ds100-fip` 分支、提交
+-`96a31997039ff192bd136f82dff59d8e9598670c` 构建（Actions run
+-`51821615546`），大小 1,005,708 字节，SHA-256
+-`66c19e93f32e593a4d31127b810dc59a1f26729d2d7e6d670f1701bbdc4c58c5`。
++`02d7c5b04c2add6ee0e555e88ec557f2742cdb30` 构建（本仓库 Actions run
++`51874306086`，工作流 `build-ds100-fip.yml`），大小 998,220 字节，SHA-256
++`2cfc2a6e5a94e8e836171832a50ce719ef2c74f3700860b51056f70e1a2e130f`。
++U-Boot DTS 的 CPU 节点带有 `mediatek,hwver = <&hwver>`，hwver syscon 位于
++`0x08000000`；缺少该属性时 `print_cpuinfo()` 会在 `board_init_f` 中失败并挂起。
+ 从 FIP 内嵌 U-Boot DTB 解出的 `/mtd-layout` 同时包含 `128m` 和 `256m`
+ 两个条目，mtdparts 分别为 120M(ubi) 与 248M(ubi)。
+ 
+
+From 3f3b5fe232595fad4a3d632a4495e4b756a169a5 Mon Sep 17 00:00:00 2001
+From: tuqipei <tuqipei@qq.com>
+Date: Sat, 26 Dec 2026 09:13:51 +0800
+Subject: [PATCH 10/18] docs: record root/root rebuild and corrected FIP
+ checksum
+
+Firmware run 51867968457 sets the initial root password to root.
+The current FIP (run 51874306086) includes the mediatek,hwver CPU fix.
+---
+ docs/dinstar-ds100.md | 10 +++++-----
+ 1 file changed, 5 insertions(+), 5 deletions(-)
+
+diff --git a/docs/dinstar-ds100.md b/docs/dinstar-ds100.md
+index a671e702b080c7..71d4dae61a92e1 100644
+--- a/docs/dinstar-ds100.md
++++ b/docs/dinstar-ds100.md
+@@ -88,12 +88,12 @@ GitHub Actions 工作流：`.github/workflows/build-ds100.yml`。
+ 生成文件位于 `bin/targets/mediatek/filogic/`，名称包含
+ `dinstar_ds100-128m` 或 `dinstar_ds100-256m`。
+ 
+-本次交付的成功构建为 Actions run `51833508776`，构建提交
+-`14575956b7e62a2af66ffa15604ccd90f9e67275`。生成的 sysupgrade 大小均为
+-15,728,910 字节，SHA-256 分别为：
++本次交付的成功构建为 Actions run `51867968457`，构建提交
++`a300ea33e173fc1fbca3a00621da55f8170feef8`。生成的 sysupgrade 大小均为
++15,718,670 字节，SHA-256 分别为：
+ 
+-- `dinstar_ds100-128m`：`3e99725ccd55b8c0436cc0573f89e2751e978b6212d47a1095b72493f55f3c2c`
+-- `dinstar_ds100-256m`：`047d250bffee89346712967512b259ee3b5e6ddea671aafc69509de30f7da4db`
++- `dinstar_ds100-128m`：`23236143c272dc605cf0ba91f5eea85c2378de843c6f6f298bafa00b219b7952`
++- `dinstar_ds100-256m`：`32ea44ea145267b08fd6cfc82340133dd41998b59d100a83efa0faf07002d72c`
+ 
+ manifest 共 210 个包，包含 `luci-app-5gmodem 4.2.32-r1`、`ds100 1.0-r1` 和
+ `luci-i18n-5gmodem-zh-cn 4.2.32-r1`；rootfs 中包含 qmi-connector（aarch64）
+
+From b5221c57c0968129863f0ff9d3901b081d56f42e Mon Sep 17 00:00:00 2001
+From: tuqipei <tuqipei@qq.com>
+Date: Sat, 26 Dec 2026 10:47:20 +0800
+Subject: [PATCH 11/18] mediatek: filogic: ds100: use lan1 as WAN and add USB
+ drivers
+
+The DS100 has four RJ45 ports and no dedicated WAN jack. Configure lan1
+as the default WAN and keep lan2-lan4 in the LAN bridge.
+
+Add common USB drivers to both DS100 images: USB storage and vfat/exfat/
+ntfs3 filesystems, USB serial adapters, USB Ethernet adapters, USB HID,
+and usbutils for debugging.
+---
+ docs/dinstar-ds100.md                         |  4 +++-
+ .../filogic/base-files/etc/board.d/02_network |  5 ++++-
+ target/linux/mediatek/image/filogic.mk        | 22 +++++++++++++++++++
+ 3 files changed, 29 insertions(+), 2 deletions(-)
+
+diff --git a/docs/dinstar-ds100.md b/docs/dinstar-ds100.md
+index 71d4dae61a92e1..5777338b01a5c4 100644
+--- a/docs/dinstar-ds100.md
++++ b/docs/dinstar-ds100.md
+@@ -8,7 +8,9 @@ DS100 是独立的新板级支持，不复用 C8-660 的 DTS、镜像 profile 
+ - RAM：256 MiB
+ - SPI-NAND：128 MiB 或 256 MiB；2 KiB 页、128 KiB 擦除块、64 字节 OOB
+ - 以太网：MT7531AE 交换机，port 0–3 对应 `lan1`–`lan4`，port 6 为 CPU
+-- 蜂窝：USB 调制解调器，WAN 默认使用 `usb0`，由 `luci-app-5gmodem` 管理
++- 默认网络：`lan1` 作为 WAN，`lan2`–`lan4` 组成 LAN 网桥；设备没有专用 WAN 网口
++- 蜂窝：USB 调制解调器，由 `luci-app-5gmodem` 管理，不再默认占用 WAN
++- USB：USB3/XHCI 主机以及 USB 存储、USB 转串口、USB 网卡、USB HID 等常用驱动
+ - 无线：MT7976CN / MT7981 内置 Wi-Fi
+ - 音频：I2C ES8311，audio PA 控制线为 `es8311-pa-switch`
+ 
+diff --git a/target/linux/mediatek/filogic/base-files/etc/board.d/02_network b/target/linux/mediatek/filogic/base-files/etc/board.d/02_network
+index cd4e45e863e9c7..950c7e9a81b495 100644
+--- a/target/linux/mediatek/filogic/base-files/etc/board.d/02_network
++++ b/target/linux/mediatek/filogic/base-files/etc/board.d/02_network
+@@ -96,7 +96,10 @@ mediatek_setup_interfaces()
+ 		;;
+ 	dinstar,ds100-128m|\
+ 	dinstar,ds100-256m)
+-		ucidef_set_interfaces_lan_wan "lan1 lan2 lan3 lan4" "usb0"
++		# All four RJ45 ports are LAN on the silkscreen, but the board has
++		# no dedicated WAN jack.  Use lan1 as the upstream/WAN port and
++		# keep lan2..lan4 in the LAN bridge.
++		ucidef_set_interfaces_lan_wan "lan2 lan3 lan4" "lan1"
+ 		;;
+ 	ruijie,rg-x60-pro|\
+ 	tplink,ex820v|\
+diff --git a/target/linux/mediatek/image/filogic.mk b/target/linux/mediatek/image/filogic.mk
+index 15d0a8920217c3..4f701b71ee925f 100644
+--- a/target/linux/mediatek/image/filogic.mk
++++ b/target/linux/mediatek/image/filogic.mk
+@@ -4774,6 +4774,17 @@ define Device/dinstar_ds100-128m
+     kmod-usb-serial-option kmod-usb-serial-qualcomm \
+     uqmi umbim usb-modeswitch \
+     luci luci-i18n-base-zh-cn luci-app-5gmodem luci-i18n-5gmodem-zh-cn ds100
++  DEVICE_PACKAGES += kmod-usb-storage kmod-usb-storage-uas kmod-usb-storage-extras \
++    kmod-usb-hid kmod-fs-vfat kmod-fs-exfat kmod-fs-ntfs3 \
++    kmod-usb-serial-ch341 kmod-usb-serial-ch348 kmod-usb-serial-cp210x \
++    kmod-usb-serial-ftdi kmod-usb-serial-pl2303 kmod-usb-serial-simple \
++    kmod-usb-serial-belkin kmod-usb-serial-sierrawireless kmod-usb-serial-wwan \
++    kmod-usb-net-asix kmod-usb-net-asix-ax88179 kmod-usb-net-rtl8150 \
++    kmod-usb-net-rtl8152 kmod-usb-net-aqc111 kmod-usb-net-cdc-eem \
++    kmod-usb-net-cdc-subset kmod-usb-net-lan78xx kmod-usb-net-mcs7830 \
++    kmod-usb-net-pegasus kmod-usb-net-smsc75xx kmod-usb-net-smsc95xx \
++    kmod-usb-net-dm9601-ether kmod-usb-net-ipheth kmod-usb-net-hso \
++    kmod-usb-net-sierrawireless kmod-usb-net-sr9700 usbutils
+   UBINIZE_OPTS := -E 5
+   BLOCKSIZE := 128k
+   PAGESIZE := 2048
+@@ -4797,6 +4808,17 @@ define Device/dinstar_ds100-256m
+     kmod-usb-serial-option kmod-usb-serial-qualcomm \
+     uqmi umbim usb-modeswitch \
+     luci luci-i18n-base-zh-cn luci-app-5gmodem luci-i18n-5gmodem-zh-cn ds100
++  DEVICE_PACKAGES += kmod-usb-storage kmod-usb-storage-uas kmod-usb-storage-extras \
++    kmod-usb-hid kmod-fs-vfat kmod-fs-exfat kmod-fs-ntfs3 \
++    kmod-usb-serial-ch341 kmod-usb-serial-ch348 kmod-usb-serial-cp210x \
++    kmod-usb-serial-ftdi kmod-usb-serial-pl2303 kmod-usb-serial-simple \
++    kmod-usb-serial-belkin kmod-usb-serial-sierrawireless kmod-usb-serial-wwan \
++    kmod-usb-net-asix kmod-usb-net-asix-ax88179 kmod-usb-net-rtl8150 \
++    kmod-usb-net-rtl8152 kmod-usb-net-aqc111 kmod-usb-net-cdc-eem \
++    kmod-usb-net-cdc-subset kmod-usb-net-lan78xx kmod-usb-net-mcs7830 \
++    kmod-usb-net-pegasus kmod-usb-net-smsc75xx kmod-usb-net-smsc95xx \
++    kmod-usb-net-dm9601-ether kmod-usb-net-ipheth kmod-usb-net-hso \
++    kmod-usb-net-sierrawireless kmod-usb-net-sr9700 usbutils
+   UBINIZE_OPTS := -E 5
+   BLOCKSIZE := 128k
+   PAGESIZE := 2048
+
+From dfecd1781c9e4587902c0148eefda77abdd1cb79 Mon Sep 17 00:00:00 2001
+From: tuqipei <tuqipei@qq.com>
+Date: Sat, 26 Dec 2026 12:15:42 +0800
+Subject: [PATCH 12/18] docs: record lan1 WAN, USB drivers and timer-fixed FIP
+
+Firmware run 51886070251 uses lan1 as WAN, lan2-lan4 as LAN and includes
+the added USB storage/serial/net/HID drivers. Document the timer fix and
+final artifact hashes.
+---
+ docs/dinstar-ds100.md | 20 +++++++++++---------
+ 1 file changed, 11 insertions(+), 9 deletions(-)
+
+diff --git a/docs/dinstar-ds100.md b/docs/dinstar-ds100.md
+index 5777338b01a5c4..a3078b992f18d5 100644
+--- a/docs/dinstar-ds100.md
++++ b/docs/dinstar-ds100.md
+@@ -55,11 +55,13 @@ BOARD=ds100 VERSION=2025 VARIANT=default \
+ ```
+ 
+ 本次交付的 FIP 由 `tuqipei/bl-mt798x-dhcpd` 的 `ds100-fip` 分支、提交
+-`02d7c5b04c2add6ee0e555e88ec557f2742cdb30` 构建（本仓库 Actions run
+-`51874306086`，工作流 `build-ds100-fip.yml`），大小 998,220 字节，SHA-256
+-`2cfc2a6e5a94e8e836171832a50ce719ef2c74f3700860b51056f70e1a2e130f`。
++`ba8a31a6d35a667e602b1fbb4c30fdb7c07ef56e` 构建（本仓库 Actions run
++`51889543721`，工作流 `build-ds100-fip.yml`），大小 998,572 字节，SHA-256
++`189375bd2158926f898d928f9baea4dabd7c61ce89b7c7a7f12daa825f5676b1`。
+ U-Boot DTS 的 CPU 节点带有 `mediatek,hwver = <&hwver>`，hwver syscon 位于
+ `0x08000000`；缺少该属性时 `print_cpuinfo()` 会在 `board_init_f` 中失败并挂起。
++U-Boot DTS 还包含 `gpt_clk` 和 `timer@10008000`（`mediatek,mt7986-timer`）；
++缺少该节点时加载环境会报 `Could not initialize timer (err -19)`。
+ 从 FIP 内嵌 U-Boot DTB 解出的 `/mtd-layout` 同时包含 `128m` 和 `256m`
+ 两个条目，mtdparts 分别为 120M(ubi) 与 248M(ubi)。
+ 
+@@ -90,14 +92,14 @@ GitHub Actions 工作流：`.github/workflows/build-ds100.yml`。
+ 生成文件位于 `bin/targets/mediatek/filogic/`，名称包含
+ `dinstar_ds100-128m` 或 `dinstar_ds100-256m`。
+ 
+-本次交付的成功构建为 Actions run `51867968457`，构建提交
+-`a300ea33e173fc1fbca3a00621da55f8170feef8`。生成的 sysupgrade 大小均为
+-15,718,670 字节，SHA-256 分别为：
++本次交付的成功构建为 Actions run `51886070251`，构建提交
++`b5221c57c0968129863f0ff9d3901b081d56f42e`。生成的 sysupgrade 大小均为
++16,496,910 字节，SHA-256 分别为：
+ 
+-- `dinstar_ds100-128m`：`23236143c272dc605cf0ba91f5eea85c2378de843c6f6f298bafa00b219b7952`
+-- `dinstar_ds100-256m`：`32ea44ea145267b08fd6cfc82340133dd41998b59d100a83efa0faf07002d72c`
++- `dinstar_ds100-128m`：`4892b32bca2cba958f3304499a2271e227f9e128d4c33fe048bb261d6265b432`
++- `dinstar_ds100-256m`：`4fa146870286cefe8f54cc5d599c42debd73bce4ab1052b68fffd842b0f4fee6`
+ 
+-manifest 共 210 个包，包含 `luci-app-5gmodem 4.2.32-r1`、`ds100 1.0-r1` 和
++manifest 共 262 个包，包含 `luci-app-5gmodem 4.2.32-r1`、`ds100 1.0-r1` 和
+ `luci-i18n-5gmodem-zh-cn 4.2.32-r1`；rootfs 中包含 qmi-connector（aarch64）
+ 和 `fg360-mipc`。
+ 
+
+From 3c01e59198465971180adbe3f30f43a2c0fedb1a Mon Sep 17 00:00:00 2001
+From: tuqipei <tuqipei@qq.com>
+Date: Sat, 26 Dec 2026 12:26:48 +0800
+Subject: [PATCH 13/18] docs: rebuild DS100 FIP from the original FIP reference
+
+The U-Boot control DT now comes from the original DS100 FIP embedded
+DTB and adds hwver, psci, tick-timer/bootph-all and mtd-layout. Record
+the new FIP hash, source commit and Actions run.
+---
+ docs/dinstar-ds100.md | 23 ++++++++++++++---------
+ 1 file changed, 14 insertions(+), 9 deletions(-)
+
+diff --git a/docs/dinstar-ds100.md b/docs/dinstar-ds100.md
+index a3078b992f18d5..2abdb02b773448 100644
+--- a/docs/dinstar-ds100.md
++++ b/docs/dinstar-ds100.md
+@@ -55,15 +55,20 @@ BOARD=ds100 VERSION=2025 VARIANT=default \
+ ```
+ 
+ 本次交付的 FIP 由 `tuqipei/bl-mt798x-dhcpd` 的 `ds100-fip` 分支、提交
+-`ba8a31a6d35a667e602b1fbb4c30fdb7c07ef56e` 构建（本仓库 Actions run
+-`51889543721`，工作流 `build-ds100-fip.yml`），大小 998,572 字节，SHA-256
+-`189375bd2158926f898d928f9baea4dabd7c61ce89b7c7a7f12daa825f5676b1`。
+-U-Boot DTS 的 CPU 节点带有 `mediatek,hwver = <&hwver>`，hwver syscon 位于
+-`0x08000000`；缺少该属性时 `print_cpuinfo()` 会在 `board_init_f` 中失败并挂起。
+-U-Boot DTS 还包含 `gpt_clk` 和 `timer@10008000`（`mediatek,mt7986-timer`）；
+-缺少该节点时加载环境会报 `Could not initialize timer (err -19)`。
+-从 FIP 内嵌 U-Boot DTB 解出的 `/mtd-layout` 同时包含 `128m` 和 `256m`
+-两个条目，mtdparts 分别为 120M(ubi) 与 248M(ubi)。
++`82001c2cdbbf172cffab1ef7e3ad31f3deaceadb` 构建（本仓库 Actions run
++`51896282331`，工作流 `build-ds100-fip.yml`），大小 984,812 字节，SHA-256
++`2076af25ba5a1febcd20ac55f85f4c91cfb2697f74cba3ec536b480b7e9d93b1`。
++其 U-Boot DTS 以原版 FIP（备份中的 `mtd4-FIP.bin`）内嵌的 U-Boot DTB 为
++基线重建，保留原版 U-Boot 的时钟、pinctrl、SPI-NAND、GPT timer 和 MT7531
++Ethernet 绑定，并补充：
++
++- CPU 节点的 `mediatek,hwver = <&hwver>` 与 `0x08000000` hwver syscon；
++- `psci`、`tick-timer`、`bootph-all`、`u-boot,bootconf` 等 U-Boot 2025.07 所需属性；
++- `/mtd-layout` 的 `128m`/`256m` 两个条目。
++
++原版 DTB 已包含 `gpt_dummy20m`、`timer@10008000` 和 `tick-timer`，因此不再
++依赖之前从内核 DTS 添加的时钟/定时器节点。`/mtd-layout` 两个条目的 mtdparts
++分别为 120M(ubi) 与 248M(ubi)。
+ 
+ 在 U-Boot failsafe Web UI 中先选择与设备 NAND 容量一致的 MTD layout
+ （`128m` 或 `256m`），再升级对应的 OpenWrt sysupgrade 固件。
+
+From 7df2af92f5e49ef4f23b4270889ee31120b5801d Mon Sep 17 00:00:00 2001
+From: tuqipei <tuqipei@qq.com>
+Date: Sat, 26 Dec 2026 12:58:23 +0800
+Subject: [PATCH 14/18] ds100: mark firmware release as V1
+
+Set the model/device name to DS100 V1, add /etc/ds100-release with
+DS100_FIRMWARE_VERSION=V1, and rebuild both 128MiB and 256MiB images.
+---
+ package/ds100/Makefile                                   | 2 ++
+ package/ds100/files/etc/ds100-release                    | 1 +
+ target/linux/mediatek/dts/mt7981b-dinstar-ds100-128m.dts | 8 ++++----
+ target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts | 8 ++++----
+ target/linux/mediatek/image/filogic.mk                   | 4 ++--
+ 5 files changed, 13 insertions(+), 10 deletions(-)
+ create mode 100644 package/ds100/files/etc/ds100-release
+
+diff --git a/package/ds100/Makefile b/package/ds100/Makefile
+index 66765fd5fd16d3..2e5784f80aa3c3 100644
+--- a/package/ds100/Makefile
++++ b/package/ds100/Makefile
+@@ -27,6 +27,8 @@ define Package/ds100/install
+ 	$(INSTALL_BIN) ./files/usr/sbin/ds100-modem-power $(1)/usr/sbin/ds100-modem-power
+ 	$(INSTALL_DIR) $(1)/etc/init.d
+ 	$(INSTALL_BIN) ./files/etc/init.d/ds100-modem $(1)/etc/init.d/ds100-modem
++	$(INSTALL_DIR) $(1)/etc
++	$(INSTALL_DATA) ./files/etc/ds100-release $(1)/etc/ds100-release
+ 	$(INSTALL_DIR) $(1)/etc/uci-defaults
+ 	$(INSTALL_BIN) ./files/etc/uci-defaults/50-ds100-defaults $(1)/etc/uci-defaults/50-ds100-defaults
+ 	$(INSTALL_BIN) ./files/etc/uci-defaults/99-ds100-root-password $(1)/etc/uci-defaults/99-ds100-root-password
+diff --git a/package/ds100/files/etc/ds100-release b/package/ds100/files/etc/ds100-release
+new file mode 100644
+index 00000000000000..314ab153547eac
+--- /dev/null
++++ b/package/ds100/files/etc/ds100-release
+@@ -0,0 +1 @@
++DS100_FIRMWARE_VERSION=V1
+diff --git a/target/linux/mediatek/dts/mt7981b-dinstar-ds100-128m.dts b/target/linux/mediatek/dts/mt7981b-dinstar-ds100-128m.dts
+index f6f95708a75448..24660aeecde268 100644
+--- a/target/linux/mediatek/dts/mt7981b-dinstar-ds100-128m.dts
++++ b/target/linux/mediatek/dts/mt7981b-dinstar-ds100-128m.dts
+@@ -1,11 +1,11 @@
+ /dts-v1/;
+ 
+ /*
+- * Dinstar DS100 - 128 MiB SPI-NAND variant
++ * Dinstar DS100 V1 - 128 MiB SPI-NAND variant
+  *
+  * Based on the vendor firmware.dts recovered from the DS100. Four LAN
+- * ports (lan1..lan4) are provided by the MT7531 switch. The cellular
+- * modem is the WAN device and is managed by luci-app-5gmodem.
++ * ports (lan1..lan4) are provided by the MT7531 switch. lan1 is used as
++ * the default WAN and lan2..lan4 form the LAN bridge.
+  */
+ 
+ #include <dt-bindings/gpio/gpio.h>
+@@ -19,7 +19,7 @@
+ 	#address-cells = <2>;
+ 	#size-cells = <2>;
+ 	compatible = "dinstar,ds100-128m", "dinstar,mt7981-spim-snand-ds100", "mediatek,mt7981";
+-	model = "Dinstar DS100 128MiB SPI-NAND";
++	model = "Dinstar DS100 V1 128MiB SPI-NAND";
+ 	interrupt-parent = <&gic>;
+ 
+ 	aliases {
+diff --git a/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts b/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
+index a3101c5ce441a0..cd4c0908e7dcec 100644
+--- a/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
++++ b/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
+@@ -1,11 +1,11 @@
+ /dts-v1/;
+ 
+ /*
+- * Dinstar DS100 - 256 MiB SPI-NAND variant
++ * Dinstar DS100 V1 - 256 MiB SPI-NAND variant
+  *
+  * Based on the vendor firmware.dts recovered from the DS100. Four LAN
+- * ports (lan1..lan4) are provided by the MT7531 switch. The cellular
+- * modem is the WAN device and is managed by luci-app-5gmodem.
++ * ports (lan1..lan4) are provided by the MT7531 switch. lan1 is used as
++ * the default WAN and lan2..lan4 form the LAN bridge.
+  */
+ 
+ #include <dt-bindings/gpio/gpio.h>
+@@ -19,7 +19,7 @@
+ 	#address-cells = <2>;
+ 	#size-cells = <2>;
+ 	compatible = "dinstar,ds100-256m", "dinstar,mt7981-spim-snand-ds100", "mediatek,mt7981";
+-	model = "Dinstar DS100 256MiB SPI-NAND";
++	model = "Dinstar DS100 V1 256MiB SPI-NAND";
+ 	interrupt-parent = <&gic>;
+ 
+ 	aliases {
+diff --git a/target/linux/mediatek/image/filogic.mk b/target/linux/mediatek/image/filogic.mk
+index 4f701b71ee925f..d9af8101c1ddc2 100644
+--- a/target/linux/mediatek/image/filogic.mk
++++ b/target/linux/mediatek/image/filogic.mk
+@@ -4764,7 +4764,7 @@ TARGET_DEVICES += nradio_c8-660-256m
+ 
+ define Device/dinstar_ds100-128m
+   DEVICE_VENDOR := Dinstar
+-  DEVICE_MODEL := DS100
++  DEVICE_MODEL := DS100 V1
+   DEVICE_VARIANT := 128MiB SPI-NAND
+   DEVICE_DTS := mt7981b-dinstar-ds100-128m
+   DEVICE_DTS_DIR := ../dts
+@@ -4798,7 +4798,7 @@ TARGET_DEVICES += dinstar_ds100-128m
+ 
+ define Device/dinstar_ds100-256m
+   DEVICE_VENDOR := Dinstar
+-  DEVICE_MODEL := DS100
++  DEVICE_MODEL := DS100 V1
+   DEVICE_VARIANT := 256MiB SPI-NAND
+   DEVICE_DTS := mt7981b-dinstar-ds100-256m
+   DEVICE_DTS_DIR := ../dts
+
+From d11ae962118e7d9964be6f135d110c565b255768 Mon Sep 17 00:00:00 2001
+From: tuqipei <tuqipei@qq.com>
+Date: Sat, 26 Dec 2026 14:13:50 +0800
+Subject: [PATCH 15/18] docs: record DS100 V1 firmware and FIP
+
+V1 firmware run 51899864177 and FIP run 51899805791. Model strings and
+/etc/ds100-release carry V1; the next release will be V2.
+---
+ docs/dinstar-ds100.md | 18 +++++++++++-------
+ 1 file changed, 11 insertions(+), 7 deletions(-)
+
+diff --git a/docs/dinstar-ds100.md b/docs/dinstar-ds100.md
+index 2abdb02b773448..58305a04ae076c 100644
+--- a/docs/dinstar-ds100.md
++++ b/docs/dinstar-ds100.md
+@@ -1,6 +1,7 @@
+ # Dinstar DS100 128/256 MiB OpenWrt 固件
+ 
+ DS100 是独立的新板级支持，不复用 C8-660 的 DTS、镜像 profile 或板级包。
++当前固件版本：V1（下一次更新使用 V2）。
+ 
+ ## 硬件
+ 
+@@ -55,9 +56,9 @@ BOARD=ds100 VERSION=2025 VARIANT=default \
+ ```
+ 
+ 本次交付的 FIP 由 `tuqipei/bl-mt798x-dhcpd` 的 `ds100-fip` 分支、提交
+-`82001c2cdbbf172cffab1ef7e3ad31f3deaceadb` 构建（本仓库 Actions run
+-`51896282331`，工作流 `build-ds100-fip.yml`），大小 984,812 字节，SHA-256
+-`2076af25ba5a1febcd20ac55f85f4c91cfb2697f74cba3ec536b480b7e9d93b1`。
++`dd0bd06f18d02c9223b5f1ba97defbf11dbe55d5` 构建（本仓库 Actions run
++`51899805791`，工作流 `build-ds100-fip.yml`），大小 984,812 字节，SHA-256
++`8399f40c062adea649e3f7be1c6ffdd4700153fb92edf66c64367613b91a5dae`。
+ 其 U-Boot DTS 以原版 FIP（备份中的 `mtd4-FIP.bin`）内嵌的 U-Boot DTB 为
+ 基线重建，保留原版 U-Boot 的时钟、pinctrl、SPI-NAND、GPT timer 和 MT7531
+ Ethernet 绑定，并补充：
+@@ -97,12 +98,15 @@ GitHub Actions 工作流：`.github/workflows/build-ds100.yml`。
+ 生成文件位于 `bin/targets/mediatek/filogic/`，名称包含
+ `dinstar_ds100-128m` 或 `dinstar_ds100-256m`。
+ 
+-本次交付的成功构建为 Actions run `51886070251`，构建提交
+-`b5221c57c0968129863f0ff9d3901b081d56f42e`。生成的 sysupgrade 大小均为
++本次交付的成功构建为 Actions run `51899864177`，构建提交
++`7df2af92f5e49ef4f23b4270889ee31120b5801d`。生成的 sysupgrade 大小均为
+ 16,496,910 字节，SHA-256 分别为：
+ 
+-- `dinstar_ds100-128m`：`4892b32bca2cba958f3304499a2271e227f9e128d4c33fe048bb261d6265b432`
+-- `dinstar_ds100-256m`：`4fa146870286cefe8f54cc5d599c42debd73bce4ab1052b68fffd842b0f4fee6`
++- `dinstar_ds100-128m`：`985aec157c87f849104182e2ba8428e4d3b8c71e21996af8cf9edf40855b8647`
++- `dinstar_ds100-256m`：`3387811a165a7d1800ef54f3976a33f9a88ab55489f51588a40834521d6b2ab5`
++
++本版为 V1：DTS 的 model 为 `Dinstar DS100 V1 ...`，rootfs 内含
++`/etc/ds100-release`，内容为 `DS100_FIRMWARE_VERSION=V1`；下一次更新使用 V2。
+ 
+ manifest 共 262 个包，包含 `luci-app-5gmodem 4.2.32-r1`、`ds100 1.0-r1` 和
+ `luci-i18n-5gmodem-zh-cn 4.2.32-r1`；rootfs 中包含 qmi-connector（aarch64）
+
+From 0298b68f3ef5fd961cc3b716f181dc963b61d8ed Mon Sep 17 00:00:00 2001
+From: tuqipei <tuqipei@qq.com>
+Date: Sat, 26 Dec 2026 14:26:50 +0800
+Subject: [PATCH 16/18] ds100: V2: update labels after U-Boot Ethernet fix
+
+Bump the DS100 firmware/model version and /etc/ds100-release to V2.
+The U-Boot FIP is rebuilt separately from the original-reference DTS
+with topmisc/mediatek,infracfg added for the Ethernet driver.
+---
+ package/ds100/files/etc/ds100-release                    | 2 +-
+ target/linux/mediatek/dts/mt7981b-dinstar-ds100-128m.dts | 4 ++--
+ target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts | 4 ++--
+ target/linux/mediatek/image/filogic.mk                   | 4 ++--
+ 4 files changed, 7 insertions(+), 7 deletions(-)
+
+diff --git a/package/ds100/files/etc/ds100-release b/package/ds100/files/etc/ds100-release
+index 314ab153547eac..5b4c6de4ac8e14 100644
+--- a/package/ds100/files/etc/ds100-release
++++ b/package/ds100/files/etc/ds100-release
+@@ -1 +1 @@
+-DS100_FIRMWARE_VERSION=V1
++DS100_FIRMWARE_VERSION=V2
+diff --git a/target/linux/mediatek/dts/mt7981b-dinstar-ds100-128m.dts b/target/linux/mediatek/dts/mt7981b-dinstar-ds100-128m.dts
+index 24660aeecde268..e5ca152e0ea2b1 100644
+--- a/target/linux/mediatek/dts/mt7981b-dinstar-ds100-128m.dts
++++ b/target/linux/mediatek/dts/mt7981b-dinstar-ds100-128m.dts
+@@ -1,7 +1,7 @@
+ /dts-v1/;
+ 
+ /*
+- * Dinstar DS100 V1 - 128 MiB SPI-NAND variant
++ * Dinstar DS100 V2 - 128 MiB SPI-NAND variant
+  *
+  * Based on the vendor firmware.dts recovered from the DS100. Four LAN
+  * ports (lan1..lan4) are provided by the MT7531 switch. lan1 is used as
+@@ -19,7 +19,7 @@
+ 	#address-cells = <2>;
+ 	#size-cells = <2>;
+ 	compatible = "dinstar,ds100-128m", "dinstar,mt7981-spim-snand-ds100", "mediatek,mt7981";
+-	model = "Dinstar DS100 V1 128MiB SPI-NAND";
++	model = "Dinstar DS100 V2 128MiB SPI-NAND";
+ 	interrupt-parent = <&gic>;
+ 
+ 	aliases {
+diff --git a/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts b/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
+index cd4c0908e7dcec..e18be2dd4a62c9 100644
+--- a/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
++++ b/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
+@@ -1,7 +1,7 @@
+ /dts-v1/;
+ 
+ /*
+- * Dinstar DS100 V1 - 256 MiB SPI-NAND variant
++ * Dinstar DS100 V2 - 256 MiB SPI-NAND variant
+  *
+  * Based on the vendor firmware.dts recovered from the DS100. Four LAN
+  * ports (lan1..lan4) are provided by the MT7531 switch. lan1 is used as
+@@ -19,7 +19,7 @@
+ 	#address-cells = <2>;
+ 	#size-cells = <2>;
+ 	compatible = "dinstar,ds100-256m", "dinstar,mt7981-spim-snand-ds100", "mediatek,mt7981";
+-	model = "Dinstar DS100 V1 256MiB SPI-NAND";
++	model = "Dinstar DS100 V2 256MiB SPI-NAND";
+ 	interrupt-parent = <&gic>;
+ 
+ 	aliases {
+diff --git a/target/linux/mediatek/image/filogic.mk b/target/linux/mediatek/image/filogic.mk
+index d9af8101c1ddc2..c802c3f2bff541 100644
+--- a/target/linux/mediatek/image/filogic.mk
++++ b/target/linux/mediatek/image/filogic.mk
+@@ -4764,7 +4764,7 @@ TARGET_DEVICES += nradio_c8-660-256m
+ 
+ define Device/dinstar_ds100-128m
+   DEVICE_VENDOR := Dinstar
+-  DEVICE_MODEL := DS100 V1
++  DEVICE_MODEL := DS100 V2
+   DEVICE_VARIANT := 128MiB SPI-NAND
+   DEVICE_DTS := mt7981b-dinstar-ds100-128m
+   DEVICE_DTS_DIR := ../dts
+@@ -4798,7 +4798,7 @@ TARGET_DEVICES += dinstar_ds100-128m
+ 
+ define Device/dinstar_ds100-256m
+   DEVICE_VENDOR := Dinstar
+-  DEVICE_MODEL := DS100 V1
++  DEVICE_MODEL := DS100 V2
+   DEVICE_VARIANT := 256MiB SPI-NAND
+   DEVICE_DTS := mt7981b-dinstar-ds100-256m
+   DEVICE_DTS_DIR := ../dts
+
+From 7bad79ec0c3ef8aa8d1afd6c8726bf27adc33b27 Mon Sep 17 00:00:00 2001
+From: tuqipei <tuqipei@qq.com>
+Date: Sat, 26 Dec 2026 15:44:13 +0800
+Subject: [PATCH 17/18] docs: record DS100 V2 and U-Boot Ethernet reset fix
+
+V2 adds topmisc/mediatek,infracfg to the original-reference U-Boot DTB.
+Record firmware run 51909117515, FIP run 51909069248 and their hashes.
+---
+ docs/dinstar-ds100.md | 22 ++++++++++++----------
+ 1 file changed, 12 insertions(+), 10 deletions(-)
+
+diff --git a/docs/dinstar-ds100.md b/docs/dinstar-ds100.md
+index 58305a04ae076c..521c9b09a369fc 100644
+--- a/docs/dinstar-ds100.md
++++ b/docs/dinstar-ds100.md
+@@ -1,7 +1,7 @@
+ # Dinstar DS100 128/256 MiB OpenWrt 固件
+ 
+ DS100 是独立的新板级支持，不复用 C8-660 的 DTS、镜像 profile 或板级包。
+-当前固件版本：V1（下一次更新使用 V2）。
++当前固件版本：V2（下一次更新使用 V3）。
+ 
+ ## 硬件
+ 
+@@ -56,15 +56,17 @@ BOARD=ds100 VERSION=2025 VARIANT=default \
+ ```
+ 
+ 本次交付的 FIP 由 `tuqipei/bl-mt798x-dhcpd` 的 `ds100-fip` 分支、提交
+-`dd0bd06f18d02c9223b5f1ba97defbf11dbe55d5` 构建（本仓库 Actions run
+-`51899805791`，工作流 `build-ds100-fip.yml`），大小 984,812 字节，SHA-256
+-`8399f40c062adea649e3f7be1c6ffdd4700153fb92edf66c64367613b91a5dae`。
++`40985beb00542033e6139c83a3d53fc3f42582ca` 构建（本仓库 Actions run
++`51909069248`，工作流 `build-ds100-fip.yml`），大小 984,988 字节，SHA-256
++`a6d046e33627bf9f4bcddb561f738a90c531e8a962002dce1b87b54571856c81`。
+ 其 U-Boot DTS 以原版 FIP（备份中的 `mtd4-FIP.bin`）内嵌的 U-Boot DTB 为
+ 基线重建，保留原版 U-Boot 的时钟、pinctrl、SPI-NAND、GPT timer 和 MT7531
+ Ethernet 绑定，并补充：
+ 
+ - CPU 节点的 `mediatek,hwver = <&hwver>` 与 `0x08000000` hwver syscon；
+ - `psci`、`tick-timer`、`bootph-all`、`u-boot,bootconf` 等 U-Boot 2025.07 所需属性；
++- `topmisc@11d10000`（`mediatek,mt7981-topmisc`）和 Ethernet 节点的
++  `mediatek,infracfg` 引用，修复 `Unable to get reset ctrl for frame engine`；
+ - `/mtd-layout` 的 `128m`/`256m` 两个条目。
+ 
+ 原版 DTB 已包含 `gpt_dummy20m`、`timer@10008000` 和 `tick-timer`，因此不再
+@@ -98,15 +100,15 @@ GitHub Actions 工作流：`.github/workflows/build-ds100.yml`。
+ 生成文件位于 `bin/targets/mediatek/filogic/`，名称包含
+ `dinstar_ds100-128m` 或 `dinstar_ds100-256m`。
+ 
+-本次交付的成功构建为 Actions run `51899864177`，构建提交
+-`7df2af92f5e49ef4f23b4270889ee31120b5801d`。生成的 sysupgrade 大小均为
++本次交付的成功构建为 Actions run `51909117515`，构建提交
++`0298b68f3ef5fd961cc3b716f181dc963b61d8ed`。生成的 sysupgrade 大小均为
+ 16,496,910 字节，SHA-256 分别为：
+ 
+-- `dinstar_ds100-128m`：`985aec157c87f849104182e2ba8428e4d3b8c71e21996af8cf9edf40855b8647`
+-- `dinstar_ds100-256m`：`3387811a165a7d1800ef54f3976a33f9a88ab55489f51588a40834521d6b2ab5`
++- `dinstar_ds100-128m`：`c04b000735820d039170c9fdecb60dcf8ad9352fe7c1e0ffc95798964d3aaaf4`
++- `dinstar_ds100-256m`：`33ee2c40b1715fb83d948a39aa4c52571ed6fae04eb5ac46d1d80030c98455bc`
+ 
+-本版为 V1：DTS 的 model 为 `Dinstar DS100 V1 ...`，rootfs 内含
+-`/etc/ds100-release`，内容为 `DS100_FIRMWARE_VERSION=V1`；下一次更新使用 V2。
++本版为 V2：DTS 的 model 为 `Dinstar DS100 V2 ...`，rootfs 内含
++`/etc/ds100-release`，内容为 `DS100_FIRMWARE_VERSION=V2`；下一次更新使用 V3。
+ 
+ manifest 共 262 个包，包含 `luci-app-5gmodem 4.2.32-r1`、`ds100 1.0-r1` 和
+ `luci-i18n-5gmodem-zh-cn 4.2.32-r1`；rootfs 中包含 qmi-connector（aarch64）
+
+From 66d498683c75f9ff0022aa6afc5000a73a90fbf1 Mon Sep 17 00:00:00 2001
+From: tuqipei <tuqipei@qq.com>
+Date: Sat, 26 Dec 2026 16:05:03 +0800
+Subject: [PATCH 18/18] mediatek: filogic: ds100: V3: label port0 wan and
+ ports1-3 lan1-lan3
+
+Rename the DTS switch labels from lan1..lan4 to wan, lan1, lan2,
+lan3. Update board.d so the default WAN is the DSA interface wan
+and lan1-lan3 form the LAN bridge. Bump the release to V3.
+---
+ package/ds100/files/etc/ds100-release          |  2 +-
+ .../dts/mt7981b-dinstar-ds100-128m.dts         | 18 +++++++++---------
+ .../dts/mt7981b-dinstar-ds100-256m.dts         | 18 +++++++++---------
+ .../filogic/base-files/etc/board.d/02_network  |  8 ++++----
+ target/linux/mediatek/image/filogic.mk         |  4 ++--
+ 5 files changed, 25 insertions(+), 25 deletions(-)
+
+diff --git a/package/ds100/files/etc/ds100-release b/package/ds100/files/etc/ds100-release
+index 5b4c6de4ac8e14..2a9a36fcee6371 100644
+--- a/package/ds100/files/etc/ds100-release
++++ b/package/ds100/files/etc/ds100-release
+@@ -1 +1 @@
+-DS100_FIRMWARE_VERSION=V2
++DS100_FIRMWARE_VERSION=V3
+diff --git a/target/linux/mediatek/dts/mt7981b-dinstar-ds100-128m.dts b/target/linux/mediatek/dts/mt7981b-dinstar-ds100-128m.dts
+index e5ca152e0ea2b1..1ededf410ee365 100644
+--- a/target/linux/mediatek/dts/mt7981b-dinstar-ds100-128m.dts
++++ b/target/linux/mediatek/dts/mt7981b-dinstar-ds100-128m.dts
+@@ -1,11 +1,11 @@
+ /dts-v1/;
+ 
+ /*
+- * Dinstar DS100 V2 - 128 MiB SPI-NAND variant
++ * Dinstar DS100 V3 - 128 MiB SPI-NAND variant
+  *
+- * Based on the vendor firmware.dts recovered from the DS100. Four LAN
+- * ports (lan1..lan4) are provided by the MT7531 switch. lan1 is used as
+- * the default WAN and lan2..lan4 form the LAN bridge.
++ * Based on the vendor firmware.dts recovered from the DS100. Four RJ45
++ * ports are provided by the MT7531 switch: the first is wan, the rest
++ * are numbered lan1, lan2 and lan3 in port order.
+  */
+ 
+ #include <dt-bindings/gpio/gpio.h>
+@@ -19,7 +19,7 @@
+ 	#address-cells = <2>;
+ 	#size-cells = <2>;
+ 	compatible = "dinstar,ds100-128m", "dinstar,mt7981-spim-snand-ds100", "mediatek,mt7981";
+-	model = "Dinstar DS100 V2 128MiB SPI-NAND";
++	model = "Dinstar DS100 V3 128MiB SPI-NAND";
+ 	interrupt-parent = <&gic>;
+ 
+ 	aliases {
+@@ -721,22 +721,22 @@
+ 
+ 						port@0 {
+ 							reg = <0>;
+-							label = "lan1";
++							label = "wan";
+ 						};
+ 
+ 						port@1 {
+ 							reg = <1>;
+-							label = "lan2";
++							label = "lan1";
+ 						};
+ 
+ 						port@2 {
+ 							reg = <2>;
+-							label = "lan3";
++							label = "lan2";
+ 						};
+ 
+ 						port@3 {
+ 							reg = <3>;
+-							label = "lan4";
++							label = "lan3";
+ 						};
+ 
+ 						port@6 {
+diff --git a/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts b/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
+index e18be2dd4a62c9..d77191eee3ce49 100644
+--- a/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
++++ b/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
+@@ -1,11 +1,11 @@
+ /dts-v1/;
+ 
+ /*
+- * Dinstar DS100 V2 - 256 MiB SPI-NAND variant
++ * Dinstar DS100 V3 - 256 MiB SPI-NAND variant
+  *
+- * Based on the vendor firmware.dts recovered from the DS100. Four LAN
+- * ports (lan1..lan4) are provided by the MT7531 switch. lan1 is used as
+- * the default WAN and lan2..lan4 form the LAN bridge.
++ * Based on the vendor firmware.dts recovered from the DS100. Four RJ45
++ * ports are provided by the MT7531 switch: the first is wan, the rest
++ * are numbered lan1, lan2 and lan3 in port order.
+  */
+ 
+ #include <dt-bindings/gpio/gpio.h>
+@@ -19,7 +19,7 @@
+ 	#address-cells = <2>;
+ 	#size-cells = <2>;
+ 	compatible = "dinstar,ds100-256m", "dinstar,mt7981-spim-snand-ds100", "mediatek,mt7981";
+-	model = "Dinstar DS100 V2 256MiB SPI-NAND";
++	model = "Dinstar DS100 V3 256MiB SPI-NAND";
+ 	interrupt-parent = <&gic>;
+ 
+ 	aliases {
+@@ -721,22 +721,22 @@
+ 
+ 						port@0 {
+ 							reg = <0>;
+-							label = "lan1";
++							label = "wan";
+ 						};
+ 
+ 						port@1 {
+ 							reg = <1>;
+-							label = "lan2";
++							label = "lan1";
+ 						};
+ 
+ 						port@2 {
+ 							reg = <2>;
+-							label = "lan3";
++							label = "lan2";
+ 						};
+ 
+ 						port@3 {
+ 							reg = <3>;
+-							label = "lan4";
++							label = "lan3";
+ 						};
+ 
+ 						port@6 {
+diff --git a/target/linux/mediatek/filogic/base-files/etc/board.d/02_network b/target/linux/mediatek/filogic/base-files/etc/board.d/02_network
+index 950c7e9a81b495..0d9070583729c1 100644
+--- a/target/linux/mediatek/filogic/base-files/etc/board.d/02_network
++++ b/target/linux/mediatek/filogic/base-files/etc/board.d/02_network
+@@ -96,10 +96,10 @@ mediatek_setup_interfaces()
+ 		;;
+ 	dinstar,ds100-128m|\
+ 	dinstar,ds100-256m)
+-		# All four RJ45 ports are LAN on the silkscreen, but the board has
+-		# no dedicated WAN jack.  Use lan1 as the upstream/WAN port and
+-		# keep lan2..lan4 in the LAN bridge.
+-		ucidef_set_interfaces_lan_wan "lan2 lan3 lan4" "lan1"
++		# The vendor silkscreen has four RJ45 ports all labelled LAN, but
++		# the first port is the upstream port.  DTS labels it "wan" and
++		# numbers the remaining ports lan1, lan2, lan3 in order.
++		ucidef_set_interfaces_lan_wan "lan1 lan2 lan3" "wan"
+ 		;;
+ 	ruijie,rg-x60-pro|\
+ 	tplink,ex820v|\
+diff --git a/target/linux/mediatek/image/filogic.mk b/target/linux/mediatek/image/filogic.mk
+index c802c3f2bff541..1cbeeccc2d8848 100644
+--- a/target/linux/mediatek/image/filogic.mk
++++ b/target/linux/mediatek/image/filogic.mk
+@@ -4764,7 +4764,7 @@ TARGET_DEVICES += nradio_c8-660-256m
+ 
+ define Device/dinstar_ds100-128m
+   DEVICE_VENDOR := Dinstar
+-  DEVICE_MODEL := DS100 V2
++  DEVICE_MODEL := DS100 V3
+   DEVICE_VARIANT := 128MiB SPI-NAND
+   DEVICE_DTS := mt7981b-dinstar-ds100-128m
+   DEVICE_DTS_DIR := ../dts
+@@ -4798,7 +4798,7 @@ TARGET_DEVICES += dinstar_ds100-128m
+ 
+ define Device/dinstar_ds100-256m
+   DEVICE_VENDOR := Dinstar
+-  DEVICE_MODEL := DS100 V2
++  DEVICE_MODEL := DS100 V3
+   DEVICE_VARIANT := 256MiB SPI-NAND
+   DEVICE_DTS := mt7981b-dinstar-ds100-256m
+   DEVICE_DTS_DIR := ../dts

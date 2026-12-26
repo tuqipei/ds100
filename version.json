@@ -1,14 +1,14 @@
 {
-  "version": "V1",
+  "version": "V3",
   "openwrt_repo": "tuqipei/openwrt",
-  "openwrt_ref": "d11ae962118e7d9964be6f135d110c565b255768",
+  "openwrt_ref": "66d498683c75f9ff0022aa6afc5000a73a90fbf1",
   "bl_mt798x_dhcpd_repo": "tuqipei/bl-mt798x-dhcpd",
-  "bl_mt798x_dhcpd_ref": "dd0bd06f18d02c9223b5f1ba97defbf11dbe55d5",
+  "bl_mt798x_dhcpd_ref": "263e1b48f6f970d596bd31e8b9352936bfddb524",
   "luci_app_5gmodem_repo": "tuqipei/luci-app-5gmodem",
   "luci_app_5gmodem_ref": "235e183f0d953cac18ba102b683196f86e7c657f",
   "artifacts": {
-    "fip": "ds100-V1-fip",
-    "firmware": "ds100-V1-firmware"
+    "fip": "ds100-V3-fip",
+    "firmware": "ds100-V3-firmware"
   },
   "initial_root_password": "root",
   "default_wan": "wan",
