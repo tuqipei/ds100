@@ -2,6 +2,8 @@
 
 仓库地址：<https://github.com/tuqipei/ds100-openwrt>
 
+更新记录见 [CHANGELOG.md](CHANGELOG.md)。
+
 > **唯一编译入口：** 本仓库。`tuqipei/openwrt` 与 `tuqipei/bl-mt798x-dhcpd` 只作为
 > 源码仓库使用，它们原来的 DS100 自动编译 workflow 已手动禁用；以后只在
 > `tuqipei/ds100-openwrt` 的 Actions 页面分别运行 FIP 或固件 workflow。

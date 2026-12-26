@@ -1,0 +1,102 @@
+# Dinstar DS100 更新记录
+
+更新日期：2026-12-26（Asia/Shanghai）
+
+当前版本：**V3**
+
+## 当前交付（V3）
+
+- FIP：`c0f6f70e77ab62d3683efa1e7c3001118a58aa48d27a9612035bed6f99a2855c`
+- 128MiB sysupgrade：`499986f3c51ba3989b7fced18bb76afc385dbdfefe378c14689a7000bdb39f4a`
+- 256MiB sysupgrade：`7bb0b43f5c4cdee1767b22e2641142a7c9c2d090e23c7eb3160011849e51b354`
+- GitHub Actions：https://github.com/tuqipei/ds100-openwrt/actions/runs/51919749115
+- 自动编译仓库：https://github.com/tuqipei/ds100-openwrt
+
+## V3 — 交换机端口重命名与 GitHub 编译整理
+
+### 网络端口
+
+- DTS 的 MT7531 交换机端口标签按物理顺序改为：
+  `port@0 = wan`、`port@1 = lan1`、`port@2 = lan2`、`port@3 = lan3`
+- `02_network` 同步为：默认 WAN = `wan`，LAN 网桥 = `lan1 lan2 lan3`
+- 物理第一个 RJ45 口作为 WAN，其余三个口依次为 lan1、lan2、lan3
+
+### 版本标识
+
+- DTS model 改为 `Dinstar DS100 V3 ...`
+- `/etc/ds100-release` 改为 `DS100_FIRMWARE_VERSION=V3`
+
+### GitHub Actions
+
+- `tuqipei/ds100-openwrt` 已整理为唯一的 DS100 编译仓库
+- 自动编译拆成两个独立 workflow，且都只能手动触发（`workflow_dispatch`）：
+  - `Build DS100 V3 FIP` → `ds100-V3-fip`
+  - `Build DS100 V3 Firmware` → `ds100-V3-firmware`
+- 旧的合并 workflow 已删除，不再同时编译 FIP 和固件
+- `tuqipei/openwrt` 中旧的 DS100 编译 workflow 已手动禁用，只作为源码仓库
+- 拆分后已实际运行 FIP-only workflow 验证成功（run `51932325488`）
+
+### GitHub 仓库内容
+
+- `.github/workflows/build-fip.yml`
+- `.github/workflows/build-firmware.yml`
+- `README.md`、`VERSION.txt`、`version.json`
+- `files/`：内核 DTS、U-Boot DTS、`02_network`、ds100 板级包、U-Boot/ATF 配置
+- `patches/`：OpenWrt 与 U-Boot 的完整补丁
+
+## V2 — U-Boot Ethernet 修复
+
+- 修复 U-Boot 2025.07 的 Ethernet reset controller 问题：
+  - 新增 `topmisc@11d10000`（`mediatek,mt7981-topmisc`）
+  - Ethernet 节点增加 `mediatek,infracfg = <&topmisc>`
+  - 解决 `Unable to get reset ctrl for frame engine` 与 `No ethernet found`
+- DTS model 和 `/etc/ds100-release` 改为 V2
+- 构建运行：固件 `51909117515`，FIP `51909069248`
+- 固件 SHA-256：
+  - 128MiB：`c04b000735820d039170c9fdecb60dcf8ad9352fe7c1e0ffc95798964d3aaaf4`
+  - 256MiB：`33ee2c40b1715fb83d948a39aa4c52571ed6fae04eb5ac46d1d80030c98455bc`
+- FIP SHA-256：`a6d046e33627bf9f4bcddb561f738a90c531e8a962002dce1b87b54571856c81`
+
+## V1 — 第一个正式版本
+
+- 首个带版本号的发布：model 为 `Dinstar DS100 V1 ...`，
+  `/etc/ds100-release` 为 `DS100_FIRMWARE_VERSION=V1`
+- U-Boot FIP 改为以原版备份 FIP 内嵌的 U-Boot DTB 为基线重建：
+  - 补 `mediatek,hwver` 和 `0x08000000` hwver syscon，修复 `print_cpuinfo()` 失败
+  - 补 `gpt_clk` / `timer@10008000`（`mediatek,mt7986-timer`）和 `tick-timer`
+  - 补 `psci`、`bootph-all`、`u-boot,bootconf`
+  - 加 `/mtd-layout` 的 `128m` 与 `256m` 条目
+  - 保留原版 U-Boot 的时钟、pinctrl、SPI-NAND、MT7531 Ethernet 绑定
+- 构建运行：固件 `51899864177`，FIP `51899805791`
+- 固件 SHA-256：
+  - 128MiB：`985aec157c87f849104182e2ba8428e4d3b8c71e21996af8cf9edf40855b8647`
+  - 256MiB：`3387811a165a7d1800ef54f3976a33f9a88ab55489f51588a40834521d6b2ab5`
+- FIP SHA-256：`8399f40c062adea649e3f7be1c6ffdd4700153fb92edf66c64367613b91a5dae`
+
+## V1 之前的 DS100 初版改动
+
+- 新增 DS100 128MiB / 256MiB 两个设备 profile 和独立 DTS
+- 加入 `luci-app-5gmodem 4.2.32`、QMI connector 和 `fg360-mipc`
+- 初始 root 密码改为 `root`（登录后请修改）
+- 默认网络先配置为 `lan1` 作逻辑 WAN、`lan2`–`lan4` 为 LAN（V3 已改名为
+  `wan` / `lan1`–`lan3`）
+- 增加 USB 驱动：
+  - USB3/XHCI、USB HID、USB 存储、UAS
+  - vfat、exfat、ntfs3 文件系统
+  - USB 串口：ch341、ch348、cp210x、ftdi、pl2303、simple、belkin 等
+  - USB 网卡：asix、ax88179、rtl8150、rtl8152、aqc111、cdc-eem、cdc-subset、
+    lan78xx、mcs7830、pegasus、smsc75xx、smsc95xx、dm9601、ipheth、hso 等
+  - `usbutils`
+- 早前 FIP 修复记录：
+  - `66c19e93...`：CPU 缺少 `mediatek,hwver`，导致
+    `initcall print_cpuinfo() failed`
+  - `2cfc2a6e...`：缺少 MTK GPT timer 节点，导致
+    `Could not initialize timer (err -19)`
+  - 以上旧 FIP 均已废弃
+
+## 当前固件行为
+
+- 初始登录：`http://192.168.1.1/`，用户名 `root`，密码 `root`
+- 默认 WAN：`wan`（第一个 RJ45 口）
+- 默认 LAN：`lan1 lan2 lan3`（其余三个 RJ45 口，按顺序）
+- 旧版 FIP、旧版固件均应以 V3 版本替代
