@@ -9,7 +9,7 @@ permissions:
 env:
   DS100_VERSION: V3
   BL_REPO: tuqipei/bl-mt798x-dhcpd
-  BL_REF: 263e1b48f6f970d596bd31e8b9352936bfddb524
+  BL_REF: 4f0542b44d00805c4623e28ec722701800ff7e48
 
 jobs:
   fip:
@@ -60,4 +60,3 @@ jobs:
           name: ds100-${{ env.DS100_VERSION }}-fip
           path: out/
           if-no-files-found: error
-
