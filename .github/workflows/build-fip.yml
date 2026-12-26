@@ -1,4 +1,4 @@
-name: Build DS100 V3 FIP
+name: Build DS100 V4 FIP
 
 on:
   workflow_dispatch:
@@ -7,9 +7,9 @@ permissions:
   contents: read
 
 env:
-  DS100_VERSION: V3
+  DS100_VERSION: V4
   BL_REPO: tuqipei/bl-mt798x-dhcpd
-  BL_REF: 74371aab98fea472993de956278ee6cace8a35c4
+  BL_REF: daee08262d85f4b1f77af4dc037c6f931d9b3e5e
 
 jobs:
   fip:

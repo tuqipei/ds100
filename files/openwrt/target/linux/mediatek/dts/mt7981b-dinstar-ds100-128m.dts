@@ -1,7 +1,7 @@
 /dts-v1/;
 
 /*
- * Dinstar DS100 V3 - 128 MiB SPI-NAND variant
+ * Dinstar DS100 V4 - 128 MiB SPI-NAND variant
  *
  * Based on the vendor firmware.dts recovered from the DS100. Four RJ45
  * ports are provided by the MT7531 switch: the first is wan, the rest
@@ -19,7 +19,7 @@
 	#address-cells = <2>;
 	#size-cells = <2>;
 	compatible = "dinstar,ds100-128m", "dinstar,mt7981-spim-snand-ds100", "mediatek,mt7981";
-	model = "Dinstar DS100 V3 128MiB SPI-NAND";
+	model = "Dinstar DS100 V4 128MiB SPI-NAND";
 	interrupt-parent = <&gic>;
 
 	aliases {
@@ -496,7 +496,7 @@
 
 					partition@580000 {
 						label = "ubi";
-						reg = <0x580000 0x7a80000>; /* ends at 128 MiB (0x8000000) */
+						reg = <0x580000 0x7280000>; /* ends at 120 MiB NMBM upper device (0x7800000) */
 						compatible = "linux,ubi";
 					};
 				};

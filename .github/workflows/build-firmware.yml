@@ -1,4 +1,4 @@
-name: Build DS100 V3 Firmware
+name: Build DS100 V4 Firmware
 
 on:
   workflow_dispatch:
@@ -7,9 +7,9 @@ permissions:
   contents: read
 
 env:
-  DS100_VERSION: V3
+  DS100_VERSION: V4
   OPENWRT_REPO: tuqipei/openwrt
-  OPENWRT_REF: 66d498683c75f9ff0022aa6afc5000a73a90fbf1
+  OPENWRT_REF: 3358a5cec64910a21ad78f5cb43cec11983912e4
   MODEM_REPO: tuqipei/luci-app-5gmodem
   MODEM_REF: 235e183f0d953cac18ba102b683196f86e7c657f
 
