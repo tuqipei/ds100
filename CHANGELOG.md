@@ -2,11 +2,11 @@
 
 更新日期：2026-12-26（Asia/Shanghai）
 
-当前版本：**V3**
+当前固件：V3；当前 FIP：**V4**（本次只更新 FIP）
 
 ## 当前交付（V3）
 
-- FIP：`77ced9fe152b408908efe7b05ec2a075b3528efcc330a121cb4812af5ac52bc2`
+- FIP：`0b7f253b8b07675d52121fc64166b4085ee7dfa99ea455aa65f71b93285b96e9`
 - 128MiB sysupgrade：`499986f3c51ba3989b7fced18bb76afc385dbdfefe378c14689a7000bdb39f4a`
 - 256MiB sysupgrade：`7bb0b43f5c4cdee1767b22e2641142a7c9c2d090e23c7eb3160011849e51b354`
 - GitHub Actions：https://github.com/tuqipei/ds100-openwrt/actions/runs/51919749115
@@ -71,6 +71,22 @@
 - FIP 构建：https://github.com/tuqipei/ds100-openwrt/actions/runs/51958227686
 - 新 FIP SHA-256：`77ced9fe152b408908efe7b05ec2a075b3528efcc330a121cb4812af5ac52bc2`
 - 只更新 FIP，V3 固件不变
+
+### V4 FIP NMBM 分区大小修复（只更新 FIP）
+
+- 现象：升级时出现
+  `mtd: partition "ubi" extends beyond the end of device "nmbm0" -- size truncated to 0xea80000`
+  和 `ubi0 error: check_av: bad attaching information`，随后又回到 Web failsafe
+- 原因：NMBM 会为自身管理预留 NAND 尾部块，上层 `nmbm0` 不是物理 NAND 全容量：
+  - 256MiB NAND：`nmbm0` 为 240MiB，原 248M(ubi) 超出，被截断
+  - 128MiB NAND：`nmbm0` 为 120MiB，原 120M(ubi) 也超出
+- 修正 U-Boot `/mtd-layout`：
+  - `128m` layout：`ubi` = `0x7280000`（从 0x580000 到 0x7800000）
+  - `256m` layout：`ubi` = `0xea80000`（从 0x580000 到 0xf000000）
+- U-Boot 源码提交：`daee08262d85f4b1f77af4dc037c6f931d9b3e5e`
+- FIP 构建：https://github.com/tuqipei/ds100-openwrt/actions/runs/51960373316
+- 新 FIP SHA-256：`0b7f253b8b07675d52121fc64166b4085ee7dfa99ea455aa65f71b93285b96e9`
+- 按要求本次只编译 FIP，V4 固件未编译
 
 ## V2 — U-Boot Ethernet 修复
 
