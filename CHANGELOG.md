@@ -4,6 +4,19 @@
 
 当前 FIP：**V8**；当前固件：**V8 FanchmWrt**
 
+## DS100 bdinfo 文件（2026-12-28）
+
+- 新增 `bdinfo/DS100_bdinfo_256KiB.bin`：262,144 字节（0x40000），
+  `0xde00`–`0xde05` 写入 `00:0c:43:26:60:18`，其余全部 `0xFF`。
+- MAC 取自 DS100 Factory 偏移 `0x4` 的基准 MAC；对应 LAN/WAN 仍按
+  `+2` / `+3` 派生（Factory 有独立字段时优先 Factory）。
+- MD5 `bfbc8c0c9526b4aa5e796b30b339ae75`；
+  SHA-256 `bdc2d86a6fedfad575a8d814eb8c9aef260eaf82102124a444a6d1a1fe974b5b`。
+- 原 `mtd3.bdinfo.bin` 的 `0xde00` MAC 为 Cudy 的
+  `d4:0d:ab:2f:bc:08`；新文件不保留 Cudy 的其它二进制数据。
+- 写入 bdinfo 分区偏移 `0x380000` / 大小 `0x40000`；不需要重刷 FIP/BL2
+  或 V7/V8 固件。附 `bdinfo/make_bdinfo.py` 生成脚本与 README。
+
 ## FanchmWrt 固件 V8 — 基于 tuqipei/fanchmwrt 25.12.7
 
 - GitHub Actions：run `52124689144`（成功）
