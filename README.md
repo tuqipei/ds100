@@ -12,13 +12,21 @@
 
 ## 当前 FIP：V6
 
-- 文件：`fip-mt7981_ds100_SP2-3layout-layoutfallback_md5-9ea7a6d426ef24ba0324644b517647aa_20261227-1237.bin`
+- GitHub Actions 构建文件：
+  `fip-mt7981_ds100_SP2-Yuzhii-dhcpd-fixed-parts-multi-layout_md5-a0439ea7c116c60371a8c4f797023d04.bin`
 - 大小：989,080 字节
-- MD5：`9ea7a6d426ef24ba0324644b517647aa`
-- SHA-256：`5f88248978b0bcf3e6b7c0888af9aacc5ba551ec9be1694bc7a6e41664bee28a`
+- MD5：`a0439ea7c116c60371a8c4f797023d04`
+- SHA-256：`d213f6d018e6d9a98e2463f7543cb617731315b1beb89bf6b60430e19d894c6e`
+- GitHub Actions：https://github.com/tuqipei/ds100-openwrt/actions/runs/52061441348
+- artifact：`ds100-V6-fip`
 - U-Boot 源码提交：`0b4f655842f04a484d2fdb3442b05f94ad8b1137`
 - 构建配方：`BOARD=ds100 VERSION=SP2 VARIANT=default MULTI_LAYOUT=1 FIXED_MTDPARTS=1 COPY_BL2=0 SILENT=Y TELNETD=1`
 - 组件：ATF 20260123（SP2）+ U-Boot uboot-mtk-20250711（2025.07.0-Mediatek）
+
+Doubao 线程另外在本地用相同源码构建过一版 V6：
+989,080 字节，MD5 `9ea7a6d426ef24ba0324644b517647aa`，
+SHA-256 `5f88248978b0bcf3e6b7c0888af9aacc5ba551ec9be1694bc7a6e41664bee28a`。
+两版只有构建环境/时间差异导致哈希不同，布局和代码相同。
 
 ### V6 FIP 内容
 

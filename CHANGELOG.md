@@ -6,8 +6,10 @@
 
 ## FIP V6 — 三布局、不自动重启、布局回退
 
-- FIP：`5f88248978b0bcf3e6b7c0888af9aacc5ba551ec9be1694bc7a6e41664bee28a`
-  （989,080 字节，MD5 `9ea7a6d426ef24ba0324644b517647aa`）
+- GitHub 重新构建 FIP：`d213f6d018e6d9a98e2463f7543cb617731315b1beb89bf6b60430e19d894c6e`
+  （989,080 字节，MD5 `a0439ea7c116c60371a8c4f797023d04`，run `52061441348`）
+- 线程本地同源码 FIP：`5f88248978b0bcf3e6b7c0888af9aacc5ba551ec9be1694bc7a6e41664bee28a`
+  （MD5 `9ea7a6d426ef24ba0324644b517647aa`；哈希差异来自构建环境/时间）
 - U-Boot 源码提交：`0b4f655842f04a484d2fdb3442b05f94ad8b1137`
 - 配方：SP2 / ATF 20260123 + TELNETD=1 + MULTI_LAYOUT=1 + FIXED_MTDPARTS=1
 - `/mtd-layout` 恢复三套：`64m`、`128m`、`256m`；默认 `64m`
