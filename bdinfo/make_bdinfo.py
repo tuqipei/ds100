@@ -11,7 +11,7 @@ from pathlib import Path
 
 SIZE = 0x40000
 MAC_OFFSET = 0xDE00
-DEFAULT_MAC = "00:0c:43:26:60:18"
+DEFAULT_MAC = "d4:0d:ab:2f:bc:08"
 
 
 def parse_mac(text: str) -> bytes:

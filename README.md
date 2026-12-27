@@ -4,6 +4,8 @@
 
 更新记录：[docs/DS100_FIP_更新记录.md](docs/DS100_FIP_更新记录.md)
 
+V8 发布清单：[docs/DS100_V8_RELEASE.md](docs/DS100_V8_RELEASE.md)
+
 > **只编译 FIP。** 本仓库默认只保留 `build-fip.yml`，固件 workflow 已删除。
 > 2026-12-27/28 为交付 V7 / V8 FanchmWrt 固件曾临时恢复固件 workflow，
 > 构建完成后已再次删除，现在只有 `Build DS100 V8 FIP`。
@@ -14,13 +16,13 @@
 
 - 文件：[bdinfo/DS100_bdinfo_256KiB.bin](bdinfo/DS100_bdinfo_256KiB.bin)
 - 大小 262,144 字节（0x40000）；`0xde00` 起 6 字节 MAC：
-  `00:0c:43:26:60:18`（DS100 Factory `0x4` 的基准 MAC），其余全部 `0xFF`
-- MD5 `bfbc8c0c9526b4aa5e796b30b339ae75`
-- SHA-256 `bdc2d86a6fedfad575a8d814eb8c9aef260eaf82102124a444a6d1a1fe974b5b`
+  `d4:0d:ab:2f:bc:08`（按要求使用 TR3000 的 MAC），其余全部 `0xFF`
+- MD5 `9fded7465b77adf510513fd6699b8ea9`
+- SHA-256 `9d9597edbd395da0e7c4d98d8c2da2dbc075d30c4a1bf2c792f4c361b985b261`
 - 写入 bdinfo 分区（NAND 绝对偏移 `0x380000`，256 KiB）；不改 Factory，
   不需要重刷 FIP/BL2 或固件
-- 原来的 `mtd3.bdinfo.bin` 是 Cudy TR3000 数据（MAC `d4:0d:ab:2f:bc:08`）；
-  本文件是删除 Cudy 数据后为 DS100 生成的最小 bdinfo。详见
+- 本文件以 TR3000 MAC 制作，未保留 Cudy 的其它二进制数据，是 DS100 使用的
+  最小 bdinfo。详见
   [bdinfo/README.md](bdinfo/README.md)，生成脚本
   [bdinfo/make_bdinfo.py](bdinfo/make_bdinfo.py)
 

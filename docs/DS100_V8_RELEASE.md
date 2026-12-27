@@ -1,0 +1,80 @@
+# Dinstar DS100 V8 FanchmWrt / V8 FIP 发布清单
+
+日期：2026-12-28
+
+## 配套关系
+
+| 组件 | 版本 | Actions | 源码 |
+|---|---|---|---|
+| FIP | V8 | [52111487187](https://github.com/tuqipei/ds100-openwrt/actions/runs/52111487187) | `tuqipei/bl-mt798x-dhcpd@d250b8b2df6bacf100629c09b49c5c3f28552449` |
+| 固件 | V8 FanchmWrt | [52124689144](https://github.com/tuqipei/ds100-openwrt/actions/runs/52124689144) | `tuqipei/fanchmwrt@fb267df9a36a4673f686bdd7f26027212591ce8e` |
+| 5G Modem | 4.2.35 | 同上 | `tuqipei/luci-app-5gmodem@60b758c310501654afc03f811483fdae7fb9ab2e` |
+
+## 文件与校验
+
+### FIP V8
+
+- `fip-mt7981_ds100_SP2-Yuzhii-dhcpd-fixed-parts-multi-layout_md5-c4388d6a14326efe14b18cfa2b600d10.bin`
+- 989,128 字节
+- MD5 `c4388d6a14326efe14b18cfa2b600d10`
+- SHA-256 `e2a30bb95bfd7ec4889fdbb8c6ec19a2f497c7dab316bc7b5198546498d758d5`
+
+### 配套 BL2
+
+- `bl2-mt7981_ds100_SP2.bin`
+- 168,448 字节
+- MD5 `6c05485ba5a913cb10f95cb206da4b1a`
+- SHA-256 `0e265a332426ede5a42dbcdba7cea9b28aaf81299e8fcf2896d1da2e5fe621ca`
+- FIP 在 `0x3c0000`，旧 BL2 找 `0x380000`；必须和 V8 FIP 一起用 UART
+  /bootROM 工具刷入。
+
+### V8 FanchmWrt 固件
+
+| 文件名 | 适用布局 | 大小 | SHA-256 |
+|---|---|---|---|
+| `openwrt-mediatek-filogic-dinstar_ds100-128m-squashfs-sysupgrade.bin` | 120m | 21,115,156 | `26f4bdda58ffdce4bbadf3c762821eb537ac0cb0543bc4a47cb7a91cee258ce3` |
+| `openwrt-mediatek-filogic-dinstar_ds100-256m-squashfs-sysupgrade.bin` | 230m | 21,115,156 | `0fbdddff963a0e923acc861a1e5241d9c381e084957522ab8f7bdd7879c5fb67` |
+
+- initramfs-128m：19,632,892 字节，SHA-256
+  `7fffd4dd8093d98da0cf026894328158b79d0ed3768f581bb787d2b4317b6c20`
+- 两个 manifest 相同（13,243 字节），SHA-256
+  `60cd311adfa6deeddcb225541b169dc2f7c19b6b340d4828f33f3da12f6fffb1`
+- 包含 FanchmWrt 25.12.7 主题、`fwxd`、`luci-app-fwx-*` 等 407 个包；
+  WiFi 默认开启；bdinfo MAC；5G Modem 4.2.35；luci-app-ds100。
+
+### DS100 bdinfo（TR3000 MAC）
+
+- `DS100_bdinfo_256KiB.bin`
+- 262,144 字节（0x40000）
+- `0xde00`–`0xde05`：`d4:0d:ab:2f:bc:08`（Cudy TR3000 的 MAC）
+- 其余 0xFF
+- MD5 `9fded7465b77adf510513fd6699b8ea9`
+- SHA-256 `9d9597edbd395da0e7c4d98d8c2da2dbc075d30c4a1bf2c792f4c361b985b261`
+- 写入 bdinfo 分区 `0x380000` / 256 KiB；不改 Factory；不需要重刷 FIP/BL2。
+- 生成脚本与说明：`bdinfo/make_bdinfo.py`、`bdinfo/README.md`。
+
+## V8 分区与布局
+
+| 分区 | 偏移 | 大小 |
+|---|---|---|
+| BL2 | 0x0 | 1 MiB |
+| u-boot-env | 0x100000 | 512 KiB |
+| Factory | 0x180000 | 2 MiB |
+| bdinfo | 0x380000 | 256 KiB |
+| FIP | 0x3c0000 | 2 MiB |
+| ubi | 0x5c0000 | 按布局变化 |
+
+| `/mtd-layout` label | UBI 大小 | 结束位置 | 固件文件名 |
+|---|---|---|---|
+| 64m | 0x4000000（64 MiB） | 0x45c0000 | 本次未提供 |
+| 120m | 0x7800000（120 MiB） | 0x7dc0000 | 文件名含 `128m` 的 V8 固件 |
+| 230m | 0xe600000（230 MiB） | 0xebc0000 | 文件名含 `256m` 的 V8 固件 |
+
+120m / 230m 只适用于 256MiB NAND（nmbm0 240MiB）；128MiB NAND 的 nmbm0
+只有 120MiB，不能使用这两个布局。V8 布局与旧 V7 FIP 不兼容：FIP 偏移已经从
+0x380000 改成 0x3c0000，必须使用 V8 FIP 和配套 BL2。
+
+## 旧版本
+
+- 纯 OpenWrt V7 固件（run 52111491948）及旧包仍保留在 `outputs` 目录，可
+  作回退；其 UBI 起点同样是 `0x5c0000`，使用相同 V8 FIP。
