@@ -2,7 +2,30 @@
 
 更新日期：2026-12-27（Asia/Shanghai）
 
-当前 FIP：**V6**（只编译 FIP；固件 workflow 已删除）
+当前 FIP：**V7**；当前固件：**V5**
+
+## FIP V7 + 固件 V5 — 256 KiB bdinfo 与 64m/122m/230m 布局
+
+- FIP（run `52073729337`）：989,128 字节，
+  SHA-256 `57b535f5a9412d4f5d852c084b56d1107b59607564bd41fbf39d06b0596f4474`，
+  MD5 `81e0cc3c69339a8a82b934c03bf619f0`
+- U-Boot 源码提交：`3770969b4a01c6046aa33760f9abee46e4aca445`
+- OpenWrt V5 源码提交：`d68972be996ded72cbae684767c2e1278f9cb62b`
+- 公共分区：`bl2` 1MiB、`u-boot-env` 512KiB、`factory` 1.75MiB（0x1c0000）、
+  `bdinfo` **256KiB**（0x340000–0x380000）、`fip` 2MiB（0x380000 起）
+- `/mtd-layout`：`64m`（ubi 0x4000000）、`122m`（ubi 0x7a00000）、
+  `230m`（ubi 0xe600000）；默认 64m
+- V5 固件（run `52079127608`）：
+  - 128m profile：SHA-256 `8b7c8bd229de451ad40e31ca7a25306264e885bb22ca400217e1d29af634420e`，
+    kernel DTS `ubi` = 0x580000 + 0x7a00000（122MiB，配 122m 布局）
+  - 256m profile：SHA-256 `4336b53272f0e85a07d1b0064644e32b27793240c3ac52aaaa7a05ef6c0d01e3`，
+    kernel DTS `ubi` = 0x580000 + 0xe600000（230MiB，配 230m 布局）
+  - 两个 profile 均含 `factory` 1.75MiB + `bdinfo` 256KiB
+- 122m / 230m 布局仅适用于 256MiB NAND（nmbm0 240MiB）；128MiB NAND 的
+  nmbm0 只有 120MiB，不能使用 122m/230m 布局。本次没有 64m 布局的固件 profile。
+- 保留 V6：SP2 / ATF 20260123、TELNETD=1、升级完不自动重启、布局缺失回退 64m、
+  保存 mtdids/mtdparts、2.5G 链路等。
+- 因加入 bdinfo 临时恢复的固件 workflow 已再次删除，仓库回到只编译 FIP。
 
 ## FIP V6 — 三布局、不自动重启、布局回退
 

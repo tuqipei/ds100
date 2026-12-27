@@ -24,6 +24,7 @@
 | V4 | 12-27 | 按实机 `mtd list` 收敛为单布局，五分区，ubi 0x7200000 | 988,328 | 43e0b8d3a08ab54c324ea18b6858e3ba |
 | V5 | 12-27 | 恢复三布局 64m/128m/256m（默认 64m）+ 升级后不自动重启 | 988,888 | b0e930c4ff836bf9c2d83cf358c3de5a |
 | V6 | 12-27 | 修 `MTD partition 'fip' not found`（code 19）：布局 label 缺失时回退第一个节点 | 989,080 | 9ea7a6d426ef24ba0324644b517647aa |
+| V7 | 12-27 | 添加 256KiB `bdinfo` 分区：factory 缩为 1.75MiB；布局 64m/122m/230m | 989,128 | 81e0cc3c69339a8a82b934c03bf619f0 |
 
 BL2 随 ATF 版本变化：V1–V2 为 ATF 20250711 的 bl2（238,440 字节）；V3 起为 ATF 20260123 的 bl2（168,448 字节），V6 重编后 MD5 `b95ff3106f4396005e2c076f1c7a67c5`。
 
@@ -61,6 +62,20 @@ BL2 随 ATF 版本变化：V1–V2 为 ATF 20250711 的 bl2（238,440 字节）�
 - 修复：`board/mediatek/common/mtd_layout.c` 的 `board_mtdparts_default()` 增加回退——请求的 label 在设备树中不存在时，取第一个布局节点（layout@0 = 64m），把 `mtd_layout` / `mtd_layout_label` 写回该 label，并打印
   `MTD layout: 'xxx' not found, falling back to 'yyy'`。
 - 结果：不再存在“零分区”状态，`env default -a` 之后也能正常更新 FIP。
+
+### V7（12-27）添加 bdinfo 分区（配套 V5 固件）
+- `factory` 从 0x180000–0x380000（2MiB）缩为 0x180000–0x340000（1.75MiB）。
+- 新增只读 `bdinfo` 分区：0x340000–0x380000（0x40000，256KiB）。
+- `FIP` 仍从 0x380000 开始，`ubi` 仍从 0x580000 开始；三套布局的 UBI 容量改为
+  0x4000000（64MiB）/ 0x7a00000（122MiB）/ 0xe600000（230MiB）。
+- 原厂 factory 内容只用到约 0x9f000，尾部 0x340000–0x380000 原本为全 0xFF，
+  拆分不会覆盖原厂 WiFi 校准数据。
+- U-Boot 源码提交 `3770969b4a01c6046aa33760f9abee46e4aca445`；
+  OpenWrt V5 源码提交 `d68972be996ded72cbae684767c2e1278f9cb62b`（内核 DTS 的 UBI
+  也改为 0x7a00000 / 0xe600000，与 122m / 230m 布局一致）。
+- V7 FIP（GitHub Actions run `52073729337`）：989,128 字节，
+  SHA-256 `57b535f5a9412d4f5d852c084b56d1107b59607564bd41fbf39d06b0596f4474`，
+  MD5 `81e0cc3c69339a8a82b934c03bf619f0`。
 
 ## 4. 实机问题与处置
 

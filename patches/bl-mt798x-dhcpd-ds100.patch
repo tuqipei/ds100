@@ -1,7 +1,6676 @@
+From 61528a7e7d6114331a4e9c7742c2dafcaa4d1a92 Mon Sep 17 00:00:00 2001
+From: tuqipei <tuqipei@qq.com>
+Date: Wed, 23 Dec 2026 19:40:29 +0800
+Subject: [PATCH 01/33] Add files via upload
+
+---
+ .../arch/arm/dts/mt7981b-nradio-c8-660.dts    | 854 ++++++++++++++++++
+ 1 file changed, 854 insertions(+)
+ create mode 100644 uboot-mtk-20250711/arch/arm/dts/mt7981b-nradio-c8-660.dts
+
+diff --git a/uboot-mtk-20250711/arch/arm/dts/mt7981b-nradio-c8-660.dts b/uboot-mtk-20250711/arch/arm/dts/mt7981b-nradio-c8-660.dts
+new file mode 100644
+index 000000000..cc00b8d2c
+--- /dev/null
++++ b/uboot-mtk-20250711/arch/arm/dts/mt7981b-nradio-c8-660.dts
+@@ -0,0 +1,854 @@
++//SPDX-License-Identifier: GPL-2.0-or-later OR MIT
++// NRadio C8-660 (WT9103) 128MB SPI-NAND
++// Based on official NRadio DTS + hanwckf/immortalwrt-mt798x network config
++// Hardware: MT7981B + MT7531 switch  + MT7976CN WiFi
++/dts-v1/;
++
++/ {
++	#address-cells = <2>;
++	#size-cells = <2>;
++	compatible = "nradio,c8-660", "mediatek,mt7981";
++	model = "NRadio C8-660 (MT7981BA / MT7976CN / MT7531AE / RG200U-CN)";
++	interrupt-parent = <&gic>;
++
++	aliases {
++		serial0 = &uart0;
++		led-boot = &led_power;
++		led-failsafe = &led_power;
++		led-running = &led_power;
++		led-upgrade = &led_power;
++		label-mac-device = &gmac0;
++	};
++
++	chosen {
++		stdout-path = "serial0:115200n8";
++		u-boot,bootconf = "config-1";
++		u-boot,version = "2025.07.1-Mediatek";
++	};
++
++	memory@40000000 {
++		device_type = "memory";
++		reg = <0x0 0x40000000 0x0 0x10000000>; /* 256MiB QN3B128M16H-18A */
++	};
++
++	oscillator-40m {
++		compatible = "fixed-clock";
++		#clock-cells = <0>;
++		clock-frequency = <40000000>;
++		clock-output-names = "clkxtal";
++	};
++
++	cpus {
++		#address-cells = <1>;
++		#size-cells = <0>;
++
++		cpu@0 {
++			device_type = "cpu";
++			compatible = "arm,cortex-a53";
++			reg = <0>;
++			enable-method = "psci";
++		};
++
++		cpu@1 {
++			device_type = "cpu";
++			compatible = "arm,cortex-a53";
++			reg = <1>;
++			enable-method = "psci";
++		};
++	};
++
++	psci {
++		compatible = "arm,psci-1.0";
++		method = "smc";
++	};
++
++	reserved-memory {
++		#address-cells = <2>;
++		#size-cells = <2>;
++		ranges;
++
++		ramoops@42ff0000 {
++			compatible = "ramoops";
++			reg = <0x0 0x42ff0000 0x0 0x10000>;
++			record-size = <0x1000>;
++		};
++
++		secmon@43000000 {
++			reg = <0x0 0x43000000 0x0 0x30000>;
++			no-map;
++		};
++
++		wmcpu-reserved@47c80000 {
++			reg = <0x0 0x47c80000 0x0 0x100000>;
++			no-map;
++		};
++
++		wo-emi@47d80000 {
++			reg = <0x0 0x47d80000 0x0 0x40000>;
++			no-map;
++		};
++
++		wo-data@47dc0000 {
++			reg = <0x0 0x47dc0000 0x0 0x240000>;
++			no-map;
++		};
++	};
++
++	regulator-3p3v {
++		compatible = "regulator-fixed";
++		regulator-name = "fixed-3.3V";
++		regulator-min-microvolt = <3300000>;
++		regulator-max-microvolt = <3300000>;
++		regulator-boot-on;
++		regulator-always-on;
++	};
++
++	pwm-fan {
++		compatible = "pwm-fan";
++		cooling-levels = <0 128 192 255>;
++		#cooling-cells = <2>;
++		status = "disabled";
++	};
++
++	gpio-keys {
++		compatible = "gpio-keys";
++
++		button-reset {
++			label = "reset";
++			linux,code = <KEY_RESTART>;
++			gpios = <&pio 1 GPIO_ACTIVE_LOW>;
++		};
++
++		button-wps {
++			label = "wps";
++			linux,code = <KEY_WPS_BUTTON>;
++			gpios = <&pio 9 GPIO_ACTIVE_LOW>;
++		};
++	};
++
++	gpio-export {
++		compatible = "gpio-export";
++
++		cpepower {
++			gpio-export,name = "cpe-pwr";
++			gpio-export,output = <0>;
++			gpios = <&pio 25 GPIO_ACTIVE_LOW>;
++		};
++
++		cpesel0 {
++			gpio-export,name = "cpe-sel0";
++			gpio-export,output = <1>;
++			gpios = <&pio 24 GPIO_ACTIVE_HIGH>;
++		};
++	};
++
++	leds {
++		compatible = "gpio-leds";
++
++		led_power: led-power {
++			label = "green:power";
++			color = <LED_COLOR_ID_GREEN>;
++			function = LED_FUNCTION_POWER;
++			gpios = <&pio 10 GPIO_ACTIVE_LOW>;
++			default-state = "on";
++		};
++
++		led_5g: led-cellular-5g {
++			label = "green:5g";
++			color = <LED_COLOR_ID_GREEN>;
++			function = LED_FUNCTION_INDICATOR;
++			function-enumerator = <0>;
++			gpios = <&pio 11 GPIO_ACTIVE_LOW>;
++		};
++
++		led_4g: led-cellular-4g {
++			label = "green:4g";
++			color = <LED_COLOR_ID_GREEN>;
++			function = LED_FUNCTION_INDICATOR;
++			function-enumerator = <1>;
++			gpios = <&pio 12 GPIO_ACTIVE_LOW>;
++		};
++
++		led_wifi: led-wifi {
++			label = "green:wifi";
++			color = <LED_COLOR_ID_GREEN>;
++			function = LED_FUNCTION_WLAN;
++			gpios = <&pio 13 GPIO_ACTIVE_LOW>;
++		};
++	};
++
++	thermal-zones {
++		cpu-thermal {
++			polling-delay-passive = <1000>;
++			polling-delay = <1000>;
++			thermal-sensors = <&thermal 0>;
++
++			trips {
++				cpu_trip_crit: crit {
++					temperature = <125000>;
++					hysteresis = <2000>;
++					type = "critical";
++				};
++
++				cpu_trip_hot: hot {
++					temperature = <120000>;
++					hysteresis = <2000>;
++					type = "hot";
++				};
++
++				cpu_trip_active_high: active-high {
++					temperature = <115000>;
++					hysteresis = <2000>;
++					type = "active";
++				};
++
++				cpu_trip_active_med: active-med {
++					temperature = <85000>;
++					hysteresis = <2000>;
++					type = "active";
++				};
++
++				cpu_trip_active_low: active-low {
++					temperature = <60000>;
++					hysteresis = <2000>;
++					type = "active";
++				};
++			};
++
++			cooling-maps {
++				cpu-active-high {
++					cooling-device = <&fan 3 3>;
++					trip = <&cpu_trip_active_high>;
++				};
++
++				cpu-active-med {
++					cooling-device = <&fan 2 2>;
++					trip = <&cpu_trip_active_med>;
++				};
++
++				cpu-active-low {
++					cooling-device = <&fan 1 1>;
++					trip = <&cpu_trip_active_low>;
++				};
++			};
++		};
++	};
++
++	timer {
++		compatible = "arm,armv8-timer";
++		interrupt-parent = <&gic>;
++		interrupts = <GIC_PPI 13 IRQ_TYPE_LEVEL_LOW>,
++			     <GIC_PPI 14 IRQ_TYPE_LEVEL_LOW>,
++			     <GIC_PPI 11 IRQ_TYPE_LEVEL_LOW>,
++			     <GIC_PPI 10 IRQ_TYPE_LEVEL_LOW>;
++	};
++
++	trng {
++		compatible = "mediatek,mt7981-rng";
++	};
++
++	soc {
++		#address-cells = <2>;
++		#size-cells = <2>;
++		compatible = "simple-bus";
++		ranges;
++
++		gic: interrupt-controller@c000000 {
++			compatible = "arm,gic-v3";
++			reg = <0x0 0xc000000 0x0 0x40000>,
++			      <0x0 0xc080000 0x0 0x200000>;
++			interrupt-parent = <&gic>;
++			interrupts = <GIC_PPI 9 IRQ_TYPE_LEVEL_HIGH>;
++			interrupt-controller;
++			#interrupt-cells = <3>;
++		};
++
++		infracfg: clock-controller@10001000 {
++			compatible = "mediatek,mt7981-infracfg", "syscon";
++			reg = <0x0 0x10001000 0x0 0x1000>;
++			#clock-cells = <1>;
++		};
++
++		topckgen: clock-controller@1001b000 {
++			compatible = "mediatek,mt7981-topckgen", "syscon";
++			reg = <0x0 0x1001b000 0x0 0x1000>;
++			#clock-cells = <1>;
++		};
++
++		watchdog: watchdog@1001c000 {
++			compatible = "mediatek,mt7986-wdt";
++			reg = <0x0 0x1001c000 0x0 0x1000>;
++			interrupts = <GIC_SPI 110 IRQ_TYPE_LEVEL_HIGH>;
++			#reset-cells = <1>;
++			status = "okay";
++		};
++
++		apmixedsys: clock-controller@1001e000 {
++			compatible = "mediatek,mt7981-apmixedsys", "syscon";
++			reg = <0x0 0x1001e000 0x0 0x1000>;
++			#clock-cells = <1>;
++		};
++
++		pwm: pwm@10048000 {
++			compatible = "mediatek,mt7981-pwm";
++			reg = <0x0 0x10048000 0x0 0x1000>;
++			clocks = <&infracfg 14>, <&infracfg 13>, <&infracfg 15>,
++				 <&infracfg 16>, <&infracfg 17>;
++			clock-names = "top", "main", "pwm1", "pwm2", "pwm3";
++			#pwm-cells = <2>;
++		};
++
++		crypto: crypto@10320000 {
++			compatible = "inside-secure,safexcel-eip97";
++			reg = <0x0 0x10320000 0x0 0x40000>;
++			interrupts = <GIC_SPI 116 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 117 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 118 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 119 IRQ_TYPE_LEVEL_HIGH>;
++			interrupt-names = "ring0", "ring1", "ring2", "ring3";
++			clocks = <&topckgen 66>;
++			clock-names = "top_eip97_ck";
++			assigned-clocks = <&topckgen 99>;
++			assigned-clock-parents = <&topckgen 21>;
++		};
++
++		uart0: serial@11002000 {
++			compatible = "mediatek,mt7981-uart", "mediatek,mt6577-uart";
++			reg = <0x0 0x11002000 0x0 0x100>;
++			interrupts = <GIC_SPI 123 IRQ_TYPE_LEVEL_HIGH>;
++			interrupt-names = "uart", "wakeup";
++			clocks = <&infracfg 1>, <&infracfg 31>;
++			clock-names = "baud", "bus";
++			pinctrl-0 = <&uart0_pins>;
++			pinctrl-names = "default";
++			status = "okay";
++		};
++
++		uart1: serial@11003000 {
++			compatible = "mediatek,mt7981-uart", "mediatek,mt6577-uart";
++			reg = <0x0 0x11003000 0x0 0x100>;
++			interrupts = <GIC_SPI 124 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&infracfg 2>, <&infracfg 32>;
++			clock-names = "baud", "bus";
++			status = "disabled";
++		};
++
++		uart2: serial@11004000 {
++			compatible = "mediatek,mt7981-uart", "mediatek,mt6577-uart";
++			reg = <0x0 0x11004000 0x0 0x100>;
++			interrupts = <GIC_SPI 125 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&infracfg 3>, <&infracfg 33>;
++			clock-names = "baud", "bus";
++			status = "disabled";
++		};
++
++		i2c0: i2c@11007000 {
++			compatible = "mediatek,mt7981-i2c";
++			reg = <0x0 0x11007000 0x0 0x1000>,
++			      <0x0 0x10217080 0x0 0x80>;
++			interrupts = <GIC_SPI 136 IRQ_TYPE_LEVEL_HIGH>;
++			clock-div = <1>;
++			clocks = <&infracfg 30>, <&infracfg 26>, <&infracfg 51>,
++				 <&infracfg 52>;
++			clock-names = "main", "dma", "arb", "pmic";
++			#address-cells = <1>;
++			#size-cells = <0>;
++			status = "disabled";
++		};
++
++		thermal: thermal@1100c800 {
++			#thermal-sensor-cells = <1>;
++			compatible = "mediatek,mt7981-thermal", "mediatek,mt7986-thermal";
++			reg = <0x0 0x1100c800 0x0 0x800>;
++			interrupts = <GIC_SPI 138 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&infracfg 29>, <&infracfg 48>;
++			clock-names = "therm", "auxadc";
++			mediatek,auxadc = <&auxadc>;
++			mediatek,apmixedsys = <&apmixedsys>;
++			nvmem-cells = <&thermal_calibration>;
++			nvmem-cell-names = "calibration-data";
++		};
++
++		auxadc: adc@1100d000 {
++			compatible = "mediatek,mt7981-auxadc", "mediatek,mt7986-auxadc",
++				     "mediatek,mt7622-auxadc";
++			reg = <0x0 0x1100d000 0x0 0x1000>;
++			clocks = <&infracfg 48>, <&infracfg 49>;
++			clock-names = "main", "32k";
++			#io-channel-cells = <1>;
++		};
++
++		spi2: spi@11009000 {
++			compatible = "mediatek,mt7981-spi-ipm", "mediatek,spi-ipm";
++			reg = <0x0 0x11009000 0x0 0x1000>;
++			interrupts = <GIC_SPI 142 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&topckgen 2>, <&topckgen 78>, <&infracfg 34>,
++				 <&infracfg 35>;
++			clock-names = "parent-clk", "sel-clk", "spi-clk", "hclk";
++			#address-cells = <1>;
++			#size-cells = <0>;
++			status = "disabled";
++		};
++
++		spi0: spi@1100a000 {
++			compatible = "mediatek,mt7981-spi-ipm", "mediatek,spi-ipm";
++			reg = <0x0 0x1100a000 0x0 0x1000>;
++			interrupts = <GIC_SPI 140 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&topckgen 2>, <&topckgen 78>, <&infracfg 39>,
++				 <&infracfg 41>;
++			clock-names = "parent-clk", "sel-clk", "spi-clk", "hclk";
++			#address-cells = <1>;
++			#size-cells = <0>;
++			pinctrl-0 = <&spi0_flash_pins>;
++			pinctrl-names = "default";
++			status = "okay";
++
++			spi_nand: flash@0 {
++				compatible = "spi-nand";
++				reg = <0>;
++				spi-max-frequency = <52000000>;
++				spi-tx-bus-width = <4>;
++				spi-rx-bus-width = <4>;
++				spi-cal-enable;
++				spi-cal-mode = "read-data";
++				spi-cal-datalen = <7>;
++				spi-cal-data = [53 50 49 4e 41 4e 44];
++				spi-cal-addrlen = <5>;
++				spi-cal-addr = <0 0 0 0 0>;
++				mediatek,nmbm;
++				mediatek,bmt-max-ratio = <1>;
++				mediatek,bmt-max-reserved-blocks = <64>;
++
++				partitions {
++					compatible = "fixed-partitions";
++					#address-cells = <1>;
++					#size-cells = <1>;
++
++					partition@0 {
++						label = "BL2";
++						reg = <0x0 0x100000>;
++						read-only;
++					};
++
++					partition@100000 {
++						label = "u-boot-env";
++						reg = <0x100000 0x80000>;
++					};
++
++					partition@180000 {
++						label = "factory";
++						reg = <0x180000 0x180000>;
++						read-only;
++
++						nvmem-layout {
++							compatible = "fixed-layout";
++							#address-cells = <1>;
++							#size-cells = <1>;
++
++							eeprom_factory_0: eeprom@0 {
++								reg = <0x0 0x1000>;
++							};
++						};
++					};
++
++					partition@300000 {
++						label = "bdinfo";
++						reg = <0x300000 0x80000>;
++						read-only;
++
++						nvmem-layout {
++							compatible = "fixed-layout";
++							#address-cells = <1>;
++							#size-cells = <1>;
++
++							macaddr_bdinfo_9: macaddr@9 {
++								compatible = "mac-base";
++								reg = <0x9 0x6>;
++								#nvmem-cell-cells = <1>;
++							};
++						};
++					};
++
++					partition@380000 {
++						label = "FIP";
++						reg = <0x380000 0x200000>;
++						read-only;
++					};
++
++					partition@580000 {
++						label = "ubi";
++						reg = <0x580000 0x1da80000>;
++						compatible = "linux,ubi";
++					};
++				};
++			};
++		};
++
++		spi1: spi@1100b000 {
++			compatible = "mediatek,mt7981-spi-ipm", "mediatek,spi-ipm";
++			reg = <0x0 0x1100b000 0x0 0x1000>;
++			interrupts = <GIC_SPI 141 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&topckgen 2>, <&topckgen 78>, <&infracfg 40>,
++				 <&infracfg 42>;
++			clock-names = "parent-clk", "sel-clk", "spi-clk", "hclk";
++			#address-cells = <1>;
++			#size-cells = <0>;
++			status = "disabled";
++		};
++
++		pcie: pcie@11280000 {
++			compatible = "mediatek,mt7981-pcie", "mediatek,mt8192-pcie";
++			device_type = "pci";
++			reg = <0x0 0x11280000 0x0 0x4000>;
++			reg-names = "pcie-mac";
++			#address-cells = <3>;
++			#size-cells = <2>;
++			interrupts = <GIC_SPI 168 IRQ_TYPE_LEVEL_HIGH>;
++			bus-range = <0x00 0xff>;
++			ranges = <0x82000000 0 0x20000000 0 0x20000000 0 0x10000000>;
++			status = "disabled";
++			clocks = <&infracfg 57>, <&infracfg 58>, <&infracfg 59>,
++				 <&infracfg 60>;
++			phys = <&u3port0 2>;
++			phy-names = "pcie-phy";
++		};
++
++		pio: pinctrl@11d00000 {
++			compatible = "mediatek,mt7981-pinctrl";
++			reg = <0x0 0x11d00000 0x0 0x1000>,
++			      <0x0 0x11c00000 0x0 0x1000>,
++			      <0x0 0x11c10000 0x0 0x1000>,
++			      <0x0 0x11d20000 0x0 0x1000>,
++			      <0x0 0x11e00000 0x0 0x1000>,
++			      <0x0 0x11e20000 0x0 0x1000>,
++			      <0x0 0x11f00000 0x0 0x1000>,
++			      <0x0 0x11f10000 0x0 0x1000>,
++			      <0x0 0x1000b000 0x0 0x1000>;
++			reg-names = "gpio", "iocfg_rt", "iocfg_rm", "iocfg_rb",
++				    "iocfg_lb", "iocfg_bl", "iocfg_tm",
++				    "iocfg_tl", "eint";
++			interrupt-controller;
++			interrupts = <GIC_SPI 225 IRQ_TYPE_LEVEL_HIGH>;
++			interrupt-parent = <&gic>;
++			gpio-ranges = <&pio 0 0 57>;
++			gpio-controller;
++			#gpio-cells = <2>;
++			#interrupt-cells = <2>;
++
++			mdc-mdio-pins {
++				mux {
++					function = "eth";
++					groups = "smi_mdc_mdio";
++				};
++			};
++
++			uart0_pins: uart0-pins {
++				mux {
++					function = "uart";
++					groups = "uart0";
++				};
++			};
++
++			wifi_dbdc_pins: wifi-dbdc-pins {
++				mux {
++					function = "eth";
++					groups = "wf0_mode1";
++				};
++
++				conf {
++					pins = "WF_HB1", "WF_HB2", "WF_HB3",
++					       "WF_HB4", "WF_HB0", "WF_HB0_B",
++					       "WF_HB5", "WF_HB6", "WF_HB7",
++					       "WF_HB8", "WF_HB9", "WF_HB10",
++					       "WF_TOP_CLK", "WF_TOP_DATA",
++					       "WF_XO_REQ", "WF_CBA_RESETB",
++					       "WF_DIG_RESETB";
++					drive-strength = <4>;
++				};
++			};
++
++			spi0_flash_pins: spi0-pins {
++				mux {
++					function = "spi";
++					groups = "spi0", "spi0_wp_hold";
++				};
++
++				conf-pu {
++					pins = "SPI0_CS", "SPI0_HOLD", "SPI0_WP";
++					drive-strength = <8>;
++					bias-pull-up = <MTK_PUPD_SET_R1R0_11>;
++				};
++
++				conf-pd {
++					pins = "SPI0_CLK", "SPI0_MOSI", "SPI0_MISO";
++					drive-strength = <8>;
++					bias-pull-down = <MTK_PUPD_SET_R1R0_11>;
++				};
++			};
++		};
++
++		efuse@11f20000 {
++			compatible = "mediatek,mt7981-efuse", "mediatek,efuse";
++			reg = <0x0 0x11f20000 0x0 0x1000>;
++			#address-cells = <1>;
++			#size-cells = <1>;
++
++			thermal_calibration: thermal-calib@274 {
++				reg = <0x274 0xc>;
++			};
++
++			phy_calibration: phy-calib@8dc {
++				reg = <0x8dc 0x10>;
++			};
++		};
++
++		ethsys: clock-controller@15000000 {
++			compatible = "mediatek,mt7981-ethsys", "syscon";
++			reg = <0x0 0x15000000 0x0 0x1000>;
++			#clock-cells = <1>;
++			#reset-cells = <1>;
++		};
++
++		wed: wed@15010000 {
++			compatible = "mediatek,mt7981-wed", "mediatek,mt7986-wed",
++				     "syscon";
++			reg = <0x0 0x15010000 0x0 0x1000>;
++			interrupt-parent = <&gic>;
++			interrupts = <GIC_SPI 205 IRQ_TYPE_LEVEL_HIGH>;
++			memory-region = <&wo_emi0>, <&wo_data>;
++			memory-region-names = "wo-emi", "wo-data";
++		};
++
++		eth: ethernet@15100000 {
++			compatible = "mediatek,mt7981-eth";
++			reg = <0x0 0x15100000 0x0 0x80000>;
++			#address-cells = <1>;
++			#size-cells = <0>;
++			interrupts = <GIC_SPI 196 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 197 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 198 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 199 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&ethsys 0>, <&ethsys 1>, <&ethsys 2>, <&ethsys 3>,
++				 <&sgmiisys0 0>, <&sgmiisys0 1>, <&sgmiisys0 2>,
++				 <&sgmiisys0 3>, <&sgmiisys1 0>, <&sgmiisys1 1>,
++				 <&sgmiisys1 2>, <&sgmiisys1 3>, <&topckgen 64>,
++				 <&topckgen 93>, <&topckgen 94>;
++			clock-names = "fe", "gp2", "gp1", "wocpu0",
++				      "sgmii_tx250m", "sgmii_rx250m",
++				      "sgmii_cdr_ref", "sgmii_cdr_fb",
++				      "sgmii2_tx250m", "sgmii2_rx250m",
++				      "sgmii2_cdr_ref", "sgmii2_cdr_fb",
++				      "sgmii_ck", "netsys0", "netsys1";
++			assigned-clocks = <&topckgen 96>, <&topckgen 97>;
++			assigned-clock-parents = <&topckgen 27>, <&topckgen 34>;
++			mediatek,ethsys = <&ethsys>;
++			mediatek,sgmiisys = <&sgmiisys0>, <&sgmiisys1>;
++			mediatek,infracfg = <&topmisc>;
++			mediatek,wed = <&wed>;
++			status = "okay";
++
++			mdio: mdio-bus {
++				#address-cells = <1>;
++				#size-cells = <0>;
++
++				int_gbe_phy: ethernet-phy@0 {
++					reg = <0>;
++					compatible = "ethernet-phy-ieee802.3-c22";
++					phy-mode = "gmii";
++					phy-is-integrated;
++					nvmem-cells = <&phy_calibration>;
++					nvmem-cell-names = "phy-cal-data";
++				};
++
++				/* MT7531AE：1 WAN + 3 LAN 全部通过此交换机引出 */
++				switch@1f {
++					compatible = "mediatek,mt7531";
++					reg = <31>;
++					reset-gpios = <&pio 39 GPIO_ACTIVE_HIGH>;
++					interrupt-controller;
++					#interrupt-cells = <1>;
++					interrupt-parent = <&pio>;
++					interrupts = <38 IRQ_TYPE_LEVEL_HIGH>;
++
++					ports {
++						#address-cells = <1>;
++						#size-cells = <0>;
++
++						port@0 {
++							reg = <0>;
++							label = "wan";
++						};
++
++						port@1 {
++							reg = <1>;
++							label = "lan1";
++						};
++
++						port@2 {
++							reg = <2>;
++							label = "lan2";
++						};
++
++						port@3 {
++							reg = <3>;
++							label = "lan3";
++						};
++
++						port@6 {
++							reg = <6>;
++							label = "cpu";
++							ethernet = <&gmac0>;
++							phy-mode = "2500base-x";
++
++							fixed-link {
++								speed = <2500>;
++								full-duplex;
++								pause;
++							};
++						};
++					};
++				};
++			};
++
++			gmac0: mac@0 {
++				compatible = "mediatek,eth-mac";
++				reg = <0>;
++				phy-mode = "2500base-x";
++				nvmem-cells = <&macaddr_bdinfo_9 0>;
++				nvmem-cell-names = "mac-address";
++
++				fixed-link {
++					speed = <2500>;
++					full-duplex;
++					pause;
++				};
++			};
++		};
++
++		wdma: wdma@15104800 {
++			compatible = "mediatek,wed-wdma";
++			reg = <0x0 0x15104800 0x0 0x400>,
++			      <0x0 0x15104c00 0x0 0x400>;
++		};
++
++		sgmiisys0: syscon@10060000 {
++			compatible = "mediatek,mt7981-sgmiisys_0",
++				     "mediatek,mt7986-sgmiisys_0", "syscon";
++			reg = <0x0 0x10060000 0x0 0x1000>;
++			mediatek,pnswap;
++			#clock-cells = <1>;
++		};
++
++		sgmiisys1: syscon@10070000 {
++			compatible = "mediatek,mt7981-sgmiisys_1",
++				     "mediatek,mt7986-sgmiisys_1", "syscon";
++			reg = <0x0 0x10070000 0x0 0x1000>;
++			#clock-cells = <1>;
++		};
++
++		topmisc: topmisc@11d10000 {
++			compatible = "mediatek,mt7981-topmisc", "syscon";
++			reg = <0x0 0x11d10000 0x0 0x10000>;
++			#clock-cells = <1>;
++		};
++
++		mmc0: mmc@11230000 {
++			compatible = "mediatek,mt7986-mmc", "mediatek,mt7981-mmc";
++			reg = <0x0 0x11230000 0x0 0x1000>,
++			      <0x0 0x11c20000 0x0 0x1000>;
++			interrupts = <GIC_SPI 143 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&infracfg 44>, <&infracfg 45>, <&infracfg 47>,
++				 <&infracfg 46>;
++			assigned-clocks = <&topckgen 84>, <&topckgen 85>;
++			assigned-clock-parents = <&topckgen 2>, <&topckgen 28>;
++			clock-names = "source", "hclk", "axi_cg", "ahb_cg";
++			status = "disabled";
++		};
++
++		wed_pcie: wed_pcie@10003000 {
++			compatible = "mediatek,wed_pcie";
++			reg = <0x0 0x10003000 0x0 0x10>;
++		};
++
++		consys: consys@10000000 {
++			compatible = "mediatek,mt7981-consys";
++			reg = <0x0 0x10000000 0x0 0x8600000>;
++			memory-region = <&wmcpu_emi>;
++		};
++
++		xhci: usb@11200000 {
++			compatible = "mediatek,mt7986-xhci", "mediatek,mtk-xhci";
++			reg = <0x0 0x11200000 0x0 0x2e00>,
++			      <0x0 0x11203e00 0x0 0x100>;
++			reg-names = "mac", "ippc";
++			interrupts = <GIC_SPI 173 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&infracfg 55>, <&infracfg 56>, <&infracfg 53>,
++				 <&infracfg 54>, <&topckgen 107>;
++			clock-names = "sys_ck", "ref_ck", "mcu_ck", "dma_ck",
++				      "xhci_ck";
++			/* 启用 USB3.0：移除 u3p-dis-msk */
++			phys = <&u2port0 3>, <&u3port0 4>;
++			vusb33-supply = <&reg_3p3v>;
++			status = "okay";
++		};
++
++		usb_phy: usb-phy@11e10000 {
++			compatible = "mediatek,mt7981", "mediatek,generic-tphy-v2";
++			#address-cells = <1>;
++			#size-cells = <1>;
++			ranges = <0x0 0x0 0x11e10000 0x1700>;
++			status = "okay";
++
++			u2port0: usb-phy@0 {
++				reg = <0x0 0x700>;
++				clocks = <&topckgen 108>;
++				clock-names = "ref";
++				#phy-cells = <1>;
++			};
++
++			u3port0: usb-phy@700 {
++				reg = <0x700 0x900>;
++				clocks = <&topckgen 100>;
++				clock-names = "ref";
++				#phy-cells = <1>;
++				mediatek,syscon-type = <&topmisc 0x218 0x0>;
++				status = "okay";
++			};
++		};
++
++		wifi: wifi@18000000 {
++			compatible = "mediatek,mt7981-wmac";
++			pinctrl-0 = <&wifi_dbdc_pins>;
++			pinctrl-names = "dbdc";
++			reg = <0x0 0x18000000 0x0 0x1000000>,
++			      <0x0 0x10003000 0x0 0x1000>,
++			      <0x0 0x11d10000 0x0 0x1000>;
++			interrupts = <GIC_SPI 213 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 214 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 215 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 216 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&topckgen 95>, <&topckgen 92>;
++			clock-names = "mcu", "ap2conn";
++			resets = <&watchdog 23>;
++			reset-names = "consys";
++			memory-region = <&wmcpu_emi>;
++			status = "okay";
++			#address-cells = <1>;
++			#size-cells = <0>;
++			nvmem-cells = <&eeprom_factory_0>;
++			nvmem-cell-names = "eeprom";
++
++			band@0 {
++				reg = <0>;
++				nvmem-cells = <&macaddr_bdinfo_9 2>;
++				nvmem-cell-names = "mac-address";
++			};
++
++			band@1 {
++				reg = <1>;
++				nvmem-cells = <&macaddr_bdinfo_9 3>;
++				nvmem-cell-names = "mac-address";
++			};
++		};
++	};
++};
+
+From 09e61bc68340bfda173cb8a186e8a73d812e1970 Mon Sep 17 00:00:00 2001
+From: tuqipei <tuqipei@qq.com>
+Date: Wed, 23 Dec 2026 20:25:00 +0800
+Subject: [PATCH 02/33] Add files via upload
+
+---
+ .../arch/arm/dts/mt7981-nradio-c8-660.dts     | 854 ++++++++++++++++++
+ 1 file changed, 854 insertions(+)
+ create mode 100644 uboot-mtk-20250711/arch/arm/dts/mt7981-nradio-c8-660.dts
+
+diff --git a/uboot-mtk-20250711/arch/arm/dts/mt7981-nradio-c8-660.dts b/uboot-mtk-20250711/arch/arm/dts/mt7981-nradio-c8-660.dts
+new file mode 100644
+index 000000000..cc00b8d2c
+--- /dev/null
++++ b/uboot-mtk-20250711/arch/arm/dts/mt7981-nradio-c8-660.dts
+@@ -0,0 +1,854 @@
++//SPDX-License-Identifier: GPL-2.0-or-later OR MIT
++// NRadio C8-660 (WT9103) 128MB SPI-NAND
++// Based on official NRadio DTS + hanwckf/immortalwrt-mt798x network config
++// Hardware: MT7981B + MT7531 switch  + MT7976CN WiFi
++/dts-v1/;
++
++/ {
++	#address-cells = <2>;
++	#size-cells = <2>;
++	compatible = "nradio,c8-660", "mediatek,mt7981";
++	model = "NRadio C8-660 (MT7981BA / MT7976CN / MT7531AE / RG200U-CN)";
++	interrupt-parent = <&gic>;
++
++	aliases {
++		serial0 = &uart0;
++		led-boot = &led_power;
++		led-failsafe = &led_power;
++		led-running = &led_power;
++		led-upgrade = &led_power;
++		label-mac-device = &gmac0;
++	};
++
++	chosen {
++		stdout-path = "serial0:115200n8";
++		u-boot,bootconf = "config-1";
++		u-boot,version = "2025.07.1-Mediatek";
++	};
++
++	memory@40000000 {
++		device_type = "memory";
++		reg = <0x0 0x40000000 0x0 0x10000000>; /* 256MiB QN3B128M16H-18A */
++	};
++
++	oscillator-40m {
++		compatible = "fixed-clock";
++		#clock-cells = <0>;
++		clock-frequency = <40000000>;
++		clock-output-names = "clkxtal";
++	};
++
++	cpus {
++		#address-cells = <1>;
++		#size-cells = <0>;
++
++		cpu@0 {
++			device_type = "cpu";
++			compatible = "arm,cortex-a53";
++			reg = <0>;
++			enable-method = "psci";
++		};
++
++		cpu@1 {
++			device_type = "cpu";
++			compatible = "arm,cortex-a53";
++			reg = <1>;
++			enable-method = "psci";
++		};
++	};
++
++	psci {
++		compatible = "arm,psci-1.0";
++		method = "smc";
++	};
++
++	reserved-memory {
++		#address-cells = <2>;
++		#size-cells = <2>;
++		ranges;
++
++		ramoops@42ff0000 {
++			compatible = "ramoops";
++			reg = <0x0 0x42ff0000 0x0 0x10000>;
++			record-size = <0x1000>;
++		};
++
++		secmon@43000000 {
++			reg = <0x0 0x43000000 0x0 0x30000>;
++			no-map;
++		};
++
++		wmcpu-reserved@47c80000 {
++			reg = <0x0 0x47c80000 0x0 0x100000>;
++			no-map;
++		};
++
++		wo-emi@47d80000 {
++			reg = <0x0 0x47d80000 0x0 0x40000>;
++			no-map;
++		};
++
++		wo-data@47dc0000 {
++			reg = <0x0 0x47dc0000 0x0 0x240000>;
++			no-map;
++		};
++	};
++
++	regulator-3p3v {
++		compatible = "regulator-fixed";
++		regulator-name = "fixed-3.3V";
++		regulator-min-microvolt = <3300000>;
++		regulator-max-microvolt = <3300000>;
++		regulator-boot-on;
++		regulator-always-on;
++	};
++
++	pwm-fan {
++		compatible = "pwm-fan";
++		cooling-levels = <0 128 192 255>;
++		#cooling-cells = <2>;
++		status = "disabled";
++	};
++
++	gpio-keys {
++		compatible = "gpio-keys";
++
++		button-reset {
++			label = "reset";
++			linux,code = <KEY_RESTART>;
++			gpios = <&pio 1 GPIO_ACTIVE_LOW>;
++		};
++
++		button-wps {
++			label = "wps";
++			linux,code = <KEY_WPS_BUTTON>;
++			gpios = <&pio 9 GPIO_ACTIVE_LOW>;
++		};
++	};
++
++	gpio-export {
++		compatible = "gpio-export";
++
++		cpepower {
++			gpio-export,name = "cpe-pwr";
++			gpio-export,output = <0>;
++			gpios = <&pio 25 GPIO_ACTIVE_LOW>;
++		};
++
++		cpesel0 {
++			gpio-export,name = "cpe-sel0";
++			gpio-export,output = <1>;
++			gpios = <&pio 24 GPIO_ACTIVE_HIGH>;
++		};
++	};
++
++	leds {
++		compatible = "gpio-leds";
++
++		led_power: led-power {
++			label = "green:power";
++			color = <LED_COLOR_ID_GREEN>;
++			function = LED_FUNCTION_POWER;
++			gpios = <&pio 10 GPIO_ACTIVE_LOW>;
++			default-state = "on";
++		};
++
++		led_5g: led-cellular-5g {
++			label = "green:5g";
++			color = <LED_COLOR_ID_GREEN>;
++			function = LED_FUNCTION_INDICATOR;
++			function-enumerator = <0>;
++			gpios = <&pio 11 GPIO_ACTIVE_LOW>;
++		};
++
++		led_4g: led-cellular-4g {
++			label = "green:4g";
++			color = <LED_COLOR_ID_GREEN>;
++			function = LED_FUNCTION_INDICATOR;
++			function-enumerator = <1>;
++			gpios = <&pio 12 GPIO_ACTIVE_LOW>;
++		};
++
++		led_wifi: led-wifi {
++			label = "green:wifi";
++			color = <LED_COLOR_ID_GREEN>;
++			function = LED_FUNCTION_WLAN;
++			gpios = <&pio 13 GPIO_ACTIVE_LOW>;
++		};
++	};
++
++	thermal-zones {
++		cpu-thermal {
++			polling-delay-passive = <1000>;
++			polling-delay = <1000>;
++			thermal-sensors = <&thermal 0>;
++
++			trips {
++				cpu_trip_crit: crit {
++					temperature = <125000>;
++					hysteresis = <2000>;
++					type = "critical";
++				};
++
++				cpu_trip_hot: hot {
++					temperature = <120000>;
++					hysteresis = <2000>;
++					type = "hot";
++				};
++
++				cpu_trip_active_high: active-high {
++					temperature = <115000>;
++					hysteresis = <2000>;
++					type = "active";
++				};
++
++				cpu_trip_active_med: active-med {
++					temperature = <85000>;
++					hysteresis = <2000>;
++					type = "active";
++				};
++
++				cpu_trip_active_low: active-low {
++					temperature = <60000>;
++					hysteresis = <2000>;
++					type = "active";
++				};
++			};
++
++			cooling-maps {
++				cpu-active-high {
++					cooling-device = <&fan 3 3>;
++					trip = <&cpu_trip_active_high>;
++				};
++
++				cpu-active-med {
++					cooling-device = <&fan 2 2>;
++					trip = <&cpu_trip_active_med>;
++				};
++
++				cpu-active-low {
++					cooling-device = <&fan 1 1>;
++					trip = <&cpu_trip_active_low>;
++				};
++			};
++		};
++	};
++
++	timer {
++		compatible = "arm,armv8-timer";
++		interrupt-parent = <&gic>;
++		interrupts = <GIC_PPI 13 IRQ_TYPE_LEVEL_LOW>,
++			     <GIC_PPI 14 IRQ_TYPE_LEVEL_LOW>,
++			     <GIC_PPI 11 IRQ_TYPE_LEVEL_LOW>,
++			     <GIC_PPI 10 IRQ_TYPE_LEVEL_LOW>;
++	};
++
++	trng {
++		compatible = "mediatek,mt7981-rng";
++	};
++
++	soc {
++		#address-cells = <2>;
++		#size-cells = <2>;
++		compatible = "simple-bus";
++		ranges;
++
++		gic: interrupt-controller@c000000 {
++			compatible = "arm,gic-v3";
++			reg = <0x0 0xc000000 0x0 0x40000>,
++			      <0x0 0xc080000 0x0 0x200000>;
++			interrupt-parent = <&gic>;
++			interrupts = <GIC_PPI 9 IRQ_TYPE_LEVEL_HIGH>;
++			interrupt-controller;
++			#interrupt-cells = <3>;
++		};
++
++		infracfg: clock-controller@10001000 {
++			compatible = "mediatek,mt7981-infracfg", "syscon";
++			reg = <0x0 0x10001000 0x0 0x1000>;
++			#clock-cells = <1>;
++		};
++
++		topckgen: clock-controller@1001b000 {
++			compatible = "mediatek,mt7981-topckgen", "syscon";
++			reg = <0x0 0x1001b000 0x0 0x1000>;
++			#clock-cells = <1>;
++		};
++
++		watchdog: watchdog@1001c000 {
++			compatible = "mediatek,mt7986-wdt";
++			reg = <0x0 0x1001c000 0x0 0x1000>;
++			interrupts = <GIC_SPI 110 IRQ_TYPE_LEVEL_HIGH>;
++			#reset-cells = <1>;
++			status = "okay";
++		};
++
++		apmixedsys: clock-controller@1001e000 {
++			compatible = "mediatek,mt7981-apmixedsys", "syscon";
++			reg = <0x0 0x1001e000 0x0 0x1000>;
++			#clock-cells = <1>;
++		};
++
++		pwm: pwm@10048000 {
++			compatible = "mediatek,mt7981-pwm";
++			reg = <0x0 0x10048000 0x0 0x1000>;
++			clocks = <&infracfg 14>, <&infracfg 13>, <&infracfg 15>,
++				 <&infracfg 16>, <&infracfg 17>;
++			clock-names = "top", "main", "pwm1", "pwm2", "pwm3";
++			#pwm-cells = <2>;
++		};
++
++		crypto: crypto@10320000 {
++			compatible = "inside-secure,safexcel-eip97";
++			reg = <0x0 0x10320000 0x0 0x40000>;
++			interrupts = <GIC_SPI 116 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 117 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 118 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 119 IRQ_TYPE_LEVEL_HIGH>;
++			interrupt-names = "ring0", "ring1", "ring2", "ring3";
++			clocks = <&topckgen 66>;
++			clock-names = "top_eip97_ck";
++			assigned-clocks = <&topckgen 99>;
++			assigned-clock-parents = <&topckgen 21>;
++		};
++
++		uart0: serial@11002000 {
++			compatible = "mediatek,mt7981-uart", "mediatek,mt6577-uart";
++			reg = <0x0 0x11002000 0x0 0x100>;
++			interrupts = <GIC_SPI 123 IRQ_TYPE_LEVEL_HIGH>;
++			interrupt-names = "uart", "wakeup";
++			clocks = <&infracfg 1>, <&infracfg 31>;
++			clock-names = "baud", "bus";
++			pinctrl-0 = <&uart0_pins>;
++			pinctrl-names = "default";
++			status = "okay";
++		};
++
++		uart1: serial@11003000 {
++			compatible = "mediatek,mt7981-uart", "mediatek,mt6577-uart";
++			reg = <0x0 0x11003000 0x0 0x100>;
++			interrupts = <GIC_SPI 124 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&infracfg 2>, <&infracfg 32>;
++			clock-names = "baud", "bus";
++			status = "disabled";
++		};
++
++		uart2: serial@11004000 {
++			compatible = "mediatek,mt7981-uart", "mediatek,mt6577-uart";
++			reg = <0x0 0x11004000 0x0 0x100>;
++			interrupts = <GIC_SPI 125 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&infracfg 3>, <&infracfg 33>;
++			clock-names = "baud", "bus";
++			status = "disabled";
++		};
++
++		i2c0: i2c@11007000 {
++			compatible = "mediatek,mt7981-i2c";
++			reg = <0x0 0x11007000 0x0 0x1000>,
++			      <0x0 0x10217080 0x0 0x80>;
++			interrupts = <GIC_SPI 136 IRQ_TYPE_LEVEL_HIGH>;
++			clock-div = <1>;
++			clocks = <&infracfg 30>, <&infracfg 26>, <&infracfg 51>,
++				 <&infracfg 52>;
++			clock-names = "main", "dma", "arb", "pmic";
++			#address-cells = <1>;
++			#size-cells = <0>;
++			status = "disabled";
++		};
++
++		thermal: thermal@1100c800 {
++			#thermal-sensor-cells = <1>;
++			compatible = "mediatek,mt7981-thermal", "mediatek,mt7986-thermal";
++			reg = <0x0 0x1100c800 0x0 0x800>;
++			interrupts = <GIC_SPI 138 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&infracfg 29>, <&infracfg 48>;
++			clock-names = "therm", "auxadc";
++			mediatek,auxadc = <&auxadc>;
++			mediatek,apmixedsys = <&apmixedsys>;
++			nvmem-cells = <&thermal_calibration>;
++			nvmem-cell-names = "calibration-data";
++		};
++
++		auxadc: adc@1100d000 {
++			compatible = "mediatek,mt7981-auxadc", "mediatek,mt7986-auxadc",
++				     "mediatek,mt7622-auxadc";
++			reg = <0x0 0x1100d000 0x0 0x1000>;
++			clocks = <&infracfg 48>, <&infracfg 49>;
++			clock-names = "main", "32k";
++			#io-channel-cells = <1>;
++		};
++
++		spi2: spi@11009000 {
++			compatible = "mediatek,mt7981-spi-ipm", "mediatek,spi-ipm";
++			reg = <0x0 0x11009000 0x0 0x1000>;
++			interrupts = <GIC_SPI 142 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&topckgen 2>, <&topckgen 78>, <&infracfg 34>,
++				 <&infracfg 35>;
++			clock-names = "parent-clk", "sel-clk", "spi-clk", "hclk";
++			#address-cells = <1>;
++			#size-cells = <0>;
++			status = "disabled";
++		};
++
++		spi0: spi@1100a000 {
++			compatible = "mediatek,mt7981-spi-ipm", "mediatek,spi-ipm";
++			reg = <0x0 0x1100a000 0x0 0x1000>;
++			interrupts = <GIC_SPI 140 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&topckgen 2>, <&topckgen 78>, <&infracfg 39>,
++				 <&infracfg 41>;
++			clock-names = "parent-clk", "sel-clk", "spi-clk", "hclk";
++			#address-cells = <1>;
++			#size-cells = <0>;
++			pinctrl-0 = <&spi0_flash_pins>;
++			pinctrl-names = "default";
++			status = "okay";
++
++			spi_nand: flash@0 {
++				compatible = "spi-nand";
++				reg = <0>;
++				spi-max-frequency = <52000000>;
++				spi-tx-bus-width = <4>;
++				spi-rx-bus-width = <4>;
++				spi-cal-enable;
++				spi-cal-mode = "read-data";
++				spi-cal-datalen = <7>;
++				spi-cal-data = [53 50 49 4e 41 4e 44];
++				spi-cal-addrlen = <5>;
++				spi-cal-addr = <0 0 0 0 0>;
++				mediatek,nmbm;
++				mediatek,bmt-max-ratio = <1>;
++				mediatek,bmt-max-reserved-blocks = <64>;
++
++				partitions {
++					compatible = "fixed-partitions";
++					#address-cells = <1>;
++					#size-cells = <1>;
++
++					partition@0 {
++						label = "BL2";
++						reg = <0x0 0x100000>;
++						read-only;
++					};
++
++					partition@100000 {
++						label = "u-boot-env";
++						reg = <0x100000 0x80000>;
++					};
++
++					partition@180000 {
++						label = "factory";
++						reg = <0x180000 0x180000>;
++						read-only;
++
++						nvmem-layout {
++							compatible = "fixed-layout";
++							#address-cells = <1>;
++							#size-cells = <1>;
++
++							eeprom_factory_0: eeprom@0 {
++								reg = <0x0 0x1000>;
++							};
++						};
++					};
++
++					partition@300000 {
++						label = "bdinfo";
++						reg = <0x300000 0x80000>;
++						read-only;
++
++						nvmem-layout {
++							compatible = "fixed-layout";
++							#address-cells = <1>;
++							#size-cells = <1>;
++
++							macaddr_bdinfo_9: macaddr@9 {
++								compatible = "mac-base";
++								reg = <0x9 0x6>;
++								#nvmem-cell-cells = <1>;
++							};
++						};
++					};
++
++					partition@380000 {
++						label = "FIP";
++						reg = <0x380000 0x200000>;
++						read-only;
++					};
++
++					partition@580000 {
++						label = "ubi";
++						reg = <0x580000 0x1da80000>;
++						compatible = "linux,ubi";
++					};
++				};
++			};
++		};
++
++		spi1: spi@1100b000 {
++			compatible = "mediatek,mt7981-spi-ipm", "mediatek,spi-ipm";
++			reg = <0x0 0x1100b000 0x0 0x1000>;
++			interrupts = <GIC_SPI 141 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&topckgen 2>, <&topckgen 78>, <&infracfg 40>,
++				 <&infracfg 42>;
++			clock-names = "parent-clk", "sel-clk", "spi-clk", "hclk";
++			#address-cells = <1>;
++			#size-cells = <0>;
++			status = "disabled";
++		};
++
++		pcie: pcie@11280000 {
++			compatible = "mediatek,mt7981-pcie", "mediatek,mt8192-pcie";
++			device_type = "pci";
++			reg = <0x0 0x11280000 0x0 0x4000>;
++			reg-names = "pcie-mac";
++			#address-cells = <3>;
++			#size-cells = <2>;
++			interrupts = <GIC_SPI 168 IRQ_TYPE_LEVEL_HIGH>;
++			bus-range = <0x00 0xff>;
++			ranges = <0x82000000 0 0x20000000 0 0x20000000 0 0x10000000>;
++			status = "disabled";
++			clocks = <&infracfg 57>, <&infracfg 58>, <&infracfg 59>,
++				 <&infracfg 60>;
++			phys = <&u3port0 2>;
++			phy-names = "pcie-phy";
++		};
++
++		pio: pinctrl@11d00000 {
++			compatible = "mediatek,mt7981-pinctrl";
++			reg = <0x0 0x11d00000 0x0 0x1000>,
++			      <0x0 0x11c00000 0x0 0x1000>,
++			      <0x0 0x11c10000 0x0 0x1000>,
++			      <0x0 0x11d20000 0x0 0x1000>,
++			      <0x0 0x11e00000 0x0 0x1000>,
++			      <0x0 0x11e20000 0x0 0x1000>,
++			      <0x0 0x11f00000 0x0 0x1000>,
++			      <0x0 0x11f10000 0x0 0x1000>,
++			      <0x0 0x1000b000 0x0 0x1000>;
++			reg-names = "gpio", "iocfg_rt", "iocfg_rm", "iocfg_rb",
++				    "iocfg_lb", "iocfg_bl", "iocfg_tm",
++				    "iocfg_tl", "eint";
++			interrupt-controller;
++			interrupts = <GIC_SPI 225 IRQ_TYPE_LEVEL_HIGH>;
++			interrupt-parent = <&gic>;
++			gpio-ranges = <&pio 0 0 57>;
++			gpio-controller;
++			#gpio-cells = <2>;
++			#interrupt-cells = <2>;
++
++			mdc-mdio-pins {
++				mux {
++					function = "eth";
++					groups = "smi_mdc_mdio";
++				};
++			};
++
++			uart0_pins: uart0-pins {
++				mux {
++					function = "uart";
++					groups = "uart0";
++				};
++			};
++
++			wifi_dbdc_pins: wifi-dbdc-pins {
++				mux {
++					function = "eth";
++					groups = "wf0_mode1";
++				};
++
++				conf {
++					pins = "WF_HB1", "WF_HB2", "WF_HB3",
++					       "WF_HB4", "WF_HB0", "WF_HB0_B",
++					       "WF_HB5", "WF_HB6", "WF_HB7",
++					       "WF_HB8", "WF_HB9", "WF_HB10",
++					       "WF_TOP_CLK", "WF_TOP_DATA",
++					       "WF_XO_REQ", "WF_CBA_RESETB",
++					       "WF_DIG_RESETB";
++					drive-strength = <4>;
++				};
++			};
++
++			spi0_flash_pins: spi0-pins {
++				mux {
++					function = "spi";
++					groups = "spi0", "spi0_wp_hold";
++				};
++
++				conf-pu {
++					pins = "SPI0_CS", "SPI0_HOLD", "SPI0_WP";
++					drive-strength = <8>;
++					bias-pull-up = <MTK_PUPD_SET_R1R0_11>;
++				};
++
++				conf-pd {
++					pins = "SPI0_CLK", "SPI0_MOSI", "SPI0_MISO";
++					drive-strength = <8>;
++					bias-pull-down = <MTK_PUPD_SET_R1R0_11>;
++				};
++			};
++		};
++
++		efuse@11f20000 {
++			compatible = "mediatek,mt7981-efuse", "mediatek,efuse";
++			reg = <0x0 0x11f20000 0x0 0x1000>;
++			#address-cells = <1>;
++			#size-cells = <1>;
++
++			thermal_calibration: thermal-calib@274 {
++				reg = <0x274 0xc>;
++			};
++
++			phy_calibration: phy-calib@8dc {
++				reg = <0x8dc 0x10>;
++			};
++		};
++
++		ethsys: clock-controller@15000000 {
++			compatible = "mediatek,mt7981-ethsys", "syscon";
++			reg = <0x0 0x15000000 0x0 0x1000>;
++			#clock-cells = <1>;
++			#reset-cells = <1>;
++		};
++
++		wed: wed@15010000 {
++			compatible = "mediatek,mt7981-wed", "mediatek,mt7986-wed",
++				     "syscon";
++			reg = <0x0 0x15010000 0x0 0x1000>;
++			interrupt-parent = <&gic>;
++			interrupts = <GIC_SPI 205 IRQ_TYPE_LEVEL_HIGH>;
++			memory-region = <&wo_emi0>, <&wo_data>;
++			memory-region-names = "wo-emi", "wo-data";
++		};
++
++		eth: ethernet@15100000 {
++			compatible = "mediatek,mt7981-eth";
++			reg = <0x0 0x15100000 0x0 0x80000>;
++			#address-cells = <1>;
++			#size-cells = <0>;
++			interrupts = <GIC_SPI 196 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 197 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 198 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 199 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&ethsys 0>, <&ethsys 1>, <&ethsys 2>, <&ethsys 3>,
++				 <&sgmiisys0 0>, <&sgmiisys0 1>, <&sgmiisys0 2>,
++				 <&sgmiisys0 3>, <&sgmiisys1 0>, <&sgmiisys1 1>,
++				 <&sgmiisys1 2>, <&sgmiisys1 3>, <&topckgen 64>,
++				 <&topckgen 93>, <&topckgen 94>;
++			clock-names = "fe", "gp2", "gp1", "wocpu0",
++				      "sgmii_tx250m", "sgmii_rx250m",
++				      "sgmii_cdr_ref", "sgmii_cdr_fb",
++				      "sgmii2_tx250m", "sgmii2_rx250m",
++				      "sgmii2_cdr_ref", "sgmii2_cdr_fb",
++				      "sgmii_ck", "netsys0", "netsys1";
++			assigned-clocks = <&topckgen 96>, <&topckgen 97>;
++			assigned-clock-parents = <&topckgen 27>, <&topckgen 34>;
++			mediatek,ethsys = <&ethsys>;
++			mediatek,sgmiisys = <&sgmiisys0>, <&sgmiisys1>;
++			mediatek,infracfg = <&topmisc>;
++			mediatek,wed = <&wed>;
++			status = "okay";
++
++			mdio: mdio-bus {
++				#address-cells = <1>;
++				#size-cells = <0>;
++
++				int_gbe_phy: ethernet-phy@0 {
++					reg = <0>;
++					compatible = "ethernet-phy-ieee802.3-c22";
++					phy-mode = "gmii";
++					phy-is-integrated;
++					nvmem-cells = <&phy_calibration>;
++					nvmem-cell-names = "phy-cal-data";
++				};
++
++				/* MT7531AE：1 WAN + 3 LAN 全部通过此交换机引出 */
++				switch@1f {
++					compatible = "mediatek,mt7531";
++					reg = <31>;
++					reset-gpios = <&pio 39 GPIO_ACTIVE_HIGH>;
++					interrupt-controller;
++					#interrupt-cells = <1>;
++					interrupt-parent = <&pio>;
++					interrupts = <38 IRQ_TYPE_LEVEL_HIGH>;
++
++					ports {
++						#address-cells = <1>;
++						#size-cells = <0>;
++
++						port@0 {
++							reg = <0>;
++							label = "wan";
++						};
++
++						port@1 {
++							reg = <1>;
++							label = "lan1";
++						};
++
++						port@2 {
++							reg = <2>;
++							label = "lan2";
++						};
++
++						port@3 {
++							reg = <3>;
++							label = "lan3";
++						};
++
++						port@6 {
++							reg = <6>;
++							label = "cpu";
++							ethernet = <&gmac0>;
++							phy-mode = "2500base-x";
++
++							fixed-link {
++								speed = <2500>;
++								full-duplex;
++								pause;
++							};
++						};
++					};
++				};
++			};
++
++			gmac0: mac@0 {
++				compatible = "mediatek,eth-mac";
++				reg = <0>;
++				phy-mode = "2500base-x";
++				nvmem-cells = <&macaddr_bdinfo_9 0>;
++				nvmem-cell-names = "mac-address";
++
++				fixed-link {
++					speed = <2500>;
++					full-duplex;
++					pause;
++				};
++			};
++		};
++
++		wdma: wdma@15104800 {
++			compatible = "mediatek,wed-wdma";
++			reg = <0x0 0x15104800 0x0 0x400>,
++			      <0x0 0x15104c00 0x0 0x400>;
++		};
++
++		sgmiisys0: syscon@10060000 {
++			compatible = "mediatek,mt7981-sgmiisys_0",
++				     "mediatek,mt7986-sgmiisys_0", "syscon";
++			reg = <0x0 0x10060000 0x0 0x1000>;
++			mediatek,pnswap;
++			#clock-cells = <1>;
++		};
++
++		sgmiisys1: syscon@10070000 {
++			compatible = "mediatek,mt7981-sgmiisys_1",
++				     "mediatek,mt7986-sgmiisys_1", "syscon";
++			reg = <0x0 0x10070000 0x0 0x1000>;
++			#clock-cells = <1>;
++		};
++
++		topmisc: topmisc@11d10000 {
++			compatible = "mediatek,mt7981-topmisc", "syscon";
++			reg = <0x0 0x11d10000 0x0 0x10000>;
++			#clock-cells = <1>;
++		};
++
++		mmc0: mmc@11230000 {
++			compatible = "mediatek,mt7986-mmc", "mediatek,mt7981-mmc";
++			reg = <0x0 0x11230000 0x0 0x1000>,
++			      <0x0 0x11c20000 0x0 0x1000>;
++			interrupts = <GIC_SPI 143 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&infracfg 44>, <&infracfg 45>, <&infracfg 47>,
++				 <&infracfg 46>;
++			assigned-clocks = <&topckgen 84>, <&topckgen 85>;
++			assigned-clock-parents = <&topckgen 2>, <&topckgen 28>;
++			clock-names = "source", "hclk", "axi_cg", "ahb_cg";
++			status = "disabled";
++		};
++
++		wed_pcie: wed_pcie@10003000 {
++			compatible = "mediatek,wed_pcie";
++			reg = <0x0 0x10003000 0x0 0x10>;
++		};
++
++		consys: consys@10000000 {
++			compatible = "mediatek,mt7981-consys";
++			reg = <0x0 0x10000000 0x0 0x8600000>;
++			memory-region = <&wmcpu_emi>;
++		};
++
++		xhci: usb@11200000 {
++			compatible = "mediatek,mt7986-xhci", "mediatek,mtk-xhci";
++			reg = <0x0 0x11200000 0x0 0x2e00>,
++			      <0x0 0x11203e00 0x0 0x100>;
++			reg-names = "mac", "ippc";
++			interrupts = <GIC_SPI 173 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&infracfg 55>, <&infracfg 56>, <&infracfg 53>,
++				 <&infracfg 54>, <&topckgen 107>;
++			clock-names = "sys_ck", "ref_ck", "mcu_ck", "dma_ck",
++				      "xhci_ck";
++			/* 启用 USB3.0：移除 u3p-dis-msk */
++			phys = <&u2port0 3>, <&u3port0 4>;
++			vusb33-supply = <&reg_3p3v>;
++			status = "okay";
++		};
++
++		usb_phy: usb-phy@11e10000 {
++			compatible = "mediatek,mt7981", "mediatek,generic-tphy-v2";
++			#address-cells = <1>;
++			#size-cells = <1>;
++			ranges = <0x0 0x0 0x11e10000 0x1700>;
++			status = "okay";
++
++			u2port0: usb-phy@0 {
++				reg = <0x0 0x700>;
++				clocks = <&topckgen 108>;
++				clock-names = "ref";
++				#phy-cells = <1>;
++			};
++
++			u3port0: usb-phy@700 {
++				reg = <0x700 0x900>;
++				clocks = <&topckgen 100>;
++				clock-names = "ref";
++				#phy-cells = <1>;
++				mediatek,syscon-type = <&topmisc 0x218 0x0>;
++				status = "okay";
++			};
++		};
++
++		wifi: wifi@18000000 {
++			compatible = "mediatek,mt7981-wmac";
++			pinctrl-0 = <&wifi_dbdc_pins>;
++			pinctrl-names = "dbdc";
++			reg = <0x0 0x18000000 0x0 0x1000000>,
++			      <0x0 0x10003000 0x0 0x1000>,
++			      <0x0 0x11d10000 0x0 0x1000>;
++			interrupts = <GIC_SPI 213 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 214 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 215 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 216 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&topckgen 95>, <&topckgen 92>;
++			clock-names = "mcu", "ap2conn";
++			resets = <&watchdog 23>;
++			reset-names = "consys";
++			memory-region = <&wmcpu_emi>;
++			status = "okay";
++			#address-cells = <1>;
++			#size-cells = <0>;
++			nvmem-cells = <&eeprom_factory_0>;
++			nvmem-cell-names = "eeprom";
++
++			band@0 {
++				reg = <0>;
++				nvmem-cells = <&macaddr_bdinfo_9 2>;
++				nvmem-cell-names = "mac-address";
++			};
++
++			band@1 {
++				reg = <1>;
++				nvmem-cells = <&macaddr_bdinfo_9 3>;
++				nvmem-cell-names = "mac-address";
++			};
++		};
++	};
++};
+
+From ad052616001b7e515aca4ee4ef45961868411250 Mon Sep 17 00:00:00 2001
+From: tuqipei <tuqipei@qq.com>
+Date: Wed, 23 Dec 2026 20:25:54 +0800
+Subject: [PATCH 03/33] Add files via upload
+
+---
+ .../src/arm/arm/mt7981-nradio-c8-660.dts      | 854 ++++++++++++++++++
+ 1 file changed, 854 insertions(+)
+ create mode 100644 uboot-mtk-20250711/dts/upstream/src/arm/arm/mt7981-nradio-c8-660.dts
+
+diff --git a/uboot-mtk-20250711/dts/upstream/src/arm/arm/mt7981-nradio-c8-660.dts b/uboot-mtk-20250711/dts/upstream/src/arm/arm/mt7981-nradio-c8-660.dts
+new file mode 100644
+index 000000000..cc00b8d2c
+--- /dev/null
++++ b/uboot-mtk-20250711/dts/upstream/src/arm/arm/mt7981-nradio-c8-660.dts
+@@ -0,0 +1,854 @@
++//SPDX-License-Identifier: GPL-2.0-or-later OR MIT
++// NRadio C8-660 (WT9103) 128MB SPI-NAND
++// Based on official NRadio DTS + hanwckf/immortalwrt-mt798x network config
++// Hardware: MT7981B + MT7531 switch  + MT7976CN WiFi
++/dts-v1/;
++
++/ {
++	#address-cells = <2>;
++	#size-cells = <2>;
++	compatible = "nradio,c8-660", "mediatek,mt7981";
++	model = "NRadio C8-660 (MT7981BA / MT7976CN / MT7531AE / RG200U-CN)";
++	interrupt-parent = <&gic>;
++
++	aliases {
++		serial0 = &uart0;
++		led-boot = &led_power;
++		led-failsafe = &led_power;
++		led-running = &led_power;
++		led-upgrade = &led_power;
++		label-mac-device = &gmac0;
++	};
++
++	chosen {
++		stdout-path = "serial0:115200n8";
++		u-boot,bootconf = "config-1";
++		u-boot,version = "2025.07.1-Mediatek";
++	};
++
++	memory@40000000 {
++		device_type = "memory";
++		reg = <0x0 0x40000000 0x0 0x10000000>; /* 256MiB QN3B128M16H-18A */
++	};
++
++	oscillator-40m {
++		compatible = "fixed-clock";
++		#clock-cells = <0>;
++		clock-frequency = <40000000>;
++		clock-output-names = "clkxtal";
++	};
++
++	cpus {
++		#address-cells = <1>;
++		#size-cells = <0>;
++
++		cpu@0 {
++			device_type = "cpu";
++			compatible = "arm,cortex-a53";
++			reg = <0>;
++			enable-method = "psci";
++		};
++
++		cpu@1 {
++			device_type = "cpu";
++			compatible = "arm,cortex-a53";
++			reg = <1>;
++			enable-method = "psci";
++		};
++	};
++
++	psci {
++		compatible = "arm,psci-1.0";
++		method = "smc";
++	};
++
++	reserved-memory {
++		#address-cells = <2>;
++		#size-cells = <2>;
++		ranges;
++
++		ramoops@42ff0000 {
++			compatible = "ramoops";
++			reg = <0x0 0x42ff0000 0x0 0x10000>;
++			record-size = <0x1000>;
++		};
++
++		secmon@43000000 {
++			reg = <0x0 0x43000000 0x0 0x30000>;
++			no-map;
++		};
++
++		wmcpu-reserved@47c80000 {
++			reg = <0x0 0x47c80000 0x0 0x100000>;
++			no-map;
++		};
++
++		wo-emi@47d80000 {
++			reg = <0x0 0x47d80000 0x0 0x40000>;
++			no-map;
++		};
++
++		wo-data@47dc0000 {
++			reg = <0x0 0x47dc0000 0x0 0x240000>;
++			no-map;
++		};
++	};
++
++	regulator-3p3v {
++		compatible = "regulator-fixed";
++		regulator-name = "fixed-3.3V";
++		regulator-min-microvolt = <3300000>;
++		regulator-max-microvolt = <3300000>;
++		regulator-boot-on;
++		regulator-always-on;
++	};
++
++	pwm-fan {
++		compatible = "pwm-fan";
++		cooling-levels = <0 128 192 255>;
++		#cooling-cells = <2>;
++		status = "disabled";
++	};
++
++	gpio-keys {
++		compatible = "gpio-keys";
++
++		button-reset {
++			label = "reset";
++			linux,code = <KEY_RESTART>;
++			gpios = <&pio 1 GPIO_ACTIVE_LOW>;
++		};
++
++		button-wps {
++			label = "wps";
++			linux,code = <KEY_WPS_BUTTON>;
++			gpios = <&pio 9 GPIO_ACTIVE_LOW>;
++		};
++	};
++
++	gpio-export {
++		compatible = "gpio-export";
++
++		cpepower {
++			gpio-export,name = "cpe-pwr";
++			gpio-export,output = <0>;
++			gpios = <&pio 25 GPIO_ACTIVE_LOW>;
++		};
++
++		cpesel0 {
++			gpio-export,name = "cpe-sel0";
++			gpio-export,output = <1>;
++			gpios = <&pio 24 GPIO_ACTIVE_HIGH>;
++		};
++	};
++
++	leds {
++		compatible = "gpio-leds";
++
++		led_power: led-power {
++			label = "green:power";
++			color = <LED_COLOR_ID_GREEN>;
++			function = LED_FUNCTION_POWER;
++			gpios = <&pio 10 GPIO_ACTIVE_LOW>;
++			default-state = "on";
++		};
++
++		led_5g: led-cellular-5g {
++			label = "green:5g";
++			color = <LED_COLOR_ID_GREEN>;
++			function = LED_FUNCTION_INDICATOR;
++			function-enumerator = <0>;
++			gpios = <&pio 11 GPIO_ACTIVE_LOW>;
++		};
++
++		led_4g: led-cellular-4g {
++			label = "green:4g";
++			color = <LED_COLOR_ID_GREEN>;
++			function = LED_FUNCTION_INDICATOR;
++			function-enumerator = <1>;
++			gpios = <&pio 12 GPIO_ACTIVE_LOW>;
++		};
++
++		led_wifi: led-wifi {
++			label = "green:wifi";
++			color = <LED_COLOR_ID_GREEN>;
++			function = LED_FUNCTION_WLAN;
++			gpios = <&pio 13 GPIO_ACTIVE_LOW>;
++		};
++	};
++
++	thermal-zones {
++		cpu-thermal {
++			polling-delay-passive = <1000>;
++			polling-delay = <1000>;
++			thermal-sensors = <&thermal 0>;
++
++			trips {
++				cpu_trip_crit: crit {
++					temperature = <125000>;
++					hysteresis = <2000>;
++					type = "critical";
++				};
++
++				cpu_trip_hot: hot {
++					temperature = <120000>;
++					hysteresis = <2000>;
++					type = "hot";
++				};
++
++				cpu_trip_active_high: active-high {
++					temperature = <115000>;
++					hysteresis = <2000>;
++					type = "active";
++				};
++
++				cpu_trip_active_med: active-med {
++					temperature = <85000>;
++					hysteresis = <2000>;
++					type = "active";
++				};
++
++				cpu_trip_active_low: active-low {
++					temperature = <60000>;
++					hysteresis = <2000>;
++					type = "active";
++				};
++			};
++
++			cooling-maps {
++				cpu-active-high {
++					cooling-device = <&fan 3 3>;
++					trip = <&cpu_trip_active_high>;
++				};
++
++				cpu-active-med {
++					cooling-device = <&fan 2 2>;
++					trip = <&cpu_trip_active_med>;
++				};
++
++				cpu-active-low {
++					cooling-device = <&fan 1 1>;
++					trip = <&cpu_trip_active_low>;
++				};
++			};
++		};
++	};
++
++	timer {
++		compatible = "arm,armv8-timer";
++		interrupt-parent = <&gic>;
++		interrupts = <GIC_PPI 13 IRQ_TYPE_LEVEL_LOW>,
++			     <GIC_PPI 14 IRQ_TYPE_LEVEL_LOW>,
++			     <GIC_PPI 11 IRQ_TYPE_LEVEL_LOW>,
++			     <GIC_PPI 10 IRQ_TYPE_LEVEL_LOW>;
++	};
++
++	trng {
++		compatible = "mediatek,mt7981-rng";
++	};
++
++	soc {
++		#address-cells = <2>;
++		#size-cells = <2>;
++		compatible = "simple-bus";
++		ranges;
++
++		gic: interrupt-controller@c000000 {
++			compatible = "arm,gic-v3";
++			reg = <0x0 0xc000000 0x0 0x40000>,
++			      <0x0 0xc080000 0x0 0x200000>;
++			interrupt-parent = <&gic>;
++			interrupts = <GIC_PPI 9 IRQ_TYPE_LEVEL_HIGH>;
++			interrupt-controller;
++			#interrupt-cells = <3>;
++		};
++
++		infracfg: clock-controller@10001000 {
++			compatible = "mediatek,mt7981-infracfg", "syscon";
++			reg = <0x0 0x10001000 0x0 0x1000>;
++			#clock-cells = <1>;
++		};
++
++		topckgen: clock-controller@1001b000 {
++			compatible = "mediatek,mt7981-topckgen", "syscon";
++			reg = <0x0 0x1001b000 0x0 0x1000>;
++			#clock-cells = <1>;
++		};
++
++		watchdog: watchdog@1001c000 {
++			compatible = "mediatek,mt7986-wdt";
++			reg = <0x0 0x1001c000 0x0 0x1000>;
++			interrupts = <GIC_SPI 110 IRQ_TYPE_LEVEL_HIGH>;
++			#reset-cells = <1>;
++			status = "okay";
++		};
++
++		apmixedsys: clock-controller@1001e000 {
++			compatible = "mediatek,mt7981-apmixedsys", "syscon";
++			reg = <0x0 0x1001e000 0x0 0x1000>;
++			#clock-cells = <1>;
++		};
++
++		pwm: pwm@10048000 {
++			compatible = "mediatek,mt7981-pwm";
++			reg = <0x0 0x10048000 0x0 0x1000>;
++			clocks = <&infracfg 14>, <&infracfg 13>, <&infracfg 15>,
++				 <&infracfg 16>, <&infracfg 17>;
++			clock-names = "top", "main", "pwm1", "pwm2", "pwm3";
++			#pwm-cells = <2>;
++		};
++
++		crypto: crypto@10320000 {
++			compatible = "inside-secure,safexcel-eip97";
++			reg = <0x0 0x10320000 0x0 0x40000>;
++			interrupts = <GIC_SPI 116 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 117 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 118 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 119 IRQ_TYPE_LEVEL_HIGH>;
++			interrupt-names = "ring0", "ring1", "ring2", "ring3";
++			clocks = <&topckgen 66>;
++			clock-names = "top_eip97_ck";
++			assigned-clocks = <&topckgen 99>;
++			assigned-clock-parents = <&topckgen 21>;
++		};
++
++		uart0: serial@11002000 {
++			compatible = "mediatek,mt7981-uart", "mediatek,mt6577-uart";
++			reg = <0x0 0x11002000 0x0 0x100>;
++			interrupts = <GIC_SPI 123 IRQ_TYPE_LEVEL_HIGH>;
++			interrupt-names = "uart", "wakeup";
++			clocks = <&infracfg 1>, <&infracfg 31>;
++			clock-names = "baud", "bus";
++			pinctrl-0 = <&uart0_pins>;
++			pinctrl-names = "default";
++			status = "okay";
++		};
++
++		uart1: serial@11003000 {
++			compatible = "mediatek,mt7981-uart", "mediatek,mt6577-uart";
++			reg = <0x0 0x11003000 0x0 0x100>;
++			interrupts = <GIC_SPI 124 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&infracfg 2>, <&infracfg 32>;
++			clock-names = "baud", "bus";
++			status = "disabled";
++		};
++
++		uart2: serial@11004000 {
++			compatible = "mediatek,mt7981-uart", "mediatek,mt6577-uart";
++			reg = <0x0 0x11004000 0x0 0x100>;
++			interrupts = <GIC_SPI 125 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&infracfg 3>, <&infracfg 33>;
++			clock-names = "baud", "bus";
++			status = "disabled";
++		};
++
++		i2c0: i2c@11007000 {
++			compatible = "mediatek,mt7981-i2c";
++			reg = <0x0 0x11007000 0x0 0x1000>,
++			      <0x0 0x10217080 0x0 0x80>;
++			interrupts = <GIC_SPI 136 IRQ_TYPE_LEVEL_HIGH>;
++			clock-div = <1>;
++			clocks = <&infracfg 30>, <&infracfg 26>, <&infracfg 51>,
++				 <&infracfg 52>;
++			clock-names = "main", "dma", "arb", "pmic";
++			#address-cells = <1>;
++			#size-cells = <0>;
++			status = "disabled";
++		};
++
++		thermal: thermal@1100c800 {
++			#thermal-sensor-cells = <1>;
++			compatible = "mediatek,mt7981-thermal", "mediatek,mt7986-thermal";
++			reg = <0x0 0x1100c800 0x0 0x800>;
++			interrupts = <GIC_SPI 138 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&infracfg 29>, <&infracfg 48>;
++			clock-names = "therm", "auxadc";
++			mediatek,auxadc = <&auxadc>;
++			mediatek,apmixedsys = <&apmixedsys>;
++			nvmem-cells = <&thermal_calibration>;
++			nvmem-cell-names = "calibration-data";
++		};
++
++		auxadc: adc@1100d000 {
++			compatible = "mediatek,mt7981-auxadc", "mediatek,mt7986-auxadc",
++				     "mediatek,mt7622-auxadc";
++			reg = <0x0 0x1100d000 0x0 0x1000>;
++			clocks = <&infracfg 48>, <&infracfg 49>;
++			clock-names = "main", "32k";
++			#io-channel-cells = <1>;
++		};
++
++		spi2: spi@11009000 {
++			compatible = "mediatek,mt7981-spi-ipm", "mediatek,spi-ipm";
++			reg = <0x0 0x11009000 0x0 0x1000>;
++			interrupts = <GIC_SPI 142 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&topckgen 2>, <&topckgen 78>, <&infracfg 34>,
++				 <&infracfg 35>;
++			clock-names = "parent-clk", "sel-clk", "spi-clk", "hclk";
++			#address-cells = <1>;
++			#size-cells = <0>;
++			status = "disabled";
++		};
++
++		spi0: spi@1100a000 {
++			compatible = "mediatek,mt7981-spi-ipm", "mediatek,spi-ipm";
++			reg = <0x0 0x1100a000 0x0 0x1000>;
++			interrupts = <GIC_SPI 140 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&topckgen 2>, <&topckgen 78>, <&infracfg 39>,
++				 <&infracfg 41>;
++			clock-names = "parent-clk", "sel-clk", "spi-clk", "hclk";
++			#address-cells = <1>;
++			#size-cells = <0>;
++			pinctrl-0 = <&spi0_flash_pins>;
++			pinctrl-names = "default";
++			status = "okay";
++
++			spi_nand: flash@0 {
++				compatible = "spi-nand";
++				reg = <0>;
++				spi-max-frequency = <52000000>;
++				spi-tx-bus-width = <4>;
++				spi-rx-bus-width = <4>;
++				spi-cal-enable;
++				spi-cal-mode = "read-data";
++				spi-cal-datalen = <7>;
++				spi-cal-data = [53 50 49 4e 41 4e 44];
++				spi-cal-addrlen = <5>;
++				spi-cal-addr = <0 0 0 0 0>;
++				mediatek,nmbm;
++				mediatek,bmt-max-ratio = <1>;
++				mediatek,bmt-max-reserved-blocks = <64>;
++
++				partitions {
++					compatible = "fixed-partitions";
++					#address-cells = <1>;
++					#size-cells = <1>;
++
++					partition@0 {
++						label = "BL2";
++						reg = <0x0 0x100000>;
++						read-only;
++					};
++
++					partition@100000 {
++						label = "u-boot-env";
++						reg = <0x100000 0x80000>;
++					};
++
++					partition@180000 {
++						label = "factory";
++						reg = <0x180000 0x180000>;
++						read-only;
++
++						nvmem-layout {
++							compatible = "fixed-layout";
++							#address-cells = <1>;
++							#size-cells = <1>;
++
++							eeprom_factory_0: eeprom@0 {
++								reg = <0x0 0x1000>;
++							};
++						};
++					};
++
++					partition@300000 {
++						label = "bdinfo";
++						reg = <0x300000 0x80000>;
++						read-only;
++
++						nvmem-layout {
++							compatible = "fixed-layout";
++							#address-cells = <1>;
++							#size-cells = <1>;
++
++							macaddr_bdinfo_9: macaddr@9 {
++								compatible = "mac-base";
++								reg = <0x9 0x6>;
++								#nvmem-cell-cells = <1>;
++							};
++						};
++					};
++
++					partition@380000 {
++						label = "FIP";
++						reg = <0x380000 0x200000>;
++						read-only;
++					};
++
++					partition@580000 {
++						label = "ubi";
++						reg = <0x580000 0x1da80000>;
++						compatible = "linux,ubi";
++					};
++				};
++			};
++		};
++
++		spi1: spi@1100b000 {
++			compatible = "mediatek,mt7981-spi-ipm", "mediatek,spi-ipm";
++			reg = <0x0 0x1100b000 0x0 0x1000>;
++			interrupts = <GIC_SPI 141 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&topckgen 2>, <&topckgen 78>, <&infracfg 40>,
++				 <&infracfg 42>;
++			clock-names = "parent-clk", "sel-clk", "spi-clk", "hclk";
++			#address-cells = <1>;
++			#size-cells = <0>;
++			status = "disabled";
++		};
++
++		pcie: pcie@11280000 {
++			compatible = "mediatek,mt7981-pcie", "mediatek,mt8192-pcie";
++			device_type = "pci";
++			reg = <0x0 0x11280000 0x0 0x4000>;
++			reg-names = "pcie-mac";
++			#address-cells = <3>;
++			#size-cells = <2>;
++			interrupts = <GIC_SPI 168 IRQ_TYPE_LEVEL_HIGH>;
++			bus-range = <0x00 0xff>;
++			ranges = <0x82000000 0 0x20000000 0 0x20000000 0 0x10000000>;
++			status = "disabled";
++			clocks = <&infracfg 57>, <&infracfg 58>, <&infracfg 59>,
++				 <&infracfg 60>;
++			phys = <&u3port0 2>;
++			phy-names = "pcie-phy";
++		};
++
++		pio: pinctrl@11d00000 {
++			compatible = "mediatek,mt7981-pinctrl";
++			reg = <0x0 0x11d00000 0x0 0x1000>,
++			      <0x0 0x11c00000 0x0 0x1000>,
++			      <0x0 0x11c10000 0x0 0x1000>,
++			      <0x0 0x11d20000 0x0 0x1000>,
++			      <0x0 0x11e00000 0x0 0x1000>,
++			      <0x0 0x11e20000 0x0 0x1000>,
++			      <0x0 0x11f00000 0x0 0x1000>,
++			      <0x0 0x11f10000 0x0 0x1000>,
++			      <0x0 0x1000b000 0x0 0x1000>;
++			reg-names = "gpio", "iocfg_rt", "iocfg_rm", "iocfg_rb",
++				    "iocfg_lb", "iocfg_bl", "iocfg_tm",
++				    "iocfg_tl", "eint";
++			interrupt-controller;
++			interrupts = <GIC_SPI 225 IRQ_TYPE_LEVEL_HIGH>;
++			interrupt-parent = <&gic>;
++			gpio-ranges = <&pio 0 0 57>;
++			gpio-controller;
++			#gpio-cells = <2>;
++			#interrupt-cells = <2>;
++
++			mdc-mdio-pins {
++				mux {
++					function = "eth";
++					groups = "smi_mdc_mdio";
++				};
++			};
++
++			uart0_pins: uart0-pins {
++				mux {
++					function = "uart";
++					groups = "uart0";
++				};
++			};
++
++			wifi_dbdc_pins: wifi-dbdc-pins {
++				mux {
++					function = "eth";
++					groups = "wf0_mode1";
++				};
++
++				conf {
++					pins = "WF_HB1", "WF_HB2", "WF_HB3",
++					       "WF_HB4", "WF_HB0", "WF_HB0_B",
++					       "WF_HB5", "WF_HB6", "WF_HB7",
++					       "WF_HB8", "WF_HB9", "WF_HB10",
++					       "WF_TOP_CLK", "WF_TOP_DATA",
++					       "WF_XO_REQ", "WF_CBA_RESETB",
++					       "WF_DIG_RESETB";
++					drive-strength = <4>;
++				};
++			};
++
++			spi0_flash_pins: spi0-pins {
++				mux {
++					function = "spi";
++					groups = "spi0", "spi0_wp_hold";
++				};
++
++				conf-pu {
++					pins = "SPI0_CS", "SPI0_HOLD", "SPI0_WP";
++					drive-strength = <8>;
++					bias-pull-up = <MTK_PUPD_SET_R1R0_11>;
++				};
++
++				conf-pd {
++					pins = "SPI0_CLK", "SPI0_MOSI", "SPI0_MISO";
++					drive-strength = <8>;
++					bias-pull-down = <MTK_PUPD_SET_R1R0_11>;
++				};
++			};
++		};
++
++		efuse@11f20000 {
++			compatible = "mediatek,mt7981-efuse", "mediatek,efuse";
++			reg = <0x0 0x11f20000 0x0 0x1000>;
++			#address-cells = <1>;
++			#size-cells = <1>;
++
++			thermal_calibration: thermal-calib@274 {
++				reg = <0x274 0xc>;
++			};
++
++			phy_calibration: phy-calib@8dc {
++				reg = <0x8dc 0x10>;
++			};
++		};
++
++		ethsys: clock-controller@15000000 {
++			compatible = "mediatek,mt7981-ethsys", "syscon";
++			reg = <0x0 0x15000000 0x0 0x1000>;
++			#clock-cells = <1>;
++			#reset-cells = <1>;
++		};
++
++		wed: wed@15010000 {
++			compatible = "mediatek,mt7981-wed", "mediatek,mt7986-wed",
++				     "syscon";
++			reg = <0x0 0x15010000 0x0 0x1000>;
++			interrupt-parent = <&gic>;
++			interrupts = <GIC_SPI 205 IRQ_TYPE_LEVEL_HIGH>;
++			memory-region = <&wo_emi0>, <&wo_data>;
++			memory-region-names = "wo-emi", "wo-data";
++		};
++
++		eth: ethernet@15100000 {
++			compatible = "mediatek,mt7981-eth";
++			reg = <0x0 0x15100000 0x0 0x80000>;
++			#address-cells = <1>;
++			#size-cells = <0>;
++			interrupts = <GIC_SPI 196 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 197 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 198 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 199 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&ethsys 0>, <&ethsys 1>, <&ethsys 2>, <&ethsys 3>,
++				 <&sgmiisys0 0>, <&sgmiisys0 1>, <&sgmiisys0 2>,
++				 <&sgmiisys0 3>, <&sgmiisys1 0>, <&sgmiisys1 1>,
++				 <&sgmiisys1 2>, <&sgmiisys1 3>, <&topckgen 64>,
++				 <&topckgen 93>, <&topckgen 94>;
++			clock-names = "fe", "gp2", "gp1", "wocpu0",
++				      "sgmii_tx250m", "sgmii_rx250m",
++				      "sgmii_cdr_ref", "sgmii_cdr_fb",
++				      "sgmii2_tx250m", "sgmii2_rx250m",
++				      "sgmii2_cdr_ref", "sgmii2_cdr_fb",
++				      "sgmii_ck", "netsys0", "netsys1";
++			assigned-clocks = <&topckgen 96>, <&topckgen 97>;
++			assigned-clock-parents = <&topckgen 27>, <&topckgen 34>;
++			mediatek,ethsys = <&ethsys>;
++			mediatek,sgmiisys = <&sgmiisys0>, <&sgmiisys1>;
++			mediatek,infracfg = <&topmisc>;
++			mediatek,wed = <&wed>;
++			status = "okay";
++
++			mdio: mdio-bus {
++				#address-cells = <1>;
++				#size-cells = <0>;
++
++				int_gbe_phy: ethernet-phy@0 {
++					reg = <0>;
++					compatible = "ethernet-phy-ieee802.3-c22";
++					phy-mode = "gmii";
++					phy-is-integrated;
++					nvmem-cells = <&phy_calibration>;
++					nvmem-cell-names = "phy-cal-data";
++				};
++
++				/* MT7531AE：1 WAN + 3 LAN 全部通过此交换机引出 */
++				switch@1f {
++					compatible = "mediatek,mt7531";
++					reg = <31>;
++					reset-gpios = <&pio 39 GPIO_ACTIVE_HIGH>;
++					interrupt-controller;
++					#interrupt-cells = <1>;
++					interrupt-parent = <&pio>;
++					interrupts = <38 IRQ_TYPE_LEVEL_HIGH>;
++
++					ports {
++						#address-cells = <1>;
++						#size-cells = <0>;
++
++						port@0 {
++							reg = <0>;
++							label = "wan";
++						};
++
++						port@1 {
++							reg = <1>;
++							label = "lan1";
++						};
++
++						port@2 {
++							reg = <2>;
++							label = "lan2";
++						};
++
++						port@3 {
++							reg = <3>;
++							label = "lan3";
++						};
++
++						port@6 {
++							reg = <6>;
++							label = "cpu";
++							ethernet = <&gmac0>;
++							phy-mode = "2500base-x";
++
++							fixed-link {
++								speed = <2500>;
++								full-duplex;
++								pause;
++							};
++						};
++					};
++				};
++			};
++
++			gmac0: mac@0 {
++				compatible = "mediatek,eth-mac";
++				reg = <0>;
++				phy-mode = "2500base-x";
++				nvmem-cells = <&macaddr_bdinfo_9 0>;
++				nvmem-cell-names = "mac-address";
++
++				fixed-link {
++					speed = <2500>;
++					full-duplex;
++					pause;
++				};
++			};
++		};
++
++		wdma: wdma@15104800 {
++			compatible = "mediatek,wed-wdma";
++			reg = <0x0 0x15104800 0x0 0x400>,
++			      <0x0 0x15104c00 0x0 0x400>;
++		};
++
++		sgmiisys0: syscon@10060000 {
++			compatible = "mediatek,mt7981-sgmiisys_0",
++				     "mediatek,mt7986-sgmiisys_0", "syscon";
++			reg = <0x0 0x10060000 0x0 0x1000>;
++			mediatek,pnswap;
++			#clock-cells = <1>;
++		};
++
++		sgmiisys1: syscon@10070000 {
++			compatible = "mediatek,mt7981-sgmiisys_1",
++				     "mediatek,mt7986-sgmiisys_1", "syscon";
++			reg = <0x0 0x10070000 0x0 0x1000>;
++			#clock-cells = <1>;
++		};
++
++		topmisc: topmisc@11d10000 {
++			compatible = "mediatek,mt7981-topmisc", "syscon";
++			reg = <0x0 0x11d10000 0x0 0x10000>;
++			#clock-cells = <1>;
++		};
++
++		mmc0: mmc@11230000 {
++			compatible = "mediatek,mt7986-mmc", "mediatek,mt7981-mmc";
++			reg = <0x0 0x11230000 0x0 0x1000>,
++			      <0x0 0x11c20000 0x0 0x1000>;
++			interrupts = <GIC_SPI 143 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&infracfg 44>, <&infracfg 45>, <&infracfg 47>,
++				 <&infracfg 46>;
++			assigned-clocks = <&topckgen 84>, <&topckgen 85>;
++			assigned-clock-parents = <&topckgen 2>, <&topckgen 28>;
++			clock-names = "source", "hclk", "axi_cg", "ahb_cg";
++			status = "disabled";
++		};
++
++		wed_pcie: wed_pcie@10003000 {
++			compatible = "mediatek,wed_pcie";
++			reg = <0x0 0x10003000 0x0 0x10>;
++		};
++
++		consys: consys@10000000 {
++			compatible = "mediatek,mt7981-consys";
++			reg = <0x0 0x10000000 0x0 0x8600000>;
++			memory-region = <&wmcpu_emi>;
++		};
++
++		xhci: usb@11200000 {
++			compatible = "mediatek,mt7986-xhci", "mediatek,mtk-xhci";
++			reg = <0x0 0x11200000 0x0 0x2e00>,
++			      <0x0 0x11203e00 0x0 0x100>;
++			reg-names = "mac", "ippc";
++			interrupts = <GIC_SPI 173 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&infracfg 55>, <&infracfg 56>, <&infracfg 53>,
++				 <&infracfg 54>, <&topckgen 107>;
++			clock-names = "sys_ck", "ref_ck", "mcu_ck", "dma_ck",
++				      "xhci_ck";
++			/* 启用 USB3.0：移除 u3p-dis-msk */
++			phys = <&u2port0 3>, <&u3port0 4>;
++			vusb33-supply = <&reg_3p3v>;
++			status = "okay";
++		};
++
++		usb_phy: usb-phy@11e10000 {
++			compatible = "mediatek,mt7981", "mediatek,generic-tphy-v2";
++			#address-cells = <1>;
++			#size-cells = <1>;
++			ranges = <0x0 0x0 0x11e10000 0x1700>;
++			status = "okay";
++
++			u2port0: usb-phy@0 {
++				reg = <0x0 0x700>;
++				clocks = <&topckgen 108>;
++				clock-names = "ref";
++				#phy-cells = <1>;
++			};
++
++			u3port0: usb-phy@700 {
++				reg = <0x700 0x900>;
++				clocks = <&topckgen 100>;
++				clock-names = "ref";
++				#phy-cells = <1>;
++				mediatek,syscon-type = <&topmisc 0x218 0x0>;
++				status = "okay";
++			};
++		};
++
++		wifi: wifi@18000000 {
++			compatible = "mediatek,mt7981-wmac";
++			pinctrl-0 = <&wifi_dbdc_pins>;
++			pinctrl-names = "dbdc";
++			reg = <0x0 0x18000000 0x0 0x1000000>,
++			      <0x0 0x10003000 0x0 0x1000>,
++			      <0x0 0x11d10000 0x0 0x1000>;
++			interrupts = <GIC_SPI 213 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 214 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 215 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 216 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&topckgen 95>, <&topckgen 92>;
++			clock-names = "mcu", "ap2conn";
++			resets = <&watchdog 23>;
++			reset-names = "consys";
++			memory-region = <&wmcpu_emi>;
++			status = "okay";
++			#address-cells = <1>;
++			#size-cells = <0>;
++			nvmem-cells = <&eeprom_factory_0>;
++			nvmem-cell-names = "eeprom";
++
++			band@0 {
++				reg = <0>;
++				nvmem-cells = <&macaddr_bdinfo_9 2>;
++				nvmem-cell-names = "mac-address";
++			};
++
++			band@1 {
++				reg = <1>;
++				nvmem-cells = <&macaddr_bdinfo_9 3>;
++				nvmem-cell-names = "mac-address";
++			};
++		};
++	};
++};
+
+From 8d2f1f3c24c49772b4437208ee0d6dafa6d3ac48 Mon Sep 17 00:00:00 2001
+From: tuqipei <tuqipei@qq.com>
+Date: Thu, 24 Dec 2026 13:55:18 +0800
+Subject: [PATCH 04/33] Add files via upload
+
+---
+ .../arch/arm/dts/mt7981b-nradio-c8-660.dts    | 897 ++++--------------
+ 1 file changed, 176 insertions(+), 721 deletions(-)
+
+diff --git a/uboot-mtk-20250711/arch/arm/dts/mt7981b-nradio-c8-660.dts b/uboot-mtk-20250711/arch/arm/dts/mt7981b-nradio-c8-660.dts
+index cc00b8d2c..dd7ff91ea 100644
+--- a/uboot-mtk-20250711/arch/arm/dts/mt7981b-nradio-c8-660.dts
++++ b/uboot-mtk-20250711/arch/arm/dts/mt7981b-nradio-c8-660.dts
+@@ -1,113 +1,29 @@
+-//SPDX-License-Identifier: GPL-2.0-or-later OR MIT
+-// NRadio C8-660 (WT9103) 128MB SPI-NAND
+-// Based on official NRadio DTS + hanwckf/immortalwrt-mt798x network config
+-// Hardware: MT7981B + MT7531 switch  + MT7976CN WiFi
++// SPDX-License-Identifier: GPL-2.0-or-later OR MIT
++
+ /dts-v1/;
+ 
++#include "mt7981b.dtsi"
++
+ / {
+-	#address-cells = <2>;
+-	#size-cells = <2>;
++	model = "NRadio C8-660";
+ 	compatible = "nradio,c8-660", "mediatek,mt7981";
+-	model = "NRadio C8-660 (MT7981BA / MT7976CN / MT7531AE / RG200U-CN)";
+-	interrupt-parent = <&gic>;
+ 
+ 	aliases {
+-		serial0 = &uart0;
++		label-mac-device = &gmac0;
+ 		led-boot = &led_power;
+ 		led-failsafe = &led_power;
+ 		led-running = &led_power;
+ 		led-upgrade = &led_power;
+-		label-mac-device = &gmac0;
++		serial0 = &uart0;
+ 	};
+ 
+ 	chosen {
+ 		stdout-path = "serial0:115200n8";
+-		u-boot,bootconf = "config-1";
+-		u-boot,version = "2025.07.1-Mediatek";
+ 	};
+ 
+ 	memory@40000000 {
+ 		device_type = "memory";
+-		reg = <0x0 0x40000000 0x0 0x10000000>; /* 256MiB QN3B128M16H-18A */
+-	};
+-
+-	oscillator-40m {
+-		compatible = "fixed-clock";
+-		#clock-cells = <0>;
+-		clock-frequency = <40000000>;
+-		clock-output-names = "clkxtal";
+-	};
+-
+-	cpus {
+-		#address-cells = <1>;
+-		#size-cells = <0>;
+-
+-		cpu@0 {
+-			device_type = "cpu";
+-			compatible = "arm,cortex-a53";
+-			reg = <0>;
+-			enable-method = "psci";
+-		};
+-
+-		cpu@1 {
+-			device_type = "cpu";
+-			compatible = "arm,cortex-a53";
+-			reg = <1>;
+-			enable-method = "psci";
+-		};
+-	};
+-
+-	psci {
+-		compatible = "arm,psci-1.0";
+-		method = "smc";
+-	};
+-
+-	reserved-memory {
+-		#address-cells = <2>;
+-		#size-cells = <2>;
+-		ranges;
+-
+-		ramoops@42ff0000 {
+-			compatible = "ramoops";
+-			reg = <0x0 0x42ff0000 0x0 0x10000>;
+-			record-size = <0x1000>;
+-		};
+-
+-		secmon@43000000 {
+-			reg = <0x0 0x43000000 0x0 0x30000>;
+-			no-map;
+-		};
+-
+-		wmcpu-reserved@47c80000 {
+-			reg = <0x0 0x47c80000 0x0 0x100000>;
+-			no-map;
+-		};
+-
+-		wo-emi@47d80000 {
+-			reg = <0x0 0x47d80000 0x0 0x40000>;
+-			no-map;
+-		};
+-
+-		wo-data@47dc0000 {
+-			reg = <0x0 0x47dc0000 0x0 0x240000>;
+-			no-map;
+-		};
+-	};
+-
+-	regulator-3p3v {
+-		compatible = "regulator-fixed";
+-		regulator-name = "fixed-3.3V";
+-		regulator-min-microvolt = <3300000>;
+-		regulator-max-microvolt = <3300000>;
+-		regulator-boot-on;
+-		regulator-always-on;
+-	};
+-
+-	pwm-fan {
+-		compatible = "pwm-fan";
+-		cooling-levels = <0 128 192 255>;
+-		#cooling-cells = <2>;
+-		status = "disabled";
++		reg = <0x0 0x40000000 0x0 0x10000000>; /* 256MiB */
+ 	};
+ 
+ 	gpio-keys {
+@@ -146,709 +62,248 @@
+ 		compatible = "gpio-leds";
+ 
+ 		led_power: led-power {
+-			label = "green:power";
+-			color = <LED_COLOR_ID_GREEN>;
++			color = <LED_COLOR_ID_BLUE>;
+ 			function = LED_FUNCTION_POWER;
+ 			gpios = <&pio 10 GPIO_ACTIVE_LOW>;
+-			default-state = "on";
+ 		};
+ 
+-		led_5g: led-cellular-5g {
+-			label = "green:5g";
+-			color = <LED_COLOR_ID_GREEN>;
++		led-cellular-5g {
++			color = <LED_COLOR_ID_BLUE>;
+ 			function = LED_FUNCTION_INDICATOR;
+ 			function-enumerator = <0>;
+ 			gpios = <&pio 11 GPIO_ACTIVE_LOW>;
+ 		};
+ 
+-		led_4g: led-cellular-4g {
+-			label = "green:4g";
+-			color = <LED_COLOR_ID_GREEN>;
++		led-cellular-4g {
++			color = <LED_COLOR_ID_BLUE>;
+ 			function = LED_FUNCTION_INDICATOR;
+ 			function-enumerator = <1>;
+ 			gpios = <&pio 12 GPIO_ACTIVE_LOW>;
+ 		};
+ 
+-		led_wifi: led-wifi {
+-			label = "green:wifi";
+-			color = <LED_COLOR_ID_GREEN>;
++		led-wifi {
++			color = <LED_COLOR_ID_BLUE>;
+ 			function = LED_FUNCTION_WLAN;
+ 			gpios = <&pio 13 GPIO_ACTIVE_LOW>;
+ 		};
+ 	};
++};
+ 
+-	thermal-zones {
+-		cpu-thermal {
+-			polling-delay-passive = <1000>;
+-			polling-delay = <1000>;
+-			thermal-sensors = <&thermal 0>;
+-
+-			trips {
+-				cpu_trip_crit: crit {
+-					temperature = <125000>;
+-					hysteresis = <2000>;
+-					type = "critical";
+-				};
+-
+-				cpu_trip_hot: hot {
+-					temperature = <120000>;
+-					hysteresis = <2000>;
+-					type = "hot";
+-				};
+-
+-				cpu_trip_active_high: active-high {
+-					temperature = <115000>;
+-					hysteresis = <2000>;
+-					type = "active";
+-				};
++&uart0 {
++	status = "okay";
++};
+ 
+-				cpu_trip_active_med: active-med {
+-					temperature = <85000>;
+-					hysteresis = <2000>;
+-					type = "active";
+-				};
++&watchdog {
++	status = "okay";
++};
+ 
+-				cpu_trip_active_low: active-low {
+-					temperature = <60000>;
+-					hysteresis = <2000>;
+-					type = "active";
+-				};
+-			};
++&eth {
++	status = "okay";
+ 
+-			cooling-maps {
+-				cpu-active-high {
+-					cooling-device = <&fan 3 3>;
+-					trip = <&cpu_trip_active_high>;
+-				};
++	gmac0: mac@0 {
++		compatible = "mediatek,eth-mac";
++		reg = <0>;
++		phy-mode = "2500base-x";
+ 
+-				cpu-active-med {
+-					cooling-device = <&fan 2 2>;
+-					trip = <&cpu_trip_active_med>;
+-				};
++		nvmem-cells = <&macaddr_bdinfo_9 0>;
++		nvmem-cell-names = "mac-address";
+ 
+-				cpu-active-low {
+-					cooling-device = <&fan 1 1>;
+-					trip = <&cpu_trip_active_low>;
+-				};
+-			};
++		fixed-link {
++			speed = <2500>;
++			full-duplex;
++			pause;
+ 		};
+ 	};
+ 
+-	timer {
+-		compatible = "arm,armv8-timer";
+-		interrupt-parent = <&gic>;
+-		interrupts = <GIC_PPI 13 IRQ_TYPE_LEVEL_LOW>,
+-			     <GIC_PPI 14 IRQ_TYPE_LEVEL_LOW>,
+-			     <GIC_PPI 11 IRQ_TYPE_LEVEL_LOW>,
+-			     <GIC_PPI 10 IRQ_TYPE_LEVEL_LOW>;
+-	};
+-
+-	trng {
+-		compatible = "mediatek,mt7981-rng";
+-	};
++	mdio: mdio-bus {
++		#address-cells = <1>;
++		#size-cells = <0>;
+ 
+-	soc {
+-		#address-cells = <2>;
+-		#size-cells = <2>;
+-		compatible = "simple-bus";
+-		ranges;
+-
+-		gic: interrupt-controller@c000000 {
+-			compatible = "arm,gic-v3";
+-			reg = <0x0 0xc000000 0x0 0x40000>,
+-			      <0x0 0xc080000 0x0 0x200000>;
+-			interrupt-parent = <&gic>;
+-			interrupts = <GIC_PPI 9 IRQ_TYPE_LEVEL_HIGH>;
++		switch@1f {
++			compatible = "mediatek,mt7531";
++			reg = <31>;
++			reset-gpios = <&pio 39 GPIO_ACTIVE_HIGH>;
+ 			interrupt-controller;
+-			#interrupt-cells = <3>;
+-		};
+-
+-		infracfg: clock-controller@10001000 {
+-			compatible = "mediatek,mt7981-infracfg", "syscon";
+-			reg = <0x0 0x10001000 0x0 0x1000>;
+-			#clock-cells = <1>;
+-		};
+-
+-		topckgen: clock-controller@1001b000 {
+-			compatible = "mediatek,mt7981-topckgen", "syscon";
+-			reg = <0x0 0x1001b000 0x0 0x1000>;
+-			#clock-cells = <1>;
+-		};
+-
+-		watchdog: watchdog@1001c000 {
+-			compatible = "mediatek,mt7986-wdt";
+-			reg = <0x0 0x1001c000 0x0 0x1000>;
+-			interrupts = <GIC_SPI 110 IRQ_TYPE_LEVEL_HIGH>;
+-			#reset-cells = <1>;
+-			status = "okay";
+-		};
+-
+-		apmixedsys: clock-controller@1001e000 {
+-			compatible = "mediatek,mt7981-apmixedsys", "syscon";
+-			reg = <0x0 0x1001e000 0x0 0x1000>;
+-			#clock-cells = <1>;
+-		};
+-
+-		pwm: pwm@10048000 {
+-			compatible = "mediatek,mt7981-pwm";
+-			reg = <0x0 0x10048000 0x0 0x1000>;
+-			clocks = <&infracfg 14>, <&infracfg 13>, <&infracfg 15>,
+-				 <&infracfg 16>, <&infracfg 17>;
+-			clock-names = "top", "main", "pwm1", "pwm2", "pwm3";
+-			#pwm-cells = <2>;
+-		};
+-
+-		crypto: crypto@10320000 {
+-			compatible = "inside-secure,safexcel-eip97";
+-			reg = <0x0 0x10320000 0x0 0x40000>;
+-			interrupts = <GIC_SPI 116 IRQ_TYPE_LEVEL_HIGH>,
+-				     <GIC_SPI 117 IRQ_TYPE_LEVEL_HIGH>,
+-				     <GIC_SPI 118 IRQ_TYPE_LEVEL_HIGH>,
+-				     <GIC_SPI 119 IRQ_TYPE_LEVEL_HIGH>;
+-			interrupt-names = "ring0", "ring1", "ring2", "ring3";
+-			clocks = <&topckgen 66>;
+-			clock-names = "top_eip97_ck";
+-			assigned-clocks = <&topckgen 99>;
+-			assigned-clock-parents = <&topckgen 21>;
+-		};
+-
+-		uart0: serial@11002000 {
+-			compatible = "mediatek,mt7981-uart", "mediatek,mt6577-uart";
+-			reg = <0x0 0x11002000 0x0 0x100>;
+-			interrupts = <GIC_SPI 123 IRQ_TYPE_LEVEL_HIGH>;
+-			interrupt-names = "uart", "wakeup";
+-			clocks = <&infracfg 1>, <&infracfg 31>;
+-			clock-names = "baud", "bus";
+-			pinctrl-0 = <&uart0_pins>;
+-			pinctrl-names = "default";
+-			status = "okay";
+-		};
+-
+-		uart1: serial@11003000 {
+-			compatible = "mediatek,mt7981-uart", "mediatek,mt6577-uart";
+-			reg = <0x0 0x11003000 0x0 0x100>;
+-			interrupts = <GIC_SPI 124 IRQ_TYPE_LEVEL_HIGH>;
+-			clocks = <&infracfg 2>, <&infracfg 32>;
+-			clock-names = "baud", "bus";
+-			status = "disabled";
+-		};
+-
+-		uart2: serial@11004000 {
+-			compatible = "mediatek,mt7981-uart", "mediatek,mt6577-uart";
+-			reg = <0x0 0x11004000 0x0 0x100>;
+-			interrupts = <GIC_SPI 125 IRQ_TYPE_LEVEL_HIGH>;
+-			clocks = <&infracfg 3>, <&infracfg 33>;
+-			clock-names = "baud", "bus";
+-			status = "disabled";
+-		};
+-
+-		i2c0: i2c@11007000 {
+-			compatible = "mediatek,mt7981-i2c";
+-			reg = <0x0 0x11007000 0x0 0x1000>,
+-			      <0x0 0x10217080 0x0 0x80>;
+-			interrupts = <GIC_SPI 136 IRQ_TYPE_LEVEL_HIGH>;
+-			clock-div = <1>;
+-			clocks = <&infracfg 30>, <&infracfg 26>, <&infracfg 51>,
+-				 <&infracfg 52>;
+-			clock-names = "main", "dma", "arb", "pmic";
+-			#address-cells = <1>;
+-			#size-cells = <0>;
+-			status = "disabled";
+-		};
+-
+-		thermal: thermal@1100c800 {
+-			#thermal-sensor-cells = <1>;
+-			compatible = "mediatek,mt7981-thermal", "mediatek,mt7986-thermal";
+-			reg = <0x0 0x1100c800 0x0 0x800>;
+-			interrupts = <GIC_SPI 138 IRQ_TYPE_LEVEL_HIGH>;
+-			clocks = <&infracfg 29>, <&infracfg 48>;
+-			clock-names = "therm", "auxadc";
+-			mediatek,auxadc = <&auxadc>;
+-			mediatek,apmixedsys = <&apmixedsys>;
+-			nvmem-cells = <&thermal_calibration>;
+-			nvmem-cell-names = "calibration-data";
+-		};
+-
+-		auxadc: adc@1100d000 {
+-			compatible = "mediatek,mt7981-auxadc", "mediatek,mt7986-auxadc",
+-				     "mediatek,mt7622-auxadc";
+-			reg = <0x0 0x1100d000 0x0 0x1000>;
+-			clocks = <&infracfg 48>, <&infracfg 49>;
+-			clock-names = "main", "32k";
+-			#io-channel-cells = <1>;
+-		};
+-
+-		spi2: spi@11009000 {
+-			compatible = "mediatek,mt7981-spi-ipm", "mediatek,spi-ipm";
+-			reg = <0x0 0x11009000 0x0 0x1000>;
+-			interrupts = <GIC_SPI 142 IRQ_TYPE_LEVEL_HIGH>;
+-			clocks = <&topckgen 2>, <&topckgen 78>, <&infracfg 34>,
+-				 <&infracfg 35>;
+-			clock-names = "parent-clk", "sel-clk", "spi-clk", "hclk";
+-			#address-cells = <1>;
+-			#size-cells = <0>;
+-			status = "disabled";
+-		};
+-
+-		spi0: spi@1100a000 {
+-			compatible = "mediatek,mt7981-spi-ipm", "mediatek,spi-ipm";
+-			reg = <0x0 0x1100a000 0x0 0x1000>;
+-			interrupts = <GIC_SPI 140 IRQ_TYPE_LEVEL_HIGH>;
+-			clocks = <&topckgen 2>, <&topckgen 78>, <&infracfg 39>,
+-				 <&infracfg 41>;
+-			clock-names = "parent-clk", "sel-clk", "spi-clk", "hclk";
+-			#address-cells = <1>;
+-			#size-cells = <0>;
+-			pinctrl-0 = <&spi0_flash_pins>;
+-			pinctrl-names = "default";
+-			status = "okay";
+-
+-			spi_nand: flash@0 {
+-				compatible = "spi-nand";
+-				reg = <0>;
+-				spi-max-frequency = <52000000>;
+-				spi-tx-bus-width = <4>;
+-				spi-rx-bus-width = <4>;
+-				spi-cal-enable;
+-				spi-cal-mode = "read-data";
+-				spi-cal-datalen = <7>;
+-				spi-cal-data = [53 50 49 4e 41 4e 44];
+-				spi-cal-addrlen = <5>;
+-				spi-cal-addr = <0 0 0 0 0>;
+-				mediatek,nmbm;
+-				mediatek,bmt-max-ratio = <1>;
+-				mediatek,bmt-max-reserved-blocks = <64>;
+-
+-				partitions {
+-					compatible = "fixed-partitions";
+-					#address-cells = <1>;
+-					#size-cells = <1>;
++			#interrupt-cells = <1>;
++			interrupt-parent = <&pio>;
++			interrupts = <38 IRQ_TYPE_LEVEL_HIGH>;
+ 
+-					partition@0 {
+-						label = "BL2";
+-						reg = <0x0 0x100000>;
+-						read-only;
+-					};
+-
+-					partition@100000 {
+-						label = "u-boot-env";
+-						reg = <0x100000 0x80000>;
+-					};
++			ports {
++				#address-cells = <1>;
++				#size-cells = <0>;
+ 
+-					partition@180000 {
+-						label = "factory";
+-						reg = <0x180000 0x180000>;
+-						read-only;
++				port@0 {
++					reg = <0>;
++					label = "wan";
++				};
+ 
+-						nvmem-layout {
+-							compatible = "fixed-layout";
+-							#address-cells = <1>;
+-							#size-cells = <1>;
++				port@1 {
++					reg = <1>;
++					label = "lan1";
++				};
+ 
+-							eeprom_factory_0: eeprom@0 {
+-								reg = <0x0 0x1000>;
+-							};
+-						};
+-					};
++				port@2 {
++					reg = <2>;
++					label = "lan2";
++				};
+ 
+-					partition@300000 {
+-						label = "bdinfo";
+-						reg = <0x300000 0x80000>;
+-						read-only;
+-
+-						nvmem-layout {
+-							compatible = "fixed-layout";
+-							#address-cells = <1>;
+-							#size-cells = <1>;
+-
+-							macaddr_bdinfo_9: macaddr@9 {
+-								compatible = "mac-base";
+-								reg = <0x9 0x6>;
+-								#nvmem-cell-cells = <1>;
+-							};
+-						};
+-					};
++				port@3 {
++					reg = <3>;
++					label = "lan3";
++				};
+ 
+-					partition@380000 {
+-						label = "FIP";
+-						reg = <0x380000 0x200000>;
+-						read-only;
+-					};
++				port@6 {
++					reg = <6>;
++					label = "cpu";
++					ethernet = <&gmac0>;
++					phy-mode = "2500base-x";
+ 
+-					partition@580000 {
+-						label = "ubi";
+-						reg = <0x580000 0x1da80000>;
+-						compatible = "linux,ubi";
++					fixed-link {
++						speed = <2500>;
++						full-duplex;
++						pause;
+ 					};
+ 				};
+ 			};
+ 		};
++	};
++};
+ 
+-		spi1: spi@1100b000 {
+-			compatible = "mediatek,mt7981-spi-ipm", "mediatek,spi-ipm";
+-			reg = <0x0 0x1100b000 0x0 0x1000>;
+-			interrupts = <GIC_SPI 141 IRQ_TYPE_LEVEL_HIGH>;
+-			clocks = <&topckgen 2>, <&topckgen 78>, <&infracfg 40>,
+-				 <&infracfg 42>;
+-			clock-names = "parent-clk", "sel-clk", "spi-clk", "hclk";
+-			#address-cells = <1>;
+-			#size-cells = <0>;
+-			status = "disabled";
+-		};
+-
+-		pcie: pcie@11280000 {
+-			compatible = "mediatek,mt7981-pcie", "mediatek,mt8192-pcie";
+-			device_type = "pci";
+-			reg = <0x0 0x11280000 0x0 0x4000>;
+-			reg-names = "pcie-mac";
+-			#address-cells = <3>;
+-			#size-cells = <2>;
+-			interrupts = <GIC_SPI 168 IRQ_TYPE_LEVEL_HIGH>;
+-			bus-range = <0x00 0xff>;
+-			ranges = <0x82000000 0 0x20000000 0 0x20000000 0 0x10000000>;
+-			status = "disabled";
+-			clocks = <&infracfg 57>, <&infracfg 58>, <&infracfg 59>,
+-				 <&infracfg 60>;
+-			phys = <&u3port0 2>;
+-			phy-names = "pcie-phy";
+-		};
+-
+-		pio: pinctrl@11d00000 {
+-			compatible = "mediatek,mt7981-pinctrl";
+-			reg = <0x0 0x11d00000 0x0 0x1000>,
+-			      <0x0 0x11c00000 0x0 0x1000>,
+-			      <0x0 0x11c10000 0x0 0x1000>,
+-			      <0x0 0x11d20000 0x0 0x1000>,
+-			      <0x0 0x11e00000 0x0 0x1000>,
+-			      <0x0 0x11e20000 0x0 0x1000>,
+-			      <0x0 0x11f00000 0x0 0x1000>,
+-			      <0x0 0x11f10000 0x0 0x1000>,
+-			      <0x0 0x1000b000 0x0 0x1000>;
+-			reg-names = "gpio", "iocfg_rt", "iocfg_rm", "iocfg_rb",
+-				    "iocfg_lb", "iocfg_bl", "iocfg_tm",
+-				    "iocfg_tl", "eint";
+-			interrupt-controller;
+-			interrupts = <GIC_SPI 225 IRQ_TYPE_LEVEL_HIGH>;
+-			interrupt-parent = <&gic>;
+-			gpio-ranges = <&pio 0 0 57>;
+-			gpio-controller;
+-			#gpio-cells = <2>;
+-			#interrupt-cells = <2>;
+-
+-			mdc-mdio-pins {
+-				mux {
+-					function = "eth";
+-					groups = "smi_mdc_mdio";
+-				};
+-			};
+-
+-			uart0_pins: uart0-pins {
+-				mux {
+-					function = "uart";
+-					groups = "uart0";
+-				};
+-			};
+-
+-			wifi_dbdc_pins: wifi-dbdc-pins {
+-				mux {
+-					function = "eth";
+-					groups = "wf0_mode1";
+-				};
++&spi0 {
++	pinctrl-names = "default";
++	pinctrl-0 = <&spi0_flash_pins>;
++	status = "okay";
+ 
+-				conf {
+-					pins = "WF_HB1", "WF_HB2", "WF_HB3",
+-					       "WF_HB4", "WF_HB0", "WF_HB0_B",
+-					       "WF_HB5", "WF_HB6", "WF_HB7",
+-					       "WF_HB8", "WF_HB9", "WF_HB10",
+-					       "WF_TOP_CLK", "WF_TOP_DATA",
+-					       "WF_XO_REQ", "WF_CBA_RESETB",
+-					       "WF_DIG_RESETB";
+-					drive-strength = <4>;
+-				};
+-			};
++	spi_nand: flash@0 {
++		compatible = "spi-nand";
++		reg = <0>;
+ 
+-			spi0_flash_pins: spi0-pins {
+-				mux {
+-					function = "spi";
+-					groups = "spi0", "spi0_wp_hold";
+-				};
++		spi-max-frequency = <52000000>;
++		spi-tx-bus-width = <4>;
++		spi-rx-bus-width = <4>;
+ 
+-				conf-pu {
+-					pins = "SPI0_CS", "SPI0_HOLD", "SPI0_WP";
+-					drive-strength = <8>;
+-					bias-pull-up = <MTK_PUPD_SET_R1R0_11>;
+-				};
++		spi-cal-enable;
++		spi-cal-mode = "read-data";
++		spi-cal-datalen = <7>;
++		spi-cal-data = /bits/ 8 <0x53 0x50 0x49 0x4E 0x41 0x4E 0x44>;
++		spi-cal-addrlen = <5>;
++		spi-cal-addr = /bits/ 32 <0x0 0x0 0x0 0x0 0x0>;
+ 
+-				conf-pd {
+-					pins = "SPI0_CLK", "SPI0_MOSI", "SPI0_MISO";
+-					drive-strength = <8>;
+-					bias-pull-down = <MTK_PUPD_SET_R1R0_11>;
+-				};
+-			};
+-		};
++		mediatek,nmbm;
++		mediatek,bmt-max-ratio = <1>;
++		mediatek,bmt-max-reserved-blocks = <64>;
+ 
+-		efuse@11f20000 {
+-			compatible = "mediatek,mt7981-efuse", "mediatek,efuse";
+-			reg = <0x0 0x11f20000 0x0 0x1000>;
++		partitions {
++			compatible = "fixed-partitions";
+ 			#address-cells = <1>;
+ 			#size-cells = <1>;
+ 
+-			thermal_calibration: thermal-calib@274 {
+-				reg = <0x274 0xc>;
++			partition@0 {
++				label = "BL2";
++				reg = <0x0000000 0x0100000>;
++				read-only;
+ 			};
+ 
+-			phy_calibration: phy-calib@8dc {
+-				reg = <0x8dc 0x10>;
++			partition@100000 {
++				label = "u-boot-env";
++				reg = <0x0100000 0x0080000>;
+ 			};
+-		};
+ 
+-		ethsys: clock-controller@15000000 {
+-			compatible = "mediatek,mt7981-ethsys", "syscon";
+-			reg = <0x0 0x15000000 0x0 0x1000>;
+-			#clock-cells = <1>;
+-			#reset-cells = <1>;
+-		};
+-
+-		wed: wed@15010000 {
+-			compatible = "mediatek,mt7981-wed", "mediatek,mt7986-wed",
+-				     "syscon";
+-			reg = <0x0 0x15010000 0x0 0x1000>;
+-			interrupt-parent = <&gic>;
+-			interrupts = <GIC_SPI 205 IRQ_TYPE_LEVEL_HIGH>;
+-			memory-region = <&wo_emi0>, <&wo_data>;
+-			memory-region-names = "wo-emi", "wo-data";
+-		};
++			partition@180000 {
++				label = "factory";
++				reg = <0x0180000 0x0180000>;
++				read-only;
+ 
+-		eth: ethernet@15100000 {
+-			compatible = "mediatek,mt7981-eth";
+-			reg = <0x0 0x15100000 0x0 0x80000>;
+-			#address-cells = <1>;
+-			#size-cells = <0>;
+-			interrupts = <GIC_SPI 196 IRQ_TYPE_LEVEL_HIGH>,
+-				     <GIC_SPI 197 IRQ_TYPE_LEVEL_HIGH>,
+-				     <GIC_SPI 198 IRQ_TYPE_LEVEL_HIGH>,
+-				     <GIC_SPI 199 IRQ_TYPE_LEVEL_HIGH>;
+-			clocks = <&ethsys 0>, <&ethsys 1>, <&ethsys 2>, <&ethsys 3>,
+-				 <&sgmiisys0 0>, <&sgmiisys0 1>, <&sgmiisys0 2>,
+-				 <&sgmiisys0 3>, <&sgmiisys1 0>, <&sgmiisys1 1>,
+-				 <&sgmiisys1 2>, <&sgmiisys1 3>, <&topckgen 64>,
+-				 <&topckgen 93>, <&topckgen 94>;
+-			clock-names = "fe", "gp2", "gp1", "wocpu0",
+-				      "sgmii_tx250m", "sgmii_rx250m",
+-				      "sgmii_cdr_ref", "sgmii_cdr_fb",
+-				      "sgmii2_tx250m", "sgmii2_rx250m",
+-				      "sgmii2_cdr_ref", "sgmii2_cdr_fb",
+-				      "sgmii_ck", "netsys0", "netsys1";
+-			assigned-clocks = <&topckgen 96>, <&topckgen 97>;
+-			assigned-clock-parents = <&topckgen 27>, <&topckgen 34>;
+-			mediatek,ethsys = <&ethsys>;
+-			mediatek,sgmiisys = <&sgmiisys0>, <&sgmiisys1>;
+-			mediatek,infracfg = <&topmisc>;
+-			mediatek,wed = <&wed>;
+-			status = "okay";
+-
+-			mdio: mdio-bus {
+-				#address-cells = <1>;
+-				#size-cells = <0>;
+-
+-				int_gbe_phy: ethernet-phy@0 {
+-					reg = <0>;
+-					compatible = "ethernet-phy-ieee802.3-c22";
+-					phy-mode = "gmii";
+-					phy-is-integrated;
+-					nvmem-cells = <&phy_calibration>;
+-					nvmem-cell-names = "phy-cal-data";
+-				};
++				nvmem-layout {
++					compatible = "fixed-layout";
++					#address-cells = <1>;
++					#size-cells = <1>;
+ 
+-				/* MT7531AE：1 WAN + 3 LAN 全部通过此交换机引出 */
+-				switch@1f {
+-					compatible = "mediatek,mt7531";
+-					reg = <31>;
+-					reset-gpios = <&pio 39 GPIO_ACTIVE_HIGH>;
+-					interrupt-controller;
+-					#interrupt-cells = <1>;
+-					interrupt-parent = <&pio>;
+-					interrupts = <38 IRQ_TYPE_LEVEL_HIGH>;
+-
+-					ports {
+-						#address-cells = <1>;
+-						#size-cells = <0>;
+-
+-						port@0 {
+-							reg = <0>;
+-							label = "wan";
+-						};
+-
+-						port@1 {
+-							reg = <1>;
+-							label = "lan1";
+-						};
+-
+-						port@2 {
+-							reg = <2>;
+-							label = "lan2";
+-						};
+-
+-						port@3 {
+-							reg = <3>;
+-							label = "lan3";
+-						};
+-
+-						port@6 {
+-							reg = <6>;
+-							label = "cpu";
+-							ethernet = <&gmac0>;
+-							phy-mode = "2500base-x";
+-
+-							fixed-link {
+-								speed = <2500>;
+-								full-duplex;
+-								pause;
+-							};
+-						};
++					eeprom_factory_0: eeprom@0 {
++						reg = <0x0 0x1000>;
+ 					};
+ 				};
+ 			};
+ 
+-			gmac0: mac@0 {
+-				compatible = "mediatek,eth-mac";
+-				reg = <0>;
+-				phy-mode = "2500base-x";
+-				nvmem-cells = <&macaddr_bdinfo_9 0>;
+-				nvmem-cell-names = "mac-address";
+-
+-				fixed-link {
+-					speed = <2500>;
+-					full-duplex;
+-					pause;
++			partition@300000 {
++				label = "bdinfo";
++				reg = <0x0300000 0x0080000>;
++				read-only;
++
++				nvmem-layout {
++					compatible = "fixed-layout";
++					#address-cells = <1>;
++					#size-cells = <1>;
++
++					macaddr_bdinfo_9: macaddr@9 {
++						compatible = "mac-base";
++						reg = <0x9 0x6>;
++						#nvmem-cell-cells = <1>;
++					};
+ 				};
+ 			};
+-		};
+-
+-		wdma: wdma@15104800 {
+-			compatible = "mediatek,wed-wdma";
+-			reg = <0x0 0x15104800 0x0 0x400>,
+-			      <0x0 0x15104c00 0x0 0x400>;
+-		};
+ 
+-		sgmiisys0: syscon@10060000 {
+-			compatible = "mediatek,mt7981-sgmiisys_0",
+-				     "mediatek,mt7986-sgmiisys_0", "syscon";
+-			reg = <0x0 0x10060000 0x0 0x1000>;
+-			mediatek,pnswap;
+-			#clock-cells = <1>;
+-		};
++			partition@380000 {
++				label = "FIP";
++				reg = <0x0380000 0x0200000>;
++				read-only;
++			};
+ 
+-		sgmiisys1: syscon@10070000 {
+-			compatible = "mediatek,mt7981-sgmiisys_1",
+-				     "mediatek,mt7986-sgmiisys_1", "syscon";
+-			reg = <0x0 0x10070000 0x0 0x1000>;
+-			#clock-cells = <1>;
++			partition@580000 {
++				label = "ubi";
++				reg = <0x0580000 0x7800000>;
++				compatible = "linux,ubi";
++			};
+ 		};
++	};
++};
+ 
+-		topmisc: topmisc@11d10000 {
+-			compatible = "mediatek,mt7981-topmisc", "syscon";
+-			reg = <0x0 0x11d10000 0x0 0x10000>;
+-			#clock-cells = <1>;
++&pio {
++	spi0_flash_pins: spi0-pins {
++		mux {
++			function = "spi";
++			groups = "spi0", "spi0_wp_hold";
+ 		};
+ 
+-		mmc0: mmc@11230000 {
+-			compatible = "mediatek,mt7986-mmc", "mediatek,mt7981-mmc";
+-			reg = <0x0 0x11230000 0x0 0x1000>,
+-			      <0x0 0x11c20000 0x0 0x1000>;
+-			interrupts = <GIC_SPI 143 IRQ_TYPE_LEVEL_HIGH>;
+-			clocks = <&infracfg 44>, <&infracfg 45>, <&infracfg 47>,
+-				 <&infracfg 46>;
+-			assigned-clocks = <&topckgen 84>, <&topckgen 85>;
+-			assigned-clock-parents = <&topckgen 2>, <&topckgen 28>;
+-			clock-names = "source", "hclk", "axi_cg", "ahb_cg";
+-			status = "disabled";
++		conf-pu {
++			pins = "SPI0_CS", "SPI0_HOLD", "SPI0_WP";
++			drive-strength = <MTK_DRIVE_8mA>;
++			bias-pull-up = <MTK_PUPD_SET_R1R0_11>;
+ 		};
+ 
+-		wed_pcie: wed_pcie@10003000 {
+-			compatible = "mediatek,wed_pcie";
+-			reg = <0x0 0x10003000 0x0 0x10>;
++		conf-pd {
++			pins = "SPI0_CLK", "SPI0_MOSI", "SPI0_MISO";
++			drive-strength = <MTK_DRIVE_8mA>;
++			bias-pull-down = <MTK_PUPD_SET_R1R0_11>;
+ 		};
++	};
++};
+ 
+-		consys: consys@10000000 {
+-			compatible = "mediatek,mt7981-consys";
+-			reg = <0x0 0x10000000 0x0 0x8600000>;
+-			memory-region = <&wmcpu_emi>;
+-		};
++&usb_phy {
++	status = "okay";
++};
+ 
+-		xhci: usb@11200000 {
+-			compatible = "mediatek,mt7986-xhci", "mediatek,mtk-xhci";
+-			reg = <0x0 0x11200000 0x0 0x2e00>,
+-			      <0x0 0x11203e00 0x0 0x100>;
+-			reg-names = "mac", "ippc";
+-			interrupts = <GIC_SPI 173 IRQ_TYPE_LEVEL_HIGH>;
+-			clocks = <&infracfg 55>, <&infracfg 56>, <&infracfg 53>,
+-				 <&infracfg 54>, <&topckgen 107>;
+-			clock-names = "sys_ck", "ref_ck", "mcu_ck", "dma_ck",
+-				      "xhci_ck";
+-			/* 启用 USB3.0：移除 u3p-dis-msk */
+-			phys = <&u2port0 3>, <&u3port0 4>;
+-			vusb33-supply = <&reg_3p3v>;
+-			status = "okay";
+-		};
++&xhci {
++	status = "okay";
++};
+ 
+-		usb_phy: usb-phy@11e10000 {
+-			compatible = "mediatek,mt7981", "mediatek,generic-tphy-v2";
+-			#address-cells = <1>;
+-			#size-cells = <1>;
+-			ranges = <0x0 0x0 0x11e10000 0x1700>;
+-			status = "okay";
+-
+-			u2port0: usb-phy@0 {
+-				reg = <0x0 0x700>;
+-				clocks = <&topckgen 108>;
+-				clock-names = "ref";
+-				#phy-cells = <1>;
+-			};
++&wifi {
++	#address-cells = <1>;
++	#size-cells = <0>;
+ 
+-			u3port0: usb-phy@700 {
+-				reg = <0x700 0x900>;
+-				clocks = <&topckgen 100>;
+-				clock-names = "ref";
+-				#phy-cells = <1>;
+-				mediatek,syscon-type = <&topmisc 0x218 0x0>;
+-				status = "okay";
+-			};
+-		};
++	nvmem-cells = <&eeprom_factory_0>;
++	nvmem-cell-names = "eeprom";
++	status = "okay";
+ 
+-		wifi: wifi@18000000 {
+-			compatible = "mediatek,mt7981-wmac";
+-			pinctrl-0 = <&wifi_dbdc_pins>;
+-			pinctrl-names = "dbdc";
+-			reg = <0x0 0x18000000 0x0 0x1000000>,
+-			      <0x0 0x10003000 0x0 0x1000>,
+-			      <0x0 0x11d10000 0x0 0x1000>;
+-			interrupts = <GIC_SPI 213 IRQ_TYPE_LEVEL_HIGH>,
+-				     <GIC_SPI 214 IRQ_TYPE_LEVEL_HIGH>,
+-				     <GIC_SPI 215 IRQ_TYPE_LEVEL_HIGH>,
+-				     <GIC_SPI 216 IRQ_TYPE_LEVEL_HIGH>;
+-			clocks = <&topckgen 95>, <&topckgen 92>;
+-			clock-names = "mcu", "ap2conn";
+-			resets = <&watchdog 23>;
+-			reset-names = "consys";
+-			memory-region = <&wmcpu_emi>;
+-			status = "okay";
+-			#address-cells = <1>;
+-			#size-cells = <0>;
+-			nvmem-cells = <&eeprom_factory_0>;
+-			nvmem-cell-names = "eeprom";
+-
+-			band@0 {
+-				reg = <0>;
+-				nvmem-cells = <&macaddr_bdinfo_9 2>;
+-				nvmem-cell-names = "mac-address";
+-			};
++	band@0 {
++		reg = <0>;
++		nvmem-cells = <&macaddr_bdinfo_9 2>;
++		nvmem-cell-names = "mac-address";
++	};
+ 
+-			band@1 {
+-				reg = <1>;
+-				nvmem-cells = <&macaddr_bdinfo_9 3>;
+-				nvmem-cell-names = "mac-address";
+-			};
+-		};
++	band@1 {
++		reg = <1>;
++		nvmem-cells = <&macaddr_bdinfo_9 3>;
++		nvmem-cell-names = "mac-address";
+ 	};
+-};
++};
+\ No newline at end of file
+
+From ef3023b92114d7482bbe99d854671d04783384af Mon Sep 17 00:00:00 2001
+From: tuqipei <tuqipei@qq.com>
+Date: Thu, 24 Dec 2026 13:57:03 +0800
+Subject: [PATCH 05/33] Add files via upload
+
+---
+ .../src/arm/arm/mt7981b-nradio-c8-660.dts     | 309 ++++++++++++++++++
+ 1 file changed, 309 insertions(+)
+ create mode 100644 uboot-mtk-20250711/dts/upstream/src/arm/arm/mt7981b-nradio-c8-660.dts
+
+diff --git a/uboot-mtk-20250711/dts/upstream/src/arm/arm/mt7981b-nradio-c8-660.dts b/uboot-mtk-20250711/dts/upstream/src/arm/arm/mt7981b-nradio-c8-660.dts
+new file mode 100644
+index 000000000..dd7ff91ea
+--- /dev/null
++++ b/uboot-mtk-20250711/dts/upstream/src/arm/arm/mt7981b-nradio-c8-660.dts
+@@ -0,0 +1,309 @@
++// SPDX-License-Identifier: GPL-2.0-or-later OR MIT
++
++/dts-v1/;
++
++#include "mt7981b.dtsi"
++
++/ {
++	model = "NRadio C8-660";
++	compatible = "nradio,c8-660", "mediatek,mt7981";
++
++	aliases {
++		label-mac-device = &gmac0;
++		led-boot = &led_power;
++		led-failsafe = &led_power;
++		led-running = &led_power;
++		led-upgrade = &led_power;
++		serial0 = &uart0;
++	};
++
++	chosen {
++		stdout-path = "serial0:115200n8";
++	};
++
++	memory@40000000 {
++		device_type = "memory";
++		reg = <0x0 0x40000000 0x0 0x10000000>; /* 256MiB */
++	};
++
++	gpio-keys {
++		compatible = "gpio-keys";
++
++		button-reset {
++			label = "reset";
++			linux,code = <KEY_RESTART>;
++			gpios = <&pio 1 GPIO_ACTIVE_LOW>;
++		};
++
++		button-wps {
++			label = "wps";
++			linux,code = <KEY_WPS_BUTTON>;
++			gpios = <&pio 9 GPIO_ACTIVE_LOW>;
++		};
++	};
++
++	gpio-export {
++		compatible = "gpio-export";
++
++		cpepower {
++			gpio-export,name = "cpe-pwr";
++			gpio-export,output = <0>;
++			gpios = <&pio 25 GPIO_ACTIVE_LOW>;
++		};
++
++		cpesel0 {
++			gpio-export,name = "cpe-sel0";
++			gpio-export,output = <1>;
++			gpios = <&pio 24 GPIO_ACTIVE_HIGH>;
++		};
++	};
++
++	leds {
++		compatible = "gpio-leds";
++
++		led_power: led-power {
++			color = <LED_COLOR_ID_BLUE>;
++			function = LED_FUNCTION_POWER;
++			gpios = <&pio 10 GPIO_ACTIVE_LOW>;
++		};
++
++		led-cellular-5g {
++			color = <LED_COLOR_ID_BLUE>;
++			function = LED_FUNCTION_INDICATOR;
++			function-enumerator = <0>;
++			gpios = <&pio 11 GPIO_ACTIVE_LOW>;
++		};
++
++		led-cellular-4g {
++			color = <LED_COLOR_ID_BLUE>;
++			function = LED_FUNCTION_INDICATOR;
++			function-enumerator = <1>;
++			gpios = <&pio 12 GPIO_ACTIVE_LOW>;
++		};
++
++		led-wifi {
++			color = <LED_COLOR_ID_BLUE>;
++			function = LED_FUNCTION_WLAN;
++			gpios = <&pio 13 GPIO_ACTIVE_LOW>;
++		};
++	};
++};
++
++&uart0 {
++	status = "okay";
++};
++
++&watchdog {
++	status = "okay";
++};
++
++&eth {
++	status = "okay";
++
++	gmac0: mac@0 {
++		compatible = "mediatek,eth-mac";
++		reg = <0>;
++		phy-mode = "2500base-x";
++
++		nvmem-cells = <&macaddr_bdinfo_9 0>;
++		nvmem-cell-names = "mac-address";
++
++		fixed-link {
++			speed = <2500>;
++			full-duplex;
++			pause;
++		};
++	};
++
++	mdio: mdio-bus {
++		#address-cells = <1>;
++		#size-cells = <0>;
++
++		switch@1f {
++			compatible = "mediatek,mt7531";
++			reg = <31>;
++			reset-gpios = <&pio 39 GPIO_ACTIVE_HIGH>;
++			interrupt-controller;
++			#interrupt-cells = <1>;
++			interrupt-parent = <&pio>;
++			interrupts = <38 IRQ_TYPE_LEVEL_HIGH>;
++
++			ports {
++				#address-cells = <1>;
++				#size-cells = <0>;
++
++				port@0 {
++					reg = <0>;
++					label = "wan";
++				};
++
++				port@1 {
++					reg = <1>;
++					label = "lan1";
++				};
++
++				port@2 {
++					reg = <2>;
++					label = "lan2";
++				};
++
++				port@3 {
++					reg = <3>;
++					label = "lan3";
++				};
++
++				port@6 {
++					reg = <6>;
++					label = "cpu";
++					ethernet = <&gmac0>;
++					phy-mode = "2500base-x";
++
++					fixed-link {
++						speed = <2500>;
++						full-duplex;
++						pause;
++					};
++				};
++			};
++		};
++	};
++};
++
++&spi0 {
++	pinctrl-names = "default";
++	pinctrl-0 = <&spi0_flash_pins>;
++	status = "okay";
++
++	spi_nand: flash@0 {
++		compatible = "spi-nand";
++		reg = <0>;
++
++		spi-max-frequency = <52000000>;
++		spi-tx-bus-width = <4>;
++		spi-rx-bus-width = <4>;
++
++		spi-cal-enable;
++		spi-cal-mode = "read-data";
++		spi-cal-datalen = <7>;
++		spi-cal-data = /bits/ 8 <0x53 0x50 0x49 0x4E 0x41 0x4E 0x44>;
++		spi-cal-addrlen = <5>;
++		spi-cal-addr = /bits/ 32 <0x0 0x0 0x0 0x0 0x0>;
++
++		mediatek,nmbm;
++		mediatek,bmt-max-ratio = <1>;
++		mediatek,bmt-max-reserved-blocks = <64>;
++
++		partitions {
++			compatible = "fixed-partitions";
++			#address-cells = <1>;
++			#size-cells = <1>;
++
++			partition@0 {
++				label = "BL2";
++				reg = <0x0000000 0x0100000>;
++				read-only;
++			};
++
++			partition@100000 {
++				label = "u-boot-env";
++				reg = <0x0100000 0x0080000>;
++			};
++
++			partition@180000 {
++				label = "factory";
++				reg = <0x0180000 0x0180000>;
++				read-only;
++
++				nvmem-layout {
++					compatible = "fixed-layout";
++					#address-cells = <1>;
++					#size-cells = <1>;
++
++					eeprom_factory_0: eeprom@0 {
++						reg = <0x0 0x1000>;
++					};
++				};
++			};
++
++			partition@300000 {
++				label = "bdinfo";
++				reg = <0x0300000 0x0080000>;
++				read-only;
++
++				nvmem-layout {
++					compatible = "fixed-layout";
++					#address-cells = <1>;
++					#size-cells = <1>;
++
++					macaddr_bdinfo_9: macaddr@9 {
++						compatible = "mac-base";
++						reg = <0x9 0x6>;
++						#nvmem-cell-cells = <1>;
++					};
++				};
++			};
++
++			partition@380000 {
++				label = "FIP";
++				reg = <0x0380000 0x0200000>;
++				read-only;
++			};
++
++			partition@580000 {
++				label = "ubi";
++				reg = <0x0580000 0x7800000>;
++				compatible = "linux,ubi";
++			};
++		};
++	};
++};
++
++&pio {
++	spi0_flash_pins: spi0-pins {
++		mux {
++			function = "spi";
++			groups = "spi0", "spi0_wp_hold";
++		};
++
++		conf-pu {
++			pins = "SPI0_CS", "SPI0_HOLD", "SPI0_WP";
++			drive-strength = <MTK_DRIVE_8mA>;
++			bias-pull-up = <MTK_PUPD_SET_R1R0_11>;
++		};
++
++		conf-pd {
++			pins = "SPI0_CLK", "SPI0_MOSI", "SPI0_MISO";
++			drive-strength = <MTK_DRIVE_8mA>;
++			bias-pull-down = <MTK_PUPD_SET_R1R0_11>;
++		};
++	};
++};
++
++&usb_phy {
++	status = "okay";
++};
++
++&xhci {
++	status = "okay";
++};
++
++&wifi {
++	#address-cells = <1>;
++	#size-cells = <0>;
++
++	nvmem-cells = <&eeprom_factory_0>;
++	nvmem-cell-names = "eeprom";
++	status = "okay";
++
++	band@0 {
++		reg = <0>;
++		nvmem-cells = <&macaddr_bdinfo_9 2>;
++		nvmem-cell-names = "mac-address";
++	};
++
++	band@1 {
++		reg = <1>;
++		nvmem-cells = <&macaddr_bdinfo_9 3>;
++		nvmem-cell-names = "mac-address";
++	};
++};
+\ No newline at end of file
+
+From fbde15700414e6cadfc05632fc7fbddbe1f95315 Mon Sep 17 00:00:00 2001
+From: tuqipei <tuqipei@qq.com>
+Date: Thu, 24 Dec 2026 14:02:48 +0800
+Subject: [PATCH 06/33] Add files via upload
+
+---
+ .../configs/mt7981_c8-660_defconfig.txt       | 107 ++++++++++++++++++
+ 1 file changed, 107 insertions(+)
+ create mode 100644 uboot-mtk-20250711/configs/mt7981_c8-660_defconfig.txt
+
+diff --git a/uboot-mtk-20250711/configs/mt7981_c8-660_defconfig.txt b/uboot-mtk-20250711/configs/mt7981_c8-660_defconfig.txt
+new file mode 100644
+index 000000000..60e8200bd
+--- /dev/null
++++ b/uboot-mtk-20250711/configs/mt7981_c8-660_defconfig.txt
+@@ -0,0 +1,107 @@
++CONFIG_ARM=y
++CONFIG_SYS_HAS_NONCACHED_MEMORY=y
++CONFIG_POSITION_INDEPENDENT=y
++CONFIG_ARCH_MEDIATEK=y
++CONFIG_TEXT_BASE=0x41e00000
++CONFIG_SYS_MALLOC_F_LEN=0x4000
++CONFIG_NR_DRAM_BANKS=1
++CONFIG_ENV_SIZE=0x20000
++CONFIG_ENV_OFFSET=0x0
++CONFIG_DEFAULT_DEVICE_TREE="mt7981-c8-660"
++CONFIG_SYS_PROMPT="MT7981> "
++CONFIG_TARGET_MT7981=y
++CONFIG_DEBUG_UART_BASE=0x11002000
++CONFIG_DEBUG_UART_CLOCK=40000000
++CONFIG_SYS_LOAD_ADDR=0x46000000
++CONFIG_DEBUG_UART=y
++CONFIG_MEDIATEK_BOOTMENU=y
++CONFIG_MEDIATEK_BOOTMENU_DELAY=3
++CONFIG_MTK_WEB_FAILSAFE=y
++CONFIG_MTK_WEB_FAILSAFE_AFTER_BOOT_FAILURE=y
++CONFIG_MTK_UBI_SUPPORT=y
++CONFIG_MTK_UPGRADE_BL2_VERIFY=y
++# CONFIG_MTK_UPGRADE_IMAGE_VERIFY is not set
++CONFIG_ENABLE_NAND_NMBM=y
++CONFIG_FIT=y
++CONFIG_AUTOBOOT_MENU_SHOW=y
++CONFIG_AUTOBOOT_MENU_MTK_SHOW=y
++CONFIG_DEFAULT_FDT_FILE="mt7981-c8-660"
++CONFIG_LOGLEVEL=7
++CONFIG_LOG=y
++CONFIG_HUSH_PARSER=y
++CONFIG_SYS_CBSIZE=512
++CONFIG_SYS_PBSIZE=1049
++# CONFIG_BOOTM_NETBSD is not set
++# CONFIG_BOOTM_PLAN9 is not set
++# CONFIG_BOOTM_RTEMS is not set
++# CONFIG_BOOTM_VXWORKS is not set
++# CONFIG_CMD_ELF is not set
++CONFIG_CMD_MEMINFO=y
++# CONFIG_CMD_UNLZ4 is not set
++# CONFIG_CMD_UNZIP is not set
++CONFIG_CMD_GPIO=y
++CONFIG_CMD_GPIO_READ=y
++CONFIG_CMD_PWM=y
++CONFIG_CMD_MTD=y
++CONFIG_CMD_NMBM=y
++CONFIG_CMD_TFTPPUT=y
++CONFIG_CMD_PING=y
++CONFIG_CMD_SMC=y
++CONFIG_CMD_MTDPARTS=y
++CONFIG_MTDIDS_DEFAULT="nmbm0=nmbm0"
++CONFIG_MTDPARTS_DEFAULT="nmbm0:1024k(bl2),512k(u-boot-env),1536k(factory),512k(bdinfo),2048k(fip),120M(ubi)"
++CONFIG_CMD_GL_BTN=y
++CONFIG_OF_EMBED=y
++CONFIG_ENV_OVERWRITE=y
++CONFIG_ENV_IS_IN_MTD=y
++CONFIG_ENV_MTD_NAME="u-boot-env"
++CONFIG_ENV_SIZE_REDUND=0x80000
++CONFIG_ENV_VARS_UBOOT_RUNTIME_CONFIG=y
++CONFIG_NET_RANDOM_ETHADDR=y
++CONFIG_USE_IPADDR=y
++CONFIG_IPADDR="192.168.1.1"
++CONFIG_USE_NETMASK=y
++CONFIG_NETMASK="255.255.255.0"
++CONFIG_USE_SERVERIP=y
++CONFIG_SERVERIP="192.168.1.2"
++CONFIG_PROT_TCP=y
++CONFIG_REGMAP=y
++CONFIG_SYSCON=y
++CONFIG_BUTTON=y
++CONFIG_BUTTON_GPIO=y
++CONFIG_CLK=y
++# CONFIG_I2C is not set
++CONFIG_LED=y
++CONFIG_LED_BLINK=y
++CONFIG_LED_GPIO=y
++# CONFIG_MMC is not set
++CONFIG_DM_MTD=y
++CONFIG_MTD_SPI_NAND=y
++CONFIG_PHY_FIXED=y
++CONFIG_MEDIATEK_ETH=y
++CONFIG_PINCTRL=y
++CONFIG_PINCONF=y
++CONFIG_PINCTRL_MT7981=y
++CONFIG_POWER_DOMAIN=y
++CONFIG_MTK_POWER_DOMAIN=y
++CONFIG_DM_REGULATOR=y
++CONFIG_DM_REGULATOR_FIXED=y
++CONFIG_DM_REGULATOR_GPIO=y
++CONFIG_DM_PWM=y
++CONFIG_PWM_MTK=y
++CONFIG_DM_SERIAL=y
++CONFIG_MTK_SERIAL=y
++CONFIG_SPI=y
++CONFIG_DM_SPI=y
++CONFIG_MTK_SPIM=y
++CONFIG_TIMER=y
++CONFIG_MTK_TIMER=y
++CONFIG_HEXDUMP=y
++CONFIG_MD5=y
++# CONFIG_CMD_XIMG is not set
++CONFIG_CMD_BOOTMENU=y
++CONFIG_ENV_MTD_DEV="u-boot-env"
++# CONFIG_DM_I2C is not set
++# CONFIG_I2C_SET_DEFAULT_BUS_NUM is not set
++# CONFIG_PCIE_MEDIATEK is not set
++# CONFIG_EFI_LOADER is not set
+\ No newline at end of file
+
+From 31617efe624c8754e8ee525cd5d65b40e2aa2a16 Mon Sep 17 00:00:00 2001
+From: tuqipei <tuqipei@qq.com>
+Date: Thu, 24 Dec 2026 14:08:44 +0800
+Subject: [PATCH 07/33] Add files via upload
+
+---
+ atf-20250711/configs-ubi/mt7981_c8-660_defconfig.txt | 9 +++++++++
+ 1 file changed, 9 insertions(+)
+ create mode 100644 atf-20250711/configs-ubi/mt7981_c8-660_defconfig.txt
+
+diff --git a/atf-20250711/configs-ubi/mt7981_c8-660_defconfig.txt b/atf-20250711/configs-ubi/mt7981_c8-660_defconfig.txt
+new file mode 100644
+index 000000000..0ca1713fd
+--- /dev/null
++++ b/atf-20250711/configs-ubi/mt7981_c8-660_defconfig.txt
+@@ -0,0 +1,9 @@
++_PLAT_MT7981=y
++_MT7981_BOARD_BGA=y
++_LOG_LEVEL_INFO=y
++_NAND_UBI=y
++_BOOT_DEVICE_SPIM_NAND=y
++_NAND_TYPE_2K_64=y
++_ENABLE_OVERRIDE_UBI_START_ADDR=y
++OVERRIDE_UBI_START_ADDR=0x100000
++_DUAL_FIP=n
+
+From 35ecd6afa4ea0ba6f696b24cee014527a27eccf3 Mon Sep 17 00:00:00 2001
+From: tuqipei <tuqipei@qq.com>
+Date: Thu, 24 Dec 2026 14:13:16 +0800
+Subject: [PATCH 08/33] Add files via upload
+
+---
+ .github/workflows/Build C8-660 FIP.yaml | 42 +++++++++++++++
+ .github/workflows/build-c8-660-fip.yaml | 70 +++++++++++++++++++++++++
+ 2 files changed, 112 insertions(+)
+ create mode 100644 .github/workflows/Build C8-660 FIP.yaml
+ create mode 100644 .github/workflows/build-c8-660-fip.yaml
+
+diff --git a/.github/workflows/Build C8-660 FIP.yaml b/.github/workflows/Build C8-660 FIP.yaml
+new file mode 100644
+index 000000000..dfade0dba
+--- /dev/null
++++ b/.github/workflows/Build C8-660 FIP.yaml	
+@@ -0,0 +1,42 @@
++name: Build C8-660 FIP
++
++on:
++  workflow_dispatch:
++
++jobs:
++  build:
++    runs-on: ubuntu-latest
++
++    steps:
++      - name: Checkout
++        uses: actions/checkout@v4
++
++      - name: Install dependencies
++        run: |
++          sudo apt-get update
++          sudo apt-get install -y gcc-aarch64-linux-gnu build-essential \
++            flex bison libssl-dev device-tree-compiler qemu-user-static
++
++      - name: Clone bl-mt798x
++        run: |
++          git clone --depth 1 https://github.com/hanwckf/bl-mt798x.git
++          cd bl-mt798x
++          chmod +x build.sh
++
++      - name: Build FIP
++        run: |
++          cd bl-mt798x
++          SOC=mt7981 BOARD=c8-660 ./build.sh
++
++      - name: Collect artifacts
++        run: |
++          mkdir -p out
++          cp bl-mt798x/output/*fip*.bin out/ || true
++          cp bl-mt798x/output/*bl2*.bin out/ || true
++          (cd out && sha256sum * > sha256sums 2>/dev/null || true)
++
++      - name: Upload artifacts
++        uses: actions/upload-artifact@v4
++        with:
++          name: c8-660-fip-${{ github.run_number }}
++          path: out/
+\ No newline at end of file
+diff --git a/.github/workflows/build-c8-660-fip.yaml b/.github/workflows/build-c8-660-fip.yaml
+new file mode 100644
+index 000000000..46085bee7
+--- /dev/null
++++ b/.github/workflows/build-c8-660-fip.yaml
+@@ -0,0 +1,70 @@
++name: Build C8-660 FIP
++
++on:
++  workflow_dispatch:
++    inputs:
++      version:
++        description: 'Version (2025/SP1/SP2)'
++        required: false
++        default: '2025'
++      variant:
++        description: 'Variant (default/nonmbm/ubootmod)'
++        required: false
++        default: 'default'
++      build_bl2:
++        description: 'Also build BL2'
++        required: false
++        default: 'true'
++
++jobs:
++  build:
++    runs-on: ubuntu-latest
++    timeout-minutes: 120
++
++    steps:
++      - name: Checkout
++        uses: actions/checkout@v4
++
++      - name: Install dependencies
++        run: |
++          sudo apt-get update
++          sudo apt-get install -y gcc-aarch64-linux-gnu build-essential \
++            flex bison libssl-dev device-tree-compiler qemu-user-static \
++            nodejs npm
++
++      - name: Verify board config exists
++        run: |
++          test -f uboot-mtk-20250711/configs/mt7981_c8-660_defconfig || \
++            { echo "ERROR: U-Boot defconfig not found"; exit 1; }
++          test -f atf-20250711/configs/mt7981_c8-660_defconfig || \
++            { echo "ERROR: ATF defconfig not found"; exit 1; }
++          test -f uboot-mtk-20250711/arch/arm/dts/mt7981-c8-660.dts || \
++            { echo "ERROR: U-Boot DTS not found"; exit 1; }
++          echo "Board config files present"
++
++      - name: Build FIP
++        run: |
++          make BOARD=c8-660 \
++               VERSION=${{ github.event.inputs.version }} \
++               VARIANT=${{ github.event.inputs.variant }}
++
++      - name: Build BL2
++        if: ${{ github.event.inputs.build_bl2 == 'true' }}
++        run: |
++          make atf BOARD=c8-660 \
++               VERSION=${{ github.event.inputs.version }}
++
++      - name: Collect artifacts
++        run: |
++          mkdir -p out
++          cp output/*fip*.bin out/ 2>/dev/null || true
++          cp output/*bl2*.bin out/ 2>/dev/null || true
++          cp output/*.bin out/ 2>/dev/null || true
++          ls -lh out/
++          (cd out && sha256sum * > sha256sums 2>/dev/null || true)
++
++      - name: Upload artifacts
++        uses: actions/upload-artifact@v4
++        with:
++          name: c8-660-fip-${{ github.event.inputs.version }}-${{ github.event.inputs.variant }}
++          path: out/
+\ No newline at end of file
+
+From af64bc01ccf4f8efae833780aeef5a56db408ba5 Mon Sep 17 00:00:00 2001
+From: tuqipei <tuqipei@qq.com>
+Date: Thu, 24 Dec 2026 14:14:54 +0800
+Subject: [PATCH 09/33] Delete .github/workflows/Build C8-660 FIP.yaml
+
+---
+ .github/workflows/Build C8-660 FIP.yaml | 42 -------------------------
+ 1 file changed, 42 deletions(-)
+ delete mode 100644 .github/workflows/Build C8-660 FIP.yaml
+
+diff --git a/.github/workflows/Build C8-660 FIP.yaml b/.github/workflows/Build C8-660 FIP.yaml
+deleted file mode 100644
+index dfade0dba..000000000
+--- a/.github/workflows/Build C8-660 FIP.yaml	
++++ /dev/null
+@@ -1,42 +0,0 @@
+-name: Build C8-660 FIP
+-
+-on:
+-  workflow_dispatch:
+-
+-jobs:
+-  build:
+-    runs-on: ubuntu-latest
+-
+-    steps:
+-      - name: Checkout
+-        uses: actions/checkout@v4
+-
+-      - name: Install dependencies
+-        run: |
+-          sudo apt-get update
+-          sudo apt-get install -y gcc-aarch64-linux-gnu build-essential \
+-            flex bison libssl-dev device-tree-compiler qemu-user-static
+-
+-      - name: Clone bl-mt798x
+-        run: |
+-          git clone --depth 1 https://github.com/hanwckf/bl-mt798x.git
+-          cd bl-mt798x
+-          chmod +x build.sh
+-
+-      - name: Build FIP
+-        run: |
+-          cd bl-mt798x
+-          SOC=mt7981 BOARD=c8-660 ./build.sh
+-
+-      - name: Collect artifacts
+-        run: |
+-          mkdir -p out
+-          cp bl-mt798x/output/*fip*.bin out/ || true
+-          cp bl-mt798x/output/*bl2*.bin out/ || true
+-          (cd out && sha256sum * > sha256sums 2>/dev/null || true)
+-
+-      - name: Upload artifacts
+-        uses: actions/upload-artifact@v4
+-        with:
+-          name: c8-660-fip-${{ github.run_number }}
+-          path: out/
+\ No newline at end of file
+
+From ef0ab00967c05a9b44df7908256fb9dedfad3f9c Mon Sep 17 00:00:00 2001
+From: tuqipei <tuqipei@qq.com>
+Date: Thu, 24 Dec 2026 14:23:25 +0800
+Subject: [PATCH 10/33] Rename mt7981_c8-660_defconfig.txt to
+ mt7981_c8-660_defconfig
+
+---
+ .../{mt7981_c8-660_defconfig.txt => mt7981_c8-660_defconfig}      | 0
+ 1 file changed, 0 insertions(+), 0 deletions(-)
+ rename atf-20250711/configs-ubi/{mt7981_c8-660_defconfig.txt => mt7981_c8-660_defconfig} (100%)
+
+diff --git a/atf-20250711/configs-ubi/mt7981_c8-660_defconfig.txt b/atf-20250711/configs-ubi/mt7981_c8-660_defconfig
+similarity index 100%
+rename from atf-20250711/configs-ubi/mt7981_c8-660_defconfig.txt
+rename to atf-20250711/configs-ubi/mt7981_c8-660_defconfig
+
+From b381f5e731c7df48fa1bbb92e6c9c54565be96e3 Mon Sep 17 00:00:00 2001
+From: tuqipei <tuqipei@qq.com>
+Date: Thu, 24 Dec 2026 14:24:17 +0800
+Subject: [PATCH 11/33] Rename mt7981_c8-660_defconfig.txt to
+ mt7981_c8-660_defconfig
+
+---
+ .../{mt7981_c8-660_defconfig.txt => mt7981_c8-660_defconfig}    | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+ rename uboot-mtk-20250711/configs/{mt7981_c8-660_defconfig.txt => mt7981_c8-660_defconfig} (98%)
+
+diff --git a/uboot-mtk-20250711/configs/mt7981_c8-660_defconfig.txt b/uboot-mtk-20250711/configs/mt7981_c8-660_defconfig
+similarity index 98%
+rename from uboot-mtk-20250711/configs/mt7981_c8-660_defconfig.txt
+rename to uboot-mtk-20250711/configs/mt7981_c8-660_defconfig
+index 60e8200bd..d903badf8 100644
+--- a/uboot-mtk-20250711/configs/mt7981_c8-660_defconfig.txt
++++ b/uboot-mtk-20250711/configs/mt7981_c8-660_defconfig
+@@ -104,4 +104,4 @@ CONFIG_ENV_MTD_DEV="u-boot-env"
+ # CONFIG_DM_I2C is not set
+ # CONFIG_I2C_SET_DEFAULT_BUS_NUM is not set
+ # CONFIG_PCIE_MEDIATEK is not set
+-# CONFIG_EFI_LOADER is not set
+\ No newline at end of file
++# CONFIG_EFI_LOADER is not set
+
+From fe039beb8053c7531fb9ecdabde5d78a5df50220 Mon Sep 17 00:00:00 2001
+From: tuqipei <tuqipei@qq.com>
+Date: Thu, 24 Dec 2026 14:29:06 +0800
+Subject: [PATCH 12/33] Update qemu-user-static installation in workflow
+
+---
+ .github/workflows/build-c8-660-fip.yaml | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/.github/workflows/build-c8-660-fip.yaml b/.github/workflows/build-c8-660-fip.yaml
+index 46085bee7..0506d293a 100644
+--- a/.github/workflows/build-c8-660-fip.yaml
++++ b/.github/workflows/build-c8-660-fip.yaml
+@@ -29,7 +29,7 @@ jobs:
+         run: |
+           sudo apt-get update
+           sudo apt-get install -y gcc-aarch64-linux-gnu build-essential \
+-            flex bison libssl-dev device-tree-compiler qemu-user-static \
++            flex bison libssl-dev device-tree-compiler qemu-user-binfmt \
+             nodejs npm
+ 
+       - name: Verify board config exists
+@@ -67,4 +67,4 @@ jobs:
+         uses: actions/upload-artifact@v4
+         with:
+           name: c8-660-fip-${{ github.event.inputs.version }}-${{ github.event.inputs.variant }}
+-          path: out/
+\ No newline at end of file
++          path: out/
+
+From 501615ba771c9e0a989e40498e21e8960f237ecf Mon Sep 17 00:00:00 2001
+From: tuqipei <tuqipei@qq.com>
+Date: Thu, 24 Dec 2026 14:39:06 +0800
+Subject: [PATCH 13/33] Update build-c8-660-fip.yaml
+
+---
+ .github/workflows/build-c8-660-fip.yaml | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/.github/workflows/build-c8-660-fip.yaml b/.github/workflows/build-c8-660-fip.yaml
+index 0506d293a..4cfff714d 100644
+--- a/.github/workflows/build-c8-660-fip.yaml
++++ b/.github/workflows/build-c8-660-fip.yaml
+@@ -36,7 +36,7 @@ jobs:
+         run: |
+           test -f uboot-mtk-20250711/configs/mt7981_c8-660_defconfig || \
+             { echo "ERROR: U-Boot defconfig not found"; exit 1; }
+-          test -f atf-20250711/configs/mt7981_c8-660_defconfig || \
++          test -f atf-20250711/configs-ubi/mt7981_c8-660_defconfig || \
+             { echo "ERROR: ATF defconfig not found"; exit 1; }
+           test -f uboot-mtk-20250711/arch/arm/dts/mt7981-c8-660.dts || \
+             { echo "ERROR: U-Boot DTS not found"; exit 1; }
+
+From 9b58222fb3b3b17d61e5c3e6c29add56279cb3bd Mon Sep 17 00:00:00 2001
+From: tuqipei <tuqipei@qq.com>
+Date: Thu, 24 Dec 2026 15:02:01 +0800
+Subject: [PATCH 14/33] Rename mt7981-nradio-c8-660.dts to mt7981-c8-660.dts
+
+---
+ .../arch/arm/dts/{mt7981-nradio-c8-660.dts => mt7981-c8-660.dts}  | 0
+ 1 file changed, 0 insertions(+), 0 deletions(-)
+ rename uboot-mtk-20250711/arch/arm/dts/{mt7981-nradio-c8-660.dts => mt7981-c8-660.dts} (100%)
+
+diff --git a/uboot-mtk-20250711/arch/arm/dts/mt7981-nradio-c8-660.dts b/uboot-mtk-20250711/arch/arm/dts/mt7981-c8-660.dts
+similarity index 100%
+rename from uboot-mtk-20250711/arch/arm/dts/mt7981-nradio-c8-660.dts
+rename to uboot-mtk-20250711/arch/arm/dts/mt7981-c8-660.dts
+
+From 36937155d630e74b539bb83637e471171bfef63f Mon Sep 17 00:00:00 2001
+From: tuqipei <tuqipei@qq.com>
+Date: Thu, 24 Dec 2026 15:07:35 +0800
+Subject: [PATCH 15/33] Rename mt7981-nradio-c8-660.dts to mt7981-c8-660.dts
+
+---
+ .../src/arm/arm/{mt7981-nradio-c8-660.dts => mt7981-c8-660.dts}   | 0
+ 1 file changed, 0 insertions(+), 0 deletions(-)
+ rename uboot-mtk-20250711/dts/upstream/src/arm/arm/{mt7981-nradio-c8-660.dts => mt7981-c8-660.dts} (100%)
+
+diff --git a/uboot-mtk-20250711/dts/upstream/src/arm/arm/mt7981-nradio-c8-660.dts b/uboot-mtk-20250711/dts/upstream/src/arm/arm/mt7981-c8-660.dts
+similarity index 100%
+rename from uboot-mtk-20250711/dts/upstream/src/arm/arm/mt7981-nradio-c8-660.dts
+rename to uboot-mtk-20250711/dts/upstream/src/arm/arm/mt7981-c8-660.dts
+
+From e026a9f528f590956a4483d51b7212415563ea4f Mon Sep 17 00:00:00 2001
+From: tuqipei <tuqipei@qq.com>
+Date: Thu, 24 Dec 2026 15:15:46 +0800
+Subject: [PATCH 16/33] Delete
+ uboot-mtk-20250711/arch/arm/dts/mt7981b-nradio-c8-660.dts
+
+---
+ .../arch/arm/dts/mt7981b-nradio-c8-660.dts    | 309 ------------------
+ 1 file changed, 309 deletions(-)
+ delete mode 100644 uboot-mtk-20250711/arch/arm/dts/mt7981b-nradio-c8-660.dts
+
+diff --git a/uboot-mtk-20250711/arch/arm/dts/mt7981b-nradio-c8-660.dts b/uboot-mtk-20250711/arch/arm/dts/mt7981b-nradio-c8-660.dts
+deleted file mode 100644
+index dd7ff91ea..000000000
+--- a/uboot-mtk-20250711/arch/arm/dts/mt7981b-nradio-c8-660.dts
++++ /dev/null
+@@ -1,309 +0,0 @@
+-// SPDX-License-Identifier: GPL-2.0-or-later OR MIT
+-
+-/dts-v1/;
+-
+-#include "mt7981b.dtsi"
+-
+-/ {
+-	model = "NRadio C8-660";
+-	compatible = "nradio,c8-660", "mediatek,mt7981";
+-
+-	aliases {
+-		label-mac-device = &gmac0;
+-		led-boot = &led_power;
+-		led-failsafe = &led_power;
+-		led-running = &led_power;
+-		led-upgrade = &led_power;
+-		serial0 = &uart0;
+-	};
+-
+-	chosen {
+-		stdout-path = "serial0:115200n8";
+-	};
+-
+-	memory@40000000 {
+-		device_type = "memory";
+-		reg = <0x0 0x40000000 0x0 0x10000000>; /* 256MiB */
+-	};
+-
+-	gpio-keys {
+-		compatible = "gpio-keys";
+-
+-		button-reset {
+-			label = "reset";
+-			linux,code = <KEY_RESTART>;
+-			gpios = <&pio 1 GPIO_ACTIVE_LOW>;
+-		};
+-
+-		button-wps {
+-			label = "wps";
+-			linux,code = <KEY_WPS_BUTTON>;
+-			gpios = <&pio 9 GPIO_ACTIVE_LOW>;
+-		};
+-	};
+-
+-	gpio-export {
+-		compatible = "gpio-export";
+-
+-		cpepower {
+-			gpio-export,name = "cpe-pwr";
+-			gpio-export,output = <0>;
+-			gpios = <&pio 25 GPIO_ACTIVE_LOW>;
+-		};
+-
+-		cpesel0 {
+-			gpio-export,name = "cpe-sel0";
+-			gpio-export,output = <1>;
+-			gpios = <&pio 24 GPIO_ACTIVE_HIGH>;
+-		};
+-	};
+-
+-	leds {
+-		compatible = "gpio-leds";
+-
+-		led_power: led-power {
+-			color = <LED_COLOR_ID_BLUE>;
+-			function = LED_FUNCTION_POWER;
+-			gpios = <&pio 10 GPIO_ACTIVE_LOW>;
+-		};
+-
+-		led-cellular-5g {
+-			color = <LED_COLOR_ID_BLUE>;
+-			function = LED_FUNCTION_INDICATOR;
+-			function-enumerator = <0>;
+-			gpios = <&pio 11 GPIO_ACTIVE_LOW>;
+-		};
+-
+-		led-cellular-4g {
+-			color = <LED_COLOR_ID_BLUE>;
+-			function = LED_FUNCTION_INDICATOR;
+-			function-enumerator = <1>;
+-			gpios = <&pio 12 GPIO_ACTIVE_LOW>;
+-		};
+-
+-		led-wifi {
+-			color = <LED_COLOR_ID_BLUE>;
+-			function = LED_FUNCTION_WLAN;
+-			gpios = <&pio 13 GPIO_ACTIVE_LOW>;
+-		};
+-	};
+-};
+-
+-&uart0 {
+-	status = "okay";
+-};
+-
+-&watchdog {
+-	status = "okay";
+-};
+-
+-&eth {
+-	status = "okay";
+-
+-	gmac0: mac@0 {
+-		compatible = "mediatek,eth-mac";
+-		reg = <0>;
+-		phy-mode = "2500base-x";
+-
+-		nvmem-cells = <&macaddr_bdinfo_9 0>;
+-		nvmem-cell-names = "mac-address";
+-
+-		fixed-link {
+-			speed = <2500>;
+-			full-duplex;
+-			pause;
+-		};
+-	};
+-
+-	mdio: mdio-bus {
+-		#address-cells = <1>;
+-		#size-cells = <0>;
+-
+-		switch@1f {
+-			compatible = "mediatek,mt7531";
+-			reg = <31>;
+-			reset-gpios = <&pio 39 GPIO_ACTIVE_HIGH>;
+-			interrupt-controller;
+-			#interrupt-cells = <1>;
+-			interrupt-parent = <&pio>;
+-			interrupts = <38 IRQ_TYPE_LEVEL_HIGH>;
+-
+-			ports {
+-				#address-cells = <1>;
+-				#size-cells = <0>;
+-
+-				port@0 {
+-					reg = <0>;
+-					label = "wan";
+-				};
+-
+-				port@1 {
+-					reg = <1>;
+-					label = "lan1";
+-				};
+-
+-				port@2 {
+-					reg = <2>;
+-					label = "lan2";
+-				};
+-
+-				port@3 {
+-					reg = <3>;
+-					label = "lan3";
+-				};
+-
+-				port@6 {
+-					reg = <6>;
+-					label = "cpu";
+-					ethernet = <&gmac0>;
+-					phy-mode = "2500base-x";
+-
+-					fixed-link {
+-						speed = <2500>;
+-						full-duplex;
+-						pause;
+-					};
+-				};
+-			};
+-		};
+-	};
+-};
+-
+-&spi0 {
+-	pinctrl-names = "default";
+-	pinctrl-0 = <&spi0_flash_pins>;
+-	status = "okay";
+-
+-	spi_nand: flash@0 {
+-		compatible = "spi-nand";
+-		reg = <0>;
+-
+-		spi-max-frequency = <52000000>;
+-		spi-tx-bus-width = <4>;
+-		spi-rx-bus-width = <4>;
+-
+-		spi-cal-enable;
+-		spi-cal-mode = "read-data";
+-		spi-cal-datalen = <7>;
+-		spi-cal-data = /bits/ 8 <0x53 0x50 0x49 0x4E 0x41 0x4E 0x44>;
+-		spi-cal-addrlen = <5>;
+-		spi-cal-addr = /bits/ 32 <0x0 0x0 0x0 0x0 0x0>;
+-
+-		mediatek,nmbm;
+-		mediatek,bmt-max-ratio = <1>;
+-		mediatek,bmt-max-reserved-blocks = <64>;
+-
+-		partitions {
+-			compatible = "fixed-partitions";
+-			#address-cells = <1>;
+-			#size-cells = <1>;
+-
+-			partition@0 {
+-				label = "BL2";
+-				reg = <0x0000000 0x0100000>;
+-				read-only;
+-			};
+-
+-			partition@100000 {
+-				label = "u-boot-env";
+-				reg = <0x0100000 0x0080000>;
+-			};
+-
+-			partition@180000 {
+-				label = "factory";
+-				reg = <0x0180000 0x0180000>;
+-				read-only;
+-
+-				nvmem-layout {
+-					compatible = "fixed-layout";
+-					#address-cells = <1>;
+-					#size-cells = <1>;
+-
+-					eeprom_factory_0: eeprom@0 {
+-						reg = <0x0 0x1000>;
+-					};
+-				};
+-			};
+-
+-			partition@300000 {
+-				label = "bdinfo";
+-				reg = <0x0300000 0x0080000>;
+-				read-only;
+-
+-				nvmem-layout {
+-					compatible = "fixed-layout";
+-					#address-cells = <1>;
+-					#size-cells = <1>;
+-
+-					macaddr_bdinfo_9: macaddr@9 {
+-						compatible = "mac-base";
+-						reg = <0x9 0x6>;
+-						#nvmem-cell-cells = <1>;
+-					};
+-				};
+-			};
+-
+-			partition@380000 {
+-				label = "FIP";
+-				reg = <0x0380000 0x0200000>;
+-				read-only;
+-			};
+-
+-			partition@580000 {
+-				label = "ubi";
+-				reg = <0x0580000 0x7800000>;
+-				compatible = "linux,ubi";
+-			};
+-		};
+-	};
+-};
+-
+-&pio {
+-	spi0_flash_pins: spi0-pins {
+-		mux {
+-			function = "spi";
+-			groups = "spi0", "spi0_wp_hold";
+-		};
+-
+-		conf-pu {
+-			pins = "SPI0_CS", "SPI0_HOLD", "SPI0_WP";
+-			drive-strength = <MTK_DRIVE_8mA>;
+-			bias-pull-up = <MTK_PUPD_SET_R1R0_11>;
+-		};
+-
+-		conf-pd {
+-			pins = "SPI0_CLK", "SPI0_MOSI", "SPI0_MISO";
+-			drive-strength = <MTK_DRIVE_8mA>;
+-			bias-pull-down = <MTK_PUPD_SET_R1R0_11>;
+-		};
+-	};
+-};
+-
+-&usb_phy {
+-	status = "okay";
+-};
+-
+-&xhci {
+-	status = "okay";
+-};
+-
+-&wifi {
+-	#address-cells = <1>;
+-	#size-cells = <0>;
+-
+-	nvmem-cells = <&eeprom_factory_0>;
+-	nvmem-cell-names = "eeprom";
+-	status = "okay";
+-
+-	band@0 {
+-		reg = <0>;
+-		nvmem-cells = <&macaddr_bdinfo_9 2>;
+-		nvmem-cell-names = "mac-address";
+-	};
+-
+-	band@1 {
+-		reg = <1>;
+-		nvmem-cells = <&macaddr_bdinfo_9 3>;
+-		nvmem-cell-names = "mac-address";
+-	};
+-};
+\ No newline at end of file
+
+From fc3bb5d900018034fb1b96bbf5d4cbb31a9fe5e3 Mon Sep 17 00:00:00 2001
+From: tuqipei <tuqipei@qq.com>
+Date: Thu, 24 Dec 2026 15:16:39 +0800
+Subject: [PATCH 17/33] Delete
+ uboot-mtk-20250711/dts/upstream/src/arm/arm/mt7981b-nradio-c8-660.dts
+
+---
+ .../src/arm/arm/mt7981b-nradio-c8-660.dts     | 309 ------------------
+ 1 file changed, 309 deletions(-)
+ delete mode 100644 uboot-mtk-20250711/dts/upstream/src/arm/arm/mt7981b-nradio-c8-660.dts
+
+diff --git a/uboot-mtk-20250711/dts/upstream/src/arm/arm/mt7981b-nradio-c8-660.dts b/uboot-mtk-20250711/dts/upstream/src/arm/arm/mt7981b-nradio-c8-660.dts
+deleted file mode 100644
+index dd7ff91ea..000000000
+--- a/uboot-mtk-20250711/dts/upstream/src/arm/arm/mt7981b-nradio-c8-660.dts
++++ /dev/null
+@@ -1,309 +0,0 @@
+-// SPDX-License-Identifier: GPL-2.0-or-later OR MIT
+-
+-/dts-v1/;
+-
+-#include "mt7981b.dtsi"
+-
+-/ {
+-	model = "NRadio C8-660";
+-	compatible = "nradio,c8-660", "mediatek,mt7981";
+-
+-	aliases {
+-		label-mac-device = &gmac0;
+-		led-boot = &led_power;
+-		led-failsafe = &led_power;
+-		led-running = &led_power;
+-		led-upgrade = &led_power;
+-		serial0 = &uart0;
+-	};
+-
+-	chosen {
+-		stdout-path = "serial0:115200n8";
+-	};
+-
+-	memory@40000000 {
+-		device_type = "memory";
+-		reg = <0x0 0x40000000 0x0 0x10000000>; /* 256MiB */
+-	};
+-
+-	gpio-keys {
+-		compatible = "gpio-keys";
+-
+-		button-reset {
+-			label = "reset";
+-			linux,code = <KEY_RESTART>;
+-			gpios = <&pio 1 GPIO_ACTIVE_LOW>;
+-		};
+-
+-		button-wps {
+-			label = "wps";
+-			linux,code = <KEY_WPS_BUTTON>;
+-			gpios = <&pio 9 GPIO_ACTIVE_LOW>;
+-		};
+-	};
+-
+-	gpio-export {
+-		compatible = "gpio-export";
+-
+-		cpepower {
+-			gpio-export,name = "cpe-pwr";
+-			gpio-export,output = <0>;
+-			gpios = <&pio 25 GPIO_ACTIVE_LOW>;
+-		};
+-
+-		cpesel0 {
+-			gpio-export,name = "cpe-sel0";
+-			gpio-export,output = <1>;
+-			gpios = <&pio 24 GPIO_ACTIVE_HIGH>;
+-		};
+-	};
+-
+-	leds {
+-		compatible = "gpio-leds";
+-
+-		led_power: led-power {
+-			color = <LED_COLOR_ID_BLUE>;
+-			function = LED_FUNCTION_POWER;
+-			gpios = <&pio 10 GPIO_ACTIVE_LOW>;
+-		};
+-
+-		led-cellular-5g {
+-			color = <LED_COLOR_ID_BLUE>;
+-			function = LED_FUNCTION_INDICATOR;
+-			function-enumerator = <0>;
+-			gpios = <&pio 11 GPIO_ACTIVE_LOW>;
+-		};
+-
+-		led-cellular-4g {
+-			color = <LED_COLOR_ID_BLUE>;
+-			function = LED_FUNCTION_INDICATOR;
+-			function-enumerator = <1>;
+-			gpios = <&pio 12 GPIO_ACTIVE_LOW>;
+-		};
+-
+-		led-wifi {
+-			color = <LED_COLOR_ID_BLUE>;
+-			function = LED_FUNCTION_WLAN;
+-			gpios = <&pio 13 GPIO_ACTIVE_LOW>;
+-		};
+-	};
+-};
+-
+-&uart0 {
+-	status = "okay";
+-};
+-
+-&watchdog {
+-	status = "okay";
+-};
+-
+-&eth {
+-	status = "okay";
+-
+-	gmac0: mac@0 {
+-		compatible = "mediatek,eth-mac";
+-		reg = <0>;
+-		phy-mode = "2500base-x";
+-
+-		nvmem-cells = <&macaddr_bdinfo_9 0>;
+-		nvmem-cell-names = "mac-address";
+-
+-		fixed-link {
+-			speed = <2500>;
+-			full-duplex;
+-			pause;
+-		};
+-	};
+-
+-	mdio: mdio-bus {
+-		#address-cells = <1>;
+-		#size-cells = <0>;
+-
+-		switch@1f {
+-			compatible = "mediatek,mt7531";
+-			reg = <31>;
+-			reset-gpios = <&pio 39 GPIO_ACTIVE_HIGH>;
+-			interrupt-controller;
+-			#interrupt-cells = <1>;
+-			interrupt-parent = <&pio>;
+-			interrupts = <38 IRQ_TYPE_LEVEL_HIGH>;
+-
+-			ports {
+-				#address-cells = <1>;
+-				#size-cells = <0>;
+-
+-				port@0 {
+-					reg = <0>;
+-					label = "wan";
+-				};
+-
+-				port@1 {
+-					reg = <1>;
+-					label = "lan1";
+-				};
+-
+-				port@2 {
+-					reg = <2>;
+-					label = "lan2";
+-				};
+-
+-				port@3 {
+-					reg = <3>;
+-					label = "lan3";
+-				};
+-
+-				port@6 {
+-					reg = <6>;
+-					label = "cpu";
+-					ethernet = <&gmac0>;
+-					phy-mode = "2500base-x";
+-
+-					fixed-link {
+-						speed = <2500>;
+-						full-duplex;
+-						pause;
+-					};
+-				};
+-			};
+-		};
+-	};
+-};
+-
+-&spi0 {
+-	pinctrl-names = "default";
+-	pinctrl-0 = <&spi0_flash_pins>;
+-	status = "okay";
+-
+-	spi_nand: flash@0 {
+-		compatible = "spi-nand";
+-		reg = <0>;
+-
+-		spi-max-frequency = <52000000>;
+-		spi-tx-bus-width = <4>;
+-		spi-rx-bus-width = <4>;
+-
+-		spi-cal-enable;
+-		spi-cal-mode = "read-data";
+-		spi-cal-datalen = <7>;
+-		spi-cal-data = /bits/ 8 <0x53 0x50 0x49 0x4E 0x41 0x4E 0x44>;
+-		spi-cal-addrlen = <5>;
+-		spi-cal-addr = /bits/ 32 <0x0 0x0 0x0 0x0 0x0>;
+-
+-		mediatek,nmbm;
+-		mediatek,bmt-max-ratio = <1>;
+-		mediatek,bmt-max-reserved-blocks = <64>;
+-
+-		partitions {
+-			compatible = "fixed-partitions";
+-			#address-cells = <1>;
+-			#size-cells = <1>;
+-
+-			partition@0 {
+-				label = "BL2";
+-				reg = <0x0000000 0x0100000>;
+-				read-only;
+-			};
+-
+-			partition@100000 {
+-				label = "u-boot-env";
+-				reg = <0x0100000 0x0080000>;
+-			};
+-
+-			partition@180000 {
+-				label = "factory";
+-				reg = <0x0180000 0x0180000>;
+-				read-only;
+-
+-				nvmem-layout {
+-					compatible = "fixed-layout";
+-					#address-cells = <1>;
+-					#size-cells = <1>;
+-
+-					eeprom_factory_0: eeprom@0 {
+-						reg = <0x0 0x1000>;
+-					};
+-				};
+-			};
+-
+-			partition@300000 {
+-				label = "bdinfo";
+-				reg = <0x0300000 0x0080000>;
+-				read-only;
+-
+-				nvmem-layout {
+-					compatible = "fixed-layout";
+-					#address-cells = <1>;
+-					#size-cells = <1>;
+-
+-					macaddr_bdinfo_9: macaddr@9 {
+-						compatible = "mac-base";
+-						reg = <0x9 0x6>;
+-						#nvmem-cell-cells = <1>;
+-					};
+-				};
+-			};
+-
+-			partition@380000 {
+-				label = "FIP";
+-				reg = <0x0380000 0x0200000>;
+-				read-only;
+-			};
+-
+-			partition@580000 {
+-				label = "ubi";
+-				reg = <0x0580000 0x7800000>;
+-				compatible = "linux,ubi";
+-			};
+-		};
+-	};
+-};
+-
+-&pio {
+-	spi0_flash_pins: spi0-pins {
+-		mux {
+-			function = "spi";
+-			groups = "spi0", "spi0_wp_hold";
+-		};
+-
+-		conf-pu {
+-			pins = "SPI0_CS", "SPI0_HOLD", "SPI0_WP";
+-			drive-strength = <MTK_DRIVE_8mA>;
+-			bias-pull-up = <MTK_PUPD_SET_R1R0_11>;
+-		};
+-
+-		conf-pd {
+-			pins = "SPI0_CLK", "SPI0_MOSI", "SPI0_MISO";
+-			drive-strength = <MTK_DRIVE_8mA>;
+-			bias-pull-down = <MTK_PUPD_SET_R1R0_11>;
+-		};
+-	};
+-};
+-
+-&usb_phy {
+-	status = "okay";
+-};
+-
+-&xhci {
+-	status = "okay";
+-};
+-
+-&wifi {
+-	#address-cells = <1>;
+-	#size-cells = <0>;
+-
+-	nvmem-cells = <&eeprom_factory_0>;
+-	nvmem-cell-names = "eeprom";
+-	status = "okay";
+-
+-	band@0 {
+-		reg = <0>;
+-		nvmem-cells = <&macaddr_bdinfo_9 2>;
+-		nvmem-cell-names = "mac-address";
+-	};
+-
+-	band@1 {
+-		reg = <1>;
+-		nvmem-cells = <&macaddr_bdinfo_9 3>;
+-		nvmem-cell-names = "mac-address";
+-	};
+-};
+\ No newline at end of file
+
+From c57389f9b15ff1d1fa54e6a06d86e4d87c8ffca4 Mon Sep 17 00:00:00 2001
+From: tuqipei <tuqipei@qq.com>
+Date: Thu, 24 Dec 2026 15:31:59 +0800
+Subject: [PATCH 18/33] Update build-c8-660-fip.yaml
+
+---
+ .github/workflows/build-c8-660-fip.yaml | 242 ++++++++++++++++++------
+ 1 file changed, 188 insertions(+), 54 deletions(-)
+
+diff --git a/.github/workflows/build-c8-660-fip.yaml b/.github/workflows/build-c8-660-fip.yaml
+index 4cfff714d..9176ce0d5 100644
+--- a/.github/workflows/build-c8-660-fip.yaml
++++ b/.github/workflows/build-c8-660-fip.yaml
+@@ -1,70 +1,204 @@
++# SPDX-License-Identifier: GPL-2.0
+ name: Build C8-660 FIP
+ 
+ on:
+   workflow_dispatch:
+     inputs:
+-      version:
+-        description: 'Version (2025/SP1/SP2)'
++      FIP_VERSION:
++        description: 'FIP version'
+         required: false
+         default: '2025'
+-      variant:
+-        description: 'Variant (default/nonmbm/ubootmod)'
++        type: choice
++        options:
++          - 2025
++          - SP1
++          - SP2
++      VARIANT:
++        description: 'Variant'
+         required: false
+         default: 'default'
+-      build_bl2:
+-        description: 'Also build BL2'
++        type: choice
++        options:
++          - default
++          - nonmbm
++          - ubootmod
++      EXTRA_OPTION:
++        description: 'Layout option'
++        required: false
++        default: 'single_layout'
++        type: choice
++        options:
++          - single_layout
++          - multi_layout
++          - dis_fixed_mtdparts
++      COPY_BL2:
++        description: 'Copy BL2 to output'
+         required: false
+         default: 'true'
++        type: boolean
++      COMPRESS_FIP:
++        description: 'Compress FIP (XZ)'
++        required: false
++        default: 'false'
++        type: boolean
++      pub_release:
++        description: 'Publish to GitHub Release'
++        required: false
++        default: 'true'
++        type: boolean
++
++env:
++  TZ: Asia/Shanghai
++  BOARD: c8-660
++  FIP_VERSION_INPUT: ${{ github.event.inputs.FIP_VERSION || '2025' }}
++  CONFIG_VARIANT: ${{ github.event.inputs.VARIANT || 'default' }}
++  CONFIG_EXTRA_OPTION: ${{ github.event.inputs.EXTRA_OPTION || 'single_layout' }}
++  CONFIG_COPY_BL2: ${{ github.event.inputs.COPY_BL2 || 'true' }}
++  CONFIG_COMPRESS_FIP: ${{ github.event.inputs.COMPRESS_FIP || 'false' }}
++  UPLOAD_RELEASE: ${{ github.event.inputs.pub_release || 'true' }}
+ 
+ jobs:
+   build:
+-    runs-on: ubuntu-latest
+-    timeout-minutes: 120
++    runs-on: ubuntu-22.04
++    permissions:
++      contents: write
+ 
+     steps:
+-      - name: Checkout
+-        uses: actions/checkout@v4
+-
+-      - name: Install dependencies
+-        run: |
+-          sudo apt-get update
+-          sudo apt-get install -y gcc-aarch64-linux-gnu build-essential \
+-            flex bison libssl-dev device-tree-compiler qemu-user-binfmt \
+-            nodejs npm
+-
+-      - name: Verify board config exists
+-        run: |
+-          test -f uboot-mtk-20250711/configs/mt7981_c8-660_defconfig || \
+-            { echo "ERROR: U-Boot defconfig not found"; exit 1; }
+-          test -f atf-20250711/configs-ubi/mt7981_c8-660_defconfig || \
+-            { echo "ERROR: ATF defconfig not found"; exit 1; }
+-          test -f uboot-mtk-20250711/arch/arm/dts/mt7981-c8-660.dts || \
+-            { echo "ERROR: U-Boot DTS not found"; exit 1; }
+-          echo "Board config files present"
+-
+-      - name: Build FIP
+-        run: |
+-          make BOARD=c8-660 \
+-               VERSION=${{ github.event.inputs.version }} \
+-               VARIANT=${{ github.event.inputs.variant }}
+-
+-      - name: Build BL2
+-        if: ${{ github.event.inputs.build_bl2 == 'true' }}
+-        run: |
+-          make atf BOARD=c8-660 \
+-               VERSION=${{ github.event.inputs.version }}
+-
+-      - name: Collect artifacts
+-        run: |
+-          mkdir -p out
+-          cp output/*fip*.bin out/ 2>/dev/null || true
+-          cp output/*bl2*.bin out/ 2>/dev/null || true
+-          cp output/*.bin out/ 2>/dev/null || true
+-          ls -lh out/
+-          (cd out && sha256sum * > sha256sums 2>/dev/null || true)
+-
+-      - name: Upload artifacts
+-        uses: actions/upload-artifact@v4
+-        with:
+-          name: c8-660-fip-${{ github.event.inputs.version }}-${{ github.event.inputs.variant }}
+-          path: out/
++    - name: Checkout source
++      run: |
++        set -euo pipefail
++        sudo mkdir -p /workdir
++        sudo chown $USER:$GROUPS /workdir
++        cd /workdir
++        git clone --depth 1 --branch master \
++          https://github.com/tuqipei/bl-mt798x-dhcpd.git bl-mt798x-dhcpd
++        SOURCE_SHA="$(git -C bl-mt798x-dhcpd rev-parse HEAD)"
++        echo "SOURCE_SHA=$SOURCE_SHA" >> "$GITHUB_ENV"
++        ln -sf /workdir/bl-mt798x-dhcpd $GITHUB_WORKSPACE/bl-mt798x-dhcpd
++
++    - name: Verify board config exists
++      run: |
++        set -euo pipefail
++        cd bl-mt798x-dhcpd
++        # 检查 ATF 配置：优先 configs/，兼容 configs-ubi/
++        if [ -f "atf-20250711/configs/mt7981_c8-660_defconfig" ]; then
++          ATF_DIR="atf-20250711/configs"
++        elif [ -f "atf-20250711/configs-ubi/mt7981_c8-660_defconfig" ]; then
++          ATF_DIR="atf-20250711/configs-ubi"
++        else
++          echo "ERROR: ATF defconfig not found in configs/ or configs-ubi/"
++          exit 1
++        fi
++        echo "ATF defconfig found: $ATF_DIR/mt7981_c8-660_defconfig"
++        test -f uboot-mtk-20250711/configs/mt7981_c8-660_defconfig || \
++          { echo "ERROR: U-Boot defconfig not found"; exit 1; }
++        test -f uboot-mtk-20250711/arch/arm/dts/mt7981-c8-660.dts || \
++          { echo "ERROR: U-Boot DTS not found"; exit 1; }
++        echo "Board config files present"
++
++    - name: Initialize build environment
++      env:
++        DEBIAN_FRONTEND: noninteractive
++      run: |
++        sudo -E apt-get -qq update
++        sudo -E apt-get -qq install -y \
++          gcc-aarch64-linux-gnu build-essential flex bison \
++          libssl-dev device-tree-compiler qemu-user-binfmt \
++          nodejs npm rename tar
++        sudo timedatectl set-timezone "$TZ"
++
++    - name: Generate .config
++      run: |
++        set -euo pipefail
++        cd bl-mt798x-dhcpd
++        touch uboot-mtk-20250711/.config
++        make defconfig 2>&1 || true
++        touch .config
++
++        config_apply() {
++          local key="$1" value="$2"
++          if [ "$value" = "y" ]; then
++            sed -i "s/^# $key is not set\$/$key=y/" .config
++            grep -q "^$key=" .config || echo "$key=y" >> .config
++          elif [ "$value" = "n" ]; then
++            sed -i "s/^$key=y\$/# $key is not set/" .config
++          else
++            sed -i "s|^$key=.*|$key=$value|" .config
++            grep -q "^$key=" .config || echo "$key=$value" >> .config
++          fi
++        }
++
++        config_apply "CONFIG_BUILD_FIP" "y"
++        config_apply "CONFIG_BUILD_ATF" "n"
++        config_apply "CONFIG_BUILD_GPT" "n"
++        config_apply "CONFIG_COPY_BL2" "$([ "$CONFIG_COPY_BL2" = "true" ] && echo y || echo n)"
++
++        case "$FIP_VERSION_INPUT" in
++          2025) config_apply "CONFIG_VERSION_2025" "y" ;;
++          SP1)  config_apply "CONFIG_VERSION_SP1" "y" ;;
++          SP2)  config_apply "CONFIG_VERSION_SP2" "y" ;;
++        esac
++
++        case "$CONFIG_VARIANT" in
++          default)  config_apply "CONFIG_VARIANT_DEFAULT" "y" ;;
++          nonmbm)   config_apply "CONFIG_VARIANT_NONMBM" "y" ;;
++          ubootmod) config_apply "CONFIG_VARIANT_UBOOTMOD" "y" ;;
++        esac
++
++        case "$CONFIG_EXTRA_OPTION" in
++          multi_layout)
++            config_apply "CONFIG_MULTI_LAYOUT" "y"
++            config_apply "CONFIG_FIXED_MTDPARTS" "y"
++            ;;
++          dis_fixed_mtdparts)
++            config_apply "CONFIG_MULTI_LAYOUT" "n"
++            config_apply "CONFIG_FIXED_MTDPARTS" "n"
++            ;;
++          *)
++            config_apply "CONFIG_MULTI_LAYOUT" "n"
++            config_apply "CONFIG_FIXED_MTDPARTS" "y"
++            ;;
++        esac
++        config_apply "CONFIG_COMPRESS_FIP" "$([ "$CONFIG_COMPRESS_FIP" = "true" ] && echo y || echo n)"
++        config_apply "CONFIG_SILENT" "y"
++
++    - name: Build FIP
++      run: |
++        set -euo pipefail
++        cd bl-mt798x-dhcpd
++        mkdir -p output
++
++        case "$CONFIG_EXTRA_OPTION" in
++          multi_layout) MULTI_LAYOUT=1; FIXED_MTDPARTS=1 ;;
++          dis_fixed_mtdparts) MULTI_LAYOUT=0; FIXED_MTDPARTS=0 ;;
++          *) MULTI_LAYOUT=0; FIXED_MTDPARTS=1 ;;
++        esac
++
++        make BOARD="$BOARD" VERSION="$FIP_VERSION_INPUT" VARIANT="$CONFIG_VARIANT" \
++             MULTI_LAYOUT="$MULTI_LAYOUT" FIXED_MTDPARTS="$FIXED_MTDPARTS" build
++
++        echo "FILE_DATE=$(date +'%Y.%m.%d-%H%M')" >> $GITHUB_ENV
++
++    - name: Collect artifacts
++      run: |
++        set -euo pipefail
++        cd bl-mt798x-dhcpd
++        mkdir -p upload
++        cp -r output/* upload/ 2>/dev/null || true
++        ls -lh upload/
++
++    - name: Upload artifacts
++      uses: actions/upload-artifact@v4
++      with:
++        name: c8-660-fip-${{ env.FIP_VERSION_INPUT }}-${{ env.CONFIG_VARIANT }}
++        path: bl-mt798x-dhcpd/upload/*
++
++    - name: Publish to GitHub Release
++      if: env.UPLOAD_RELEASE == 'true'
++      uses: softprops/action-gh-release@v2
++      env:
++        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
++      with:
++        files: bl-mt798x-dhcpd/upload/*
++        name: c8-660-${{ env.FIP_VERSION_INPUT }}-${{ env.CONFIG_VARIANT }}-${{ env.FILE_DATE }}
++        tag_name: c8-660-${{ env.FIP_VERSION_INPUT }}-${{ env.CONFIG_VARIANT }}-${{ env.FILE_DATE }}
+
+From c52a5801258e85cbd64d0bc6dcc3b1894762964a Mon Sep 17 00:00:00 2001
+From: tuqipei <tuqipei@qq.com>
+Date: Thu, 24 Dec 2026 15:42:31 +0800
+Subject: [PATCH 19/33] Add files via upload
+
+
+From a744146aa002719992216b9d16af8255faf9e46b Mon Sep 17 00:00:00 2001
+From: tuqipei <tuqipei@qq.com>
+Date: Thu, 24 Dec 2026 15:43:09 +0800
+Subject: [PATCH 20/33] Add files via upload
+
+---
+ .github/workflows/c8-660.yaml | 204 ++++++++++++++++++++++++++++++++++
+ 1 file changed, 204 insertions(+)
+ create mode 100644 .github/workflows/c8-660.yaml
+
+diff --git a/.github/workflows/c8-660.yaml b/.github/workflows/c8-660.yaml
+new file mode 100644
+index 000000000..da1c1178b
+--- /dev/null
++++ b/.github/workflows/c8-660.yaml
+@@ -0,0 +1,204 @@
++# SPDX-License-Identifier: GPL-2.0
++name: Build C8-660 FIP
++
++on:
++  workflow_dispatch:
++    inputs:
++      FIP_VERSION:
++        description: 'FIP version'
++        required: false
++        default: '2025'
++        type: choice
++        options:
++          - 2025
++          - SP1
++          - SP2
++      VARIANT:
++        description: 'Variant'
++        required: false
++        default: 'default'
++        type: choice
++        options:
++          - default
++          - nonmbm
++          - ubootmod
++      EXTRA_OPTION:
++        description: 'Layout option'
++        required: false
++        default: 'single_layout'
++        type: choice
++        options:
++          - single_layout
++          - multi_layout
++          - dis_fixed_mtdparts
++      COPY_BL2:
++        description: 'Copy BL2 to output'
++        required: false
++        default: 'true'
++        type: boolean
++      COMPRESS_FIP:
++        description: 'Compress FIP (XZ)'
++        required: false
++        default: 'false'
++        type: boolean
++      pub_release:
++        description: 'Publish to GitHub Release'
++        required: false
++        default: 'true'
++        type: boolean
++
++env:
++  TZ: Asia/Shanghai
++  BOARD: c8-660
++  FIP_VERSION_INPUT: ${{ github.event.inputs.FIP_VERSION || '2025' }}
++  CONFIG_VARIANT: ${{ github.event.inputs.VARIANT || 'default' }}
++  CONFIG_EXTRA_OPTION: ${{ github.event.inputs.EXTRA_OPTION || 'single_layout' }}
++  CONFIG_COPY_BL2: ${{ github.event.inputs.COPY_BL2 || 'true' }}
++  CONFIG_COMPRESS_FIP: ${{ github.event.inputs.COMPRESS_FIP || 'false' }}
++  UPLOAD_RELEASE: ${{ github.event.inputs.pub_release || 'true' }}
++
++jobs:
++  build:
++    runs-on: ubuntu-22.04
++    permissions:
++      contents: write
++
++    steps:
++    - name: Checkout source
++      run: |
++        set -euo pipefail
++        sudo mkdir -p /workdir
++        sudo chown $USER:$GROUPS /workdir
++        cd /workdir
++        git clone --depth 1 --branch master \
++          https://github.com/tuqipei/bl-mt798x-dhcpd.git bl-mt798x-dhcpd
++        SOURCE_SHA="$(git -C bl-mt798x-dhcpd rev-parse HEAD)"
++        echo "SOURCE_SHA=$SOURCE_SHA" >> "$GITHUB_ENV"
++        ln -sf /workdir/bl-mt798x-dhcpd $GITHUB_WORKSPACE/bl-mt798x-dhcpd
++
++    - name: Verify board config exists
++      run: |
++        set -euo pipefail
++        cd bl-mt798x-dhcpd
++        # 检查 ATF 配置：优先 configs/，兼容 configs-ubi/
++        if [ -f "atf-20250711/configs/mt7981_c8-660_defconfig" ]; then
++          ATF_DIR="atf-20250711/configs"
++        elif [ -f "atf-20250711/configs-ubi/mt7981_c8-660_defconfig" ]; then
++          ATF_DIR="atf-20250711/configs-ubi"
++        else
++          echo "ERROR: ATF defconfig not found in configs/ or configs-ubi/"
++          exit 1
++        fi
++        echo "ATF defconfig found: $ATF_DIR/mt7981_c8-660_defconfig"
++        test -f uboot-mtk-20250711/configs/mt7981_c8-660_defconfig || \
++          { echo "ERROR: U-Boot defconfig not found"; exit 1; }
++        test -f uboot-mtk-20250711/arch/arm/dts/mt7981-c8-660.dts || \
++          { echo "ERROR: U-Boot DTS not found"; exit 1; }
++        echo "Board config files present"
++
++    - name: Initialize build environment
++      env:
++        DEBIAN_FRONTEND: noninteractive
++      run: |
++        sudo -E apt-get -qq update
++        sudo -E apt-get -qq install -y \
++          gcc-aarch64-linux-gnu build-essential flex bison \
++          libssl-dev device-tree-compiler qemu-user-binfmt \
++          nodejs npm rename tar
++        sudo timedatectl set-timezone "$TZ"
++
++    - name: Generate .config
++      run: |
++        set -euo pipefail
++        cd bl-mt798x-dhcpd
++        touch uboot-mtk-20250711/.config
++        make defconfig 2>&1 || true
++        touch .config
++
++        config_apply() {
++          local key="$1" value="$2"
++          if [ "$value" = "y" ]; then
++            sed -i "s/^# $key is not set\$/$key=y/" .config
++            grep -q "^$key=" .config || echo "$key=y" >> .config
++          elif [ "$value" = "n" ]; then
++            sed -i "s/^$key=y\$/# $key is not set/" .config
++          else
++            sed -i "s|^$key=.*|$key=$value|" .config
++            grep -q "^$key=" .config || echo "$key=$value" >> .config
++          fi
++        }
++
++        config_apply "CONFIG_BUILD_FIP" "y"
++        config_apply "CONFIG_BUILD_ATF" "n"
++        config_apply "CONFIG_BUILD_GPT" "n"
++        config_apply "CONFIG_COPY_BL2" "$([ "$CONFIG_COPY_BL2" = "true" ] && echo y || echo n)"
++
++        case "$FIP_VERSION_INPUT" in
++          2025) config_apply "CONFIG_VERSION_2025" "y" ;;
++          SP1)  config_apply "CONFIG_VERSION_SP1" "y" ;;
++          SP2)  config_apply "CONFIG_VERSION_SP2" "y" ;;
++        esac
++
++        case "$CONFIG_VARIANT" in
++          default)  config_apply "CONFIG_VARIANT_DEFAULT" "y" ;;
++          nonmbm)   config_apply "CONFIG_VARIANT_NONMBM" "y" ;;
++          ubootmod) config_apply "CONFIG_VARIANT_UBOOTMOD" "y" ;;
++        esac
++
++        case "$CONFIG_EXTRA_OPTION" in
++          multi_layout)
++            config_apply "CONFIG_MULTI_LAYOUT" "y"
++            config_apply "CONFIG_FIXED_MTDPARTS" "y"
++            ;;
++          dis_fixed_mtdparts)
++            config_apply "CONFIG_MULTI_LAYOUT" "n"
++            config_apply "CONFIG_FIXED_MTDPARTS" "n"
++            ;;
++          *)
++            config_apply "CONFIG_MULTI_LAYOUT" "n"
++            config_apply "CONFIG_FIXED_MTDPARTS" "y"
++            ;;
++        esac
++        config_apply "CONFIG_COMPRESS_FIP" "$([ "$CONFIG_COMPRESS_FIP" = "true" ] && echo y || echo n)"
++        config_apply "CONFIG_SILENT" "y"
++
++    - name: Build FIP
++      run: |
++        set -euo pipefail
++        cd bl-mt798x-dhcpd
++        mkdir -p output
++
++        case "$CONFIG_EXTRA_OPTION" in
++          multi_layout) MULTI_LAYOUT=1; FIXED_MTDPARTS=1 ;;
++          dis_fixed_mtdparts) MULTI_LAYOUT=0; FIXED_MTDPARTS=0 ;;
++          *) MULTI_LAYOUT=0; FIXED_MTDPARTS=1 ;;
++        esac
++
++        make BOARD="$BOARD" VERSION="$FIP_VERSION_INPUT" VARIANT="$CONFIG_VARIANT" \
++             MULTI_LAYOUT="$MULTI_LAYOUT" FIXED_MTDPARTS="$FIXED_MTDPARTS" build
++
++        echo "FILE_DATE=$(date +'%Y.%m.%d-%H%M')" >> $GITHUB_ENV
++
++    - name: Collect artifacts
++      run: |
++        set -euo pipefail
++        cd bl-mt798x-dhcpd
++        mkdir -p upload
++        cp -r output/* upload/ 2>/dev/null || true
++        ls -lh upload/
++
++    - name: Upload artifacts
++      uses: actions/upload-artifact@v4
++      with:
++        name: c8-660-fip-${{ env.FIP_VERSION_INPUT }}-${{ env.CONFIG_VARIANT }}
++        path: bl-mt798x-dhcpd/upload/*
++
++    - name: Publish to GitHub Release
++      if: env.UPLOAD_RELEASE == 'true'
++      uses: softprops/action-gh-release@v2
++      env:
++        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
++      with:
++        files: bl-mt798x-dhcpd/upload/*
++        name: c8-660-${{ env.FIP_VERSION_INPUT }}-${{ env.CONFIG_VARIANT }}-${{ env.FILE_DATE }}
++        tag_name: c8-660-${{ env.FIP_VERSION_INPUT }}-${{ env.CONFIG_VARIANT }}-${{ env.FILE_DATE }}
+\ No newline at end of file
+
+From b9d04a4f7cc76904d99d38862594d2781f15a8b6 Mon Sep 17 00:00:00 2001
+From: tuqipei <tuqipei@qq.com>
+Date: Thu, 24 Dec 2026 15:45:43 +0800
+Subject: [PATCH 21/33] Add files via upload
+
+---
+ .github/workflows/c8-660-1.yaml | 214 ++++++++++++++++++++++++++++++++
+ 1 file changed, 214 insertions(+)
+ create mode 100644 .github/workflows/c8-660-1.yaml
+
+diff --git a/.github/workflows/c8-660-1.yaml b/.github/workflows/c8-660-1.yaml
+new file mode 100644
+index 000000000..d442791a9
+--- /dev/null
++++ b/.github/workflows/c8-660-1.yaml
+@@ -0,0 +1,214 @@
++# SPDX-License-Identifier: GPL-2.0
++name: Build C8-660 FIP（修）
++
++on:
++  workflow_dispatch:
++    inputs:
++      FIP_VERSION:
++        description: 'FIP version'
++        required: false
++        default: '2025'
++        type: choice
++        options:
++          - 2025
++          - SP1
++          - SP2
++      VARIANT:
++        description: 'Variant'
++        required: false
++        default: 'default'
++        type: choice
++        options:
++          - default
++          - nonmbm
++          - ubootmod
++      EXTRA_OPTION:
++        description: 'Layout option'
++        required: false
++        default: 'single_layout'
++        type: choice
++        options:
++          - single_layout
++          - multi_layout
++          - dis_fixed_mtdparts
++      COPY_BL2:
++        description: 'Copy BL2 to output'
++        required: false
++        default: 'true'
++        type: boolean
++      COMPRESS_FIP:
++        description: 'Compress FIP (XZ)'
++        required: false
++        default: 'false'
++        type: boolean
++      pub_release:
++        description: 'Publish to GitHub Release'
++        required: false
++        default: 'true'
++        type: boolean
++
++env:
++  TZ: Asia/Shanghai
++  BOARD: c8-660
++  FIP_VERSION_INPUT: ${{ github.event.inputs.FIP_VERSION || '2025' }}
++  CONFIG_VARIANT: ${{ github.event.inputs.VARIANT || 'default' }}
++  CONFIG_EXTRA_OPTION: ${{ github.event.inputs.EXTRA_OPTION || 'single_layout' }}
++  CONFIG_COPY_BL2: ${{ github.event.inputs.COPY_BL2 || 'true' }}
++  CONFIG_COMPRESS_FIP: ${{ github.event.inputs.COMPRESS_FIP || 'false' }}
++  UPLOAD_RELEASE: ${{ github.event.inputs.pub_release || 'true' }}
++
++jobs:
++  build:
++    runs-on: ubuntu-22.04
++    permissions:
++      contents: write
++
++    steps:
++    - name: Checkout source
++      run: |
++        set -euo pipefail
++        sudo mkdir -p /workdir
++        sudo chown $USER:$GROUPS /workdir
++        cd /workdir
++        git clone --depth 1 --branch master \
++          https://github.com/tuqipei/bl-mt798x-dhcpd.git bl-mt798x-dhcpd
++        SOURCE_SHA="$(git -C bl-mt798x-dhcpd rev-parse HEAD)"
++        echo "SOURCE_SHA=$SOURCE_SHA" >> "$GITHUB_ENV"
++        ln -sf /workdir/bl-mt798x-dhcpd $GITHUB_WORKSPACE/bl-mt798x-dhcpd
++
++    - name: Verify board config exists
++      run: |
++        set -euo pipefail
++        cd bl-mt798x-dhcpd
++        test -f uboot-mtk-20250711/configs/mt7981_c8-660_defconfig || \
++          { echo "ERROR: U-Boot defconfig not found"; exit 1; }
++        test -f uboot-mtk-20250711/arch/arm/dts/mt7981-c8-660.dts || \
++          { echo "ERROR: U-Boot DTS not found"; exit 1; }
++        echo "Board config files present"
++
++    - name: Initialize build environment
++      env:
++        DEBIAN_FRONTEND: noninteractive
++      run: |
++        sudo -E apt-get -qq update
++        sudo -E apt-get -qq install -y \
++          gcc-aarch64-linux-gnu build-essential flex bison \
++          libssl-dev device-tree-compiler qemu-user-binfmt \
++          nodejs npm rename tar
++        sudo timedatectl set-timezone "$TZ"
++
++    - name: Fix ATF config path
++      run: |
++        set -euo pipefail
++        cd bl-mt798x-dhcpd
++        ATF_DIR="atf-${FIP_VERSION_INPUT/2025/20250711}"
++        # 处理 SP1/SP2 版本目录名
++        case "$FIP_VERSION_INPUT" in
++          2025) ATF_DIR="atf-20250711" ;;
++          SP1)  ATF_DIR="atf-20240117-bacca82a8" ;;
++          SP2)  ATF_DIR="atf-20260123" ;;
++        esac
++        if [ ! -f "$ATF_DIR/configs/mt7981_c8-660_defconfig" ] && \
++           [ -f "$ATF_DIR/configs-ubi/mt7981_c8-660_defconfig" ]; then
++          mkdir -p "$ATF_DIR/configs"
++          cp "$ATF_DIR/configs-ubi/mt7981_c8-660_defconfig" \
++             "$ATF_DIR/configs/mt7981_c8-660_defconfig"
++          echo "Copied ATF config from configs-ubi to configs for $ATF_DIR"
++        fi
++        ls -l "$ATF_DIR/configs/mt7981_c8-660_defconfig"
++
++    - name: Generate .config
++      run: |
++        set -euo pipefail
++        cd bl-mt798x-dhcpd
++        touch uboot-mtk-20250711/.config
++        make defconfig 2>&1 || true
++        touch .config
++
++        config_apply() {
++          local key="$1" value="$2"
++          if [ "$value" = "y" ]; then
++            sed -i "s/^# $key is not set\$/$key=y/" .config
++            grep -q "^$key=" .config || echo "$key=y" >> .config
++          elif [ "$value" = "n" ]; then
++            sed -i "s/^$key=y\$/# $key is not set/" .config
++          else
++            sed -i "s|^$key=.*|$key=$value|" .config
++            grep -q "^$key=" .config || echo "$key=$value" >> .config
++          fi
++        }
++
++        config_apply "CONFIG_BUILD_FIP" "y"
++        config_apply "CONFIG_BUILD_ATF" "n"
++        config_apply "CONFIG_BUILD_GPT" "n"
++        config_apply "CONFIG_COPY_BL2" "$([ "$CONFIG_COPY_BL2" = "true" ] && echo y || echo n)"
++
++        case "$FIP_VERSION_INPUT" in
++          2025) config_apply "CONFIG_VERSION_2025" "y" ;;
++          SP1)  config_apply "CONFIG_VERSION_SP1" "y" ;;
++          SP2)  config_apply "CONFIG_VERSION_SP2" "y" ;;
++        esac
++
++        case "$CONFIG_VARIANT" in
++          default)  config_apply "CONFIG_VARIANT_DEFAULT" "y" ;;
++          nonmbm)   config_apply "CONFIG_VARIANT_NONMBM" "y" ;;
++          ubootmod) config_apply "CONFIG_VARIANT_UBOOTMOD" "y" ;;
++        esac
++
++        case "$CONFIG_EXTRA_OPTION" in
++          multi_layout)
++            config_apply "CONFIG_MULTI_LAYOUT" "y"
++            config_apply "CONFIG_FIXED_MTDPARTS" "y"
++            ;;
++          dis_fixed_mtdparts)
++            config_apply "CONFIG_MULTI_LAYOUT" "n"
++            config_apply "CONFIG_FIXED_MTDPARTS" "n"
++            ;;
++          *)
++            config_apply "CONFIG_MULTI_LAYOUT" "n"
++            config_apply "CONFIG_FIXED_MTDPARTS" "y"
++            ;;
++        esac
++        config_apply "CONFIG_COMPRESS_FIP" "$([ "$CONFIG_COMPRESS_FIP" = "true" ] && echo y || echo n)"
++        config_apply "CONFIG_SILENT" "y"
++
++    - name: Build FIP
++      run: |
++        set -euo pipefail
++        cd bl-mt798x-dhcpd
++        mkdir -p output
++
++        case "$CONFIG_EXTRA_OPTION" in
++          multi_layout) MULTI_LAYOUT=1; FIXED_MTDPARTS=1 ;;
++          dis_fixed_mtdparts) MULTI_LAYOUT=0; FIXED_MTDPARTS=0 ;;
++          *) MULTI_LAYOUT=0; FIXED_MTDPARTS=1 ;;
++        esac
++
++        make BOARD="$BOARD" VERSION="$FIP_VERSION_INPUT" VARIANT="$CONFIG_VARIANT" \
++             MULTI_LAYOUT="$MULTI_LAYOUT" FIXED_MTDPARTS="$FIXED_MTDPARTS" build
++
++        echo "FILE_DATE=$(date +'%Y.%m.%d-%H%M')" >> $GITHUB_ENV
++
++    - name: Collect artifacts
++      run: |
++        set -euo pipefail
++        cd bl-mt798x-dhcpd
++        mkdir -p upload
++        cp -r output/* upload/ 2>/dev/null || true
++        ls -lh upload/
++
++    - name: Upload artifacts
++      uses: actions/upload-artifact@v4
++      with:
++        name: c8-660-fip-${{ env.FIP_VERSION_INPUT }}-${{ env.CONFIG_VARIANT }}
++        path: bl-mt798x-dhcpd/upload/*
++
++    - name: Publish to GitHub Release
++      if: env.UPLOAD_RELEASE == 'true'
++      uses: softprops/action-gh-release@v2
++      env:
++        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
++      with:
++        files: bl-mt798x-dhcpd/upload/*
++        name: c8-660-${{ env.FIP_VERSION_INPUT }}-${{ env.CONFIG_VARIANT }}-${{ env.FILE_DATE }}
++        tag_name: c8-660-${{ env.FIP_VERSION_INPUT }}-${{ env.CONFIG_VARIANT }}-${{ env.FILE_DATE }}
+\ No newline at end of file
+
+From df4211052e07bedc37a01a3cc9395298fd220b3c Mon Sep 17 00:00:00 2001
+From: tuqipei <tuqipei@qq.com>
+Date: Thu, 24 Dec 2026 15:46:01 +0800
+Subject: [PATCH 22/33] Delete .github/workflows/build-c8-660-fip.yaml
+
+---
+ .github/workflows/build-c8-660-fip.yaml | 204 ------------------------
+ 1 file changed, 204 deletions(-)
+ delete mode 100644 .github/workflows/build-c8-660-fip.yaml
+
+diff --git a/.github/workflows/build-c8-660-fip.yaml b/.github/workflows/build-c8-660-fip.yaml
+deleted file mode 100644
+index 9176ce0d5..000000000
+--- a/.github/workflows/build-c8-660-fip.yaml
++++ /dev/null
+@@ -1,204 +0,0 @@
+-# SPDX-License-Identifier: GPL-2.0
+-name: Build C8-660 FIP
+-
+-on:
+-  workflow_dispatch:
+-    inputs:
+-      FIP_VERSION:
+-        description: 'FIP version'
+-        required: false
+-        default: '2025'
+-        type: choice
+-        options:
+-          - 2025
+-          - SP1
+-          - SP2
+-      VARIANT:
+-        description: 'Variant'
+-        required: false
+-        default: 'default'
+-        type: choice
+-        options:
+-          - default
+-          - nonmbm
+-          - ubootmod
+-      EXTRA_OPTION:
+-        description: 'Layout option'
+-        required: false
+-        default: 'single_layout'
+-        type: choice
+-        options:
+-          - single_layout
+-          - multi_layout
+-          - dis_fixed_mtdparts
+-      COPY_BL2:
+-        description: 'Copy BL2 to output'
+-        required: false
+-        default: 'true'
+-        type: boolean
+-      COMPRESS_FIP:
+-        description: 'Compress FIP (XZ)'
+-        required: false
+-        default: 'false'
+-        type: boolean
+-      pub_release:
+-        description: 'Publish to GitHub Release'
+-        required: false
+-        default: 'true'
+-        type: boolean
+-
+-env:
+-  TZ: Asia/Shanghai
+-  BOARD: c8-660
+-  FIP_VERSION_INPUT: ${{ github.event.inputs.FIP_VERSION || '2025' }}
+-  CONFIG_VARIANT: ${{ github.event.inputs.VARIANT || 'default' }}
+-  CONFIG_EXTRA_OPTION: ${{ github.event.inputs.EXTRA_OPTION || 'single_layout' }}
+-  CONFIG_COPY_BL2: ${{ github.event.inputs.COPY_BL2 || 'true' }}
+-  CONFIG_COMPRESS_FIP: ${{ github.event.inputs.COMPRESS_FIP || 'false' }}
+-  UPLOAD_RELEASE: ${{ github.event.inputs.pub_release || 'true' }}
+-
+-jobs:
+-  build:
+-    runs-on: ubuntu-22.04
+-    permissions:
+-      contents: write
+-
+-    steps:
+-    - name: Checkout source
+-      run: |
+-        set -euo pipefail
+-        sudo mkdir -p /workdir
+-        sudo chown $USER:$GROUPS /workdir
+-        cd /workdir
+-        git clone --depth 1 --branch master \
+-          https://github.com/tuqipei/bl-mt798x-dhcpd.git bl-mt798x-dhcpd
+-        SOURCE_SHA="$(git -C bl-mt798x-dhcpd rev-parse HEAD)"
+-        echo "SOURCE_SHA=$SOURCE_SHA" >> "$GITHUB_ENV"
+-        ln -sf /workdir/bl-mt798x-dhcpd $GITHUB_WORKSPACE/bl-mt798x-dhcpd
+-
+-    - name: Verify board config exists
+-      run: |
+-        set -euo pipefail
+-        cd bl-mt798x-dhcpd
+-        # 检查 ATF 配置：优先 configs/，兼容 configs-ubi/
+-        if [ -f "atf-20250711/configs/mt7981_c8-660_defconfig" ]; then
+-          ATF_DIR="atf-20250711/configs"
+-        elif [ -f "atf-20250711/configs-ubi/mt7981_c8-660_defconfig" ]; then
+-          ATF_DIR="atf-20250711/configs-ubi"
+-        else
+-          echo "ERROR: ATF defconfig not found in configs/ or configs-ubi/"
+-          exit 1
+-        fi
+-        echo "ATF defconfig found: $ATF_DIR/mt7981_c8-660_defconfig"
+-        test -f uboot-mtk-20250711/configs/mt7981_c8-660_defconfig || \
+-          { echo "ERROR: U-Boot defconfig not found"; exit 1; }
+-        test -f uboot-mtk-20250711/arch/arm/dts/mt7981-c8-660.dts || \
+-          { echo "ERROR: U-Boot DTS not found"; exit 1; }
+-        echo "Board config files present"
+-
+-    - name: Initialize build environment
+-      env:
+-        DEBIAN_FRONTEND: noninteractive
+-      run: |
+-        sudo -E apt-get -qq update
+-        sudo -E apt-get -qq install -y \
+-          gcc-aarch64-linux-gnu build-essential flex bison \
+-          libssl-dev device-tree-compiler qemu-user-binfmt \
+-          nodejs npm rename tar
+-        sudo timedatectl set-timezone "$TZ"
+-
+-    - name: Generate .config
+-      run: |
+-        set -euo pipefail
+-        cd bl-mt798x-dhcpd
+-        touch uboot-mtk-20250711/.config
+-        make defconfig 2>&1 || true
+-        touch .config
+-
+-        config_apply() {
+-          local key="$1" value="$2"
+-          if [ "$value" = "y" ]; then
+-            sed -i "s/^# $key is not set\$/$key=y/" .config
+-            grep -q "^$key=" .config || echo "$key=y" >> .config
+-          elif [ "$value" = "n" ]; then
+-            sed -i "s/^$key=y\$/# $key is not set/" .config
+-          else
+-            sed -i "s|^$key=.*|$key=$value|" .config
+-            grep -q "^$key=" .config || echo "$key=$value" >> .config
+-          fi
+-        }
+-
+-        config_apply "CONFIG_BUILD_FIP" "y"
+-        config_apply "CONFIG_BUILD_ATF" "n"
+-        config_apply "CONFIG_BUILD_GPT" "n"
+-        config_apply "CONFIG_COPY_BL2" "$([ "$CONFIG_COPY_BL2" = "true" ] && echo y || echo n)"
+-
+-        case "$FIP_VERSION_INPUT" in
+-          2025) config_apply "CONFIG_VERSION_2025" "y" ;;
+-          SP1)  config_apply "CONFIG_VERSION_SP1" "y" ;;
+-          SP2)  config_apply "CONFIG_VERSION_SP2" "y" ;;
+-        esac
+-
+-        case "$CONFIG_VARIANT" in
+-          default)  config_apply "CONFIG_VARIANT_DEFAULT" "y" ;;
+-          nonmbm)   config_apply "CONFIG_VARIANT_NONMBM" "y" ;;
+-          ubootmod) config_apply "CONFIG_VARIANT_UBOOTMOD" "y" ;;
+-        esac
+-
+-        case "$CONFIG_EXTRA_OPTION" in
+-          multi_layout)
+-            config_apply "CONFIG_MULTI_LAYOUT" "y"
+-            config_apply "CONFIG_FIXED_MTDPARTS" "y"
+-            ;;
+-          dis_fixed_mtdparts)
+-            config_apply "CONFIG_MULTI_LAYOUT" "n"
+-            config_apply "CONFIG_FIXED_MTDPARTS" "n"
+-            ;;
+-          *)
+-            config_apply "CONFIG_MULTI_LAYOUT" "n"
+-            config_apply "CONFIG_FIXED_MTDPARTS" "y"
+-            ;;
+-        esac
+-        config_apply "CONFIG_COMPRESS_FIP" "$([ "$CONFIG_COMPRESS_FIP" = "true" ] && echo y || echo n)"
+-        config_apply "CONFIG_SILENT" "y"
+-
+-    - name: Build FIP
+-      run: |
+-        set -euo pipefail
+-        cd bl-mt798x-dhcpd
+-        mkdir -p output
+-
+-        case "$CONFIG_EXTRA_OPTION" in
+-          multi_layout) MULTI_LAYOUT=1; FIXED_MTDPARTS=1 ;;
+-          dis_fixed_mtdparts) MULTI_LAYOUT=0; FIXED_MTDPARTS=0 ;;
+-          *) MULTI_LAYOUT=0; FIXED_MTDPARTS=1 ;;
+-        esac
+-
+-        make BOARD="$BOARD" VERSION="$FIP_VERSION_INPUT" VARIANT="$CONFIG_VARIANT" \
+-             MULTI_LAYOUT="$MULTI_LAYOUT" FIXED_MTDPARTS="$FIXED_MTDPARTS" build
+-
+-        echo "FILE_DATE=$(date +'%Y.%m.%d-%H%M')" >> $GITHUB_ENV
+-
+-    - name: Collect artifacts
+-      run: |
+-        set -euo pipefail
+-        cd bl-mt798x-dhcpd
+-        mkdir -p upload
+-        cp -r output/* upload/ 2>/dev/null || true
+-        ls -lh upload/
+-
+-    - name: Upload artifacts
+-      uses: actions/upload-artifact@v4
+-      with:
+-        name: c8-660-fip-${{ env.FIP_VERSION_INPUT }}-${{ env.CONFIG_VARIANT }}
+-        path: bl-mt798x-dhcpd/upload/*
+-
+-    - name: Publish to GitHub Release
+-      if: env.UPLOAD_RELEASE == 'true'
+-      uses: softprops/action-gh-release@v2
+-      env:
+-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+-      with:
+-        files: bl-mt798x-dhcpd/upload/*
+-        name: c8-660-${{ env.FIP_VERSION_INPUT }}-${{ env.CONFIG_VARIANT }}-${{ env.FILE_DATE }}
+-        tag_name: c8-660-${{ env.FIP_VERSION_INPUT }}-${{ env.CONFIG_VARIANT }}-${{ env.FILE_DATE }}
+
+From fba23cc0684fabfdc375c9b4fadde58111d31bbd Mon Sep 17 00:00:00 2001
+From: tuqipei <tuqipei@qq.com>
+Date: Thu, 24 Dec 2026 15:46:13 +0800
+Subject: [PATCH 23/33] Delete .github/workflows/c8-660.yaml
+
+---
+ .github/workflows/c8-660.yaml | 204 ----------------------------------
+ 1 file changed, 204 deletions(-)
+ delete mode 100644 .github/workflows/c8-660.yaml
+
+diff --git a/.github/workflows/c8-660.yaml b/.github/workflows/c8-660.yaml
+deleted file mode 100644
+index da1c1178b..000000000
+--- a/.github/workflows/c8-660.yaml
++++ /dev/null
+@@ -1,204 +0,0 @@
+-# SPDX-License-Identifier: GPL-2.0
+-name: Build C8-660 FIP
+-
+-on:
+-  workflow_dispatch:
+-    inputs:
+-      FIP_VERSION:
+-        description: 'FIP version'
+-        required: false
+-        default: '2025'
+-        type: choice
+-        options:
+-          - 2025
+-          - SP1
+-          - SP2
+-      VARIANT:
+-        description: 'Variant'
+-        required: false
+-        default: 'default'
+-        type: choice
+-        options:
+-          - default
+-          - nonmbm
+-          - ubootmod
+-      EXTRA_OPTION:
+-        description: 'Layout option'
+-        required: false
+-        default: 'single_layout'
+-        type: choice
+-        options:
+-          - single_layout
+-          - multi_layout
+-          - dis_fixed_mtdparts
+-      COPY_BL2:
+-        description: 'Copy BL2 to output'
+-        required: false
+-        default: 'true'
+-        type: boolean
+-      COMPRESS_FIP:
+-        description: 'Compress FIP (XZ)'
+-        required: false
+-        default: 'false'
+-        type: boolean
+-      pub_release:
+-        description: 'Publish to GitHub Release'
+-        required: false
+-        default: 'true'
+-        type: boolean
+-
+-env:
+-  TZ: Asia/Shanghai
+-  BOARD: c8-660
+-  FIP_VERSION_INPUT: ${{ github.event.inputs.FIP_VERSION || '2025' }}
+-  CONFIG_VARIANT: ${{ github.event.inputs.VARIANT || 'default' }}
+-  CONFIG_EXTRA_OPTION: ${{ github.event.inputs.EXTRA_OPTION || 'single_layout' }}
+-  CONFIG_COPY_BL2: ${{ github.event.inputs.COPY_BL2 || 'true' }}
+-  CONFIG_COMPRESS_FIP: ${{ github.event.inputs.COMPRESS_FIP || 'false' }}
+-  UPLOAD_RELEASE: ${{ github.event.inputs.pub_release || 'true' }}
+-
+-jobs:
+-  build:
+-    runs-on: ubuntu-22.04
+-    permissions:
+-      contents: write
+-
+-    steps:
+-    - name: Checkout source
+-      run: |
+-        set -euo pipefail
+-        sudo mkdir -p /workdir
+-        sudo chown $USER:$GROUPS /workdir
+-        cd /workdir
+-        git clone --depth 1 --branch master \
+-          https://github.com/tuqipei/bl-mt798x-dhcpd.git bl-mt798x-dhcpd
+-        SOURCE_SHA="$(git -C bl-mt798x-dhcpd rev-parse HEAD)"
+-        echo "SOURCE_SHA=$SOURCE_SHA" >> "$GITHUB_ENV"
+-        ln -sf /workdir/bl-mt798x-dhcpd $GITHUB_WORKSPACE/bl-mt798x-dhcpd
+-
+-    - name: Verify board config exists
+-      run: |
+-        set -euo pipefail
+-        cd bl-mt798x-dhcpd
+-        # 检查 ATF 配置：优先 configs/，兼容 configs-ubi/
+-        if [ -f "atf-20250711/configs/mt7981_c8-660_defconfig" ]; then
+-          ATF_DIR="atf-20250711/configs"
+-        elif [ -f "atf-20250711/configs-ubi/mt7981_c8-660_defconfig" ]; then
+-          ATF_DIR="atf-20250711/configs-ubi"
+-        else
+-          echo "ERROR: ATF defconfig not found in configs/ or configs-ubi/"
+-          exit 1
+-        fi
+-        echo "ATF defconfig found: $ATF_DIR/mt7981_c8-660_defconfig"
+-        test -f uboot-mtk-20250711/configs/mt7981_c8-660_defconfig || \
+-          { echo "ERROR: U-Boot defconfig not found"; exit 1; }
+-        test -f uboot-mtk-20250711/arch/arm/dts/mt7981-c8-660.dts || \
+-          { echo "ERROR: U-Boot DTS not found"; exit 1; }
+-        echo "Board config files present"
+-
+-    - name: Initialize build environment
+-      env:
+-        DEBIAN_FRONTEND: noninteractive
+-      run: |
+-        sudo -E apt-get -qq update
+-        sudo -E apt-get -qq install -y \
+-          gcc-aarch64-linux-gnu build-essential flex bison \
+-          libssl-dev device-tree-compiler qemu-user-binfmt \
+-          nodejs npm rename tar
+-        sudo timedatectl set-timezone "$TZ"
+-
+-    - name: Generate .config
+-      run: |
+-        set -euo pipefail
+-        cd bl-mt798x-dhcpd
+-        touch uboot-mtk-20250711/.config
+-        make defconfig 2>&1 || true
+-        touch .config
+-
+-        config_apply() {
+-          local key="$1" value="$2"
+-          if [ "$value" = "y" ]; then
+-            sed -i "s/^# $key is not set\$/$key=y/" .config
+-            grep -q "^$key=" .config || echo "$key=y" >> .config
+-          elif [ "$value" = "n" ]; then
+-            sed -i "s/^$key=y\$/# $key is not set/" .config
+-          else
+-            sed -i "s|^$key=.*|$key=$value|" .config
+-            grep -q "^$key=" .config || echo "$key=$value" >> .config
+-          fi
+-        }
+-
+-        config_apply "CONFIG_BUILD_FIP" "y"
+-        config_apply "CONFIG_BUILD_ATF" "n"
+-        config_apply "CONFIG_BUILD_GPT" "n"
+-        config_apply "CONFIG_COPY_BL2" "$([ "$CONFIG_COPY_BL2" = "true" ] && echo y || echo n)"
+-
+-        case "$FIP_VERSION_INPUT" in
+-          2025) config_apply "CONFIG_VERSION_2025" "y" ;;
+-          SP1)  config_apply "CONFIG_VERSION_SP1" "y" ;;
+-          SP2)  config_apply "CONFIG_VERSION_SP2" "y" ;;
+-        esac
+-
+-        case "$CONFIG_VARIANT" in
+-          default)  config_apply "CONFIG_VARIANT_DEFAULT" "y" ;;
+-          nonmbm)   config_apply "CONFIG_VARIANT_NONMBM" "y" ;;
+-          ubootmod) config_apply "CONFIG_VARIANT_UBOOTMOD" "y" ;;
+-        esac
+-
+-        case "$CONFIG_EXTRA_OPTION" in
+-          multi_layout)
+-            config_apply "CONFIG_MULTI_LAYOUT" "y"
+-            config_apply "CONFIG_FIXED_MTDPARTS" "y"
+-            ;;
+-          dis_fixed_mtdparts)
+-            config_apply "CONFIG_MULTI_LAYOUT" "n"
+-            config_apply "CONFIG_FIXED_MTDPARTS" "n"
+-            ;;
+-          *)
+-            config_apply "CONFIG_MULTI_LAYOUT" "n"
+-            config_apply "CONFIG_FIXED_MTDPARTS" "y"
+-            ;;
+-        esac
+-        config_apply "CONFIG_COMPRESS_FIP" "$([ "$CONFIG_COMPRESS_FIP" = "true" ] && echo y || echo n)"
+-        config_apply "CONFIG_SILENT" "y"
+-
+-    - name: Build FIP
+-      run: |
+-        set -euo pipefail
+-        cd bl-mt798x-dhcpd
+-        mkdir -p output
+-
+-        case "$CONFIG_EXTRA_OPTION" in
+-          multi_layout) MULTI_LAYOUT=1; FIXED_MTDPARTS=1 ;;
+-          dis_fixed_mtdparts) MULTI_LAYOUT=0; FIXED_MTDPARTS=0 ;;
+-          *) MULTI_LAYOUT=0; FIXED_MTDPARTS=1 ;;
+-        esac
+-
+-        make BOARD="$BOARD" VERSION="$FIP_VERSION_INPUT" VARIANT="$CONFIG_VARIANT" \
+-             MULTI_LAYOUT="$MULTI_LAYOUT" FIXED_MTDPARTS="$FIXED_MTDPARTS" build
+-
+-        echo "FILE_DATE=$(date +'%Y.%m.%d-%H%M')" >> $GITHUB_ENV
+-
+-    - name: Collect artifacts
+-      run: |
+-        set -euo pipefail
+-        cd bl-mt798x-dhcpd
+-        mkdir -p upload
+-        cp -r output/* upload/ 2>/dev/null || true
+-        ls -lh upload/
+-
+-    - name: Upload artifacts
+-      uses: actions/upload-artifact@v4
+-      with:
+-        name: c8-660-fip-${{ env.FIP_VERSION_INPUT }}-${{ env.CONFIG_VARIANT }}
+-        path: bl-mt798x-dhcpd/upload/*
+-
+-    - name: Publish to GitHub Release
+-      if: env.UPLOAD_RELEASE == 'true'
+-      uses: softprops/action-gh-release@v2
+-      env:
+-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+-      with:
+-        files: bl-mt798x-dhcpd/upload/*
+-        name: c8-660-${{ env.FIP_VERSION_INPUT }}-${{ env.CONFIG_VARIANT }}-${{ env.FILE_DATE }}
+-        tag_name: c8-660-${{ env.FIP_VERSION_INPUT }}-${{ env.CONFIG_VARIANT }}-${{ env.FILE_DATE }}
+\ No newline at end of file
+
+From 4645676a0e7518981c03cbda29ee3254d657ba96 Mon Sep 17 00:00:00 2001
+From: tuqipei <tuqipei@qq.com>
+Date: Thu, 24 Dec 2026 15:52:42 +0800
+Subject: [PATCH 24/33] Update c8-660-1.yaml
+
+---
+ .github/workflows/c8-660-1.yaml | 38 +++++++++++++++++++++++++++------
+ 1 file changed, 31 insertions(+), 7 deletions(-)
+
+diff --git a/.github/workflows/c8-660-1.yaml b/.github/workflows/c8-660-1.yaml
+index d442791a9..a6c7eca1e 100644
+--- a/.github/workflows/c8-660-1.yaml
++++ b/.github/workflows/c8-660-1.yaml
+@@ -1,5 +1,5 @@
+ # SPDX-License-Identifier: GPL-2.0
+-name: Build C8-660 FIP（修）
++name: Build C8-660 FIP
+ 
+ on:
+   workflow_dispatch:
+@@ -94,15 +94,20 @@ jobs:
+         sudo -E apt-get -qq install -y \
+           gcc-aarch64-linux-gnu build-essential flex bison \
+           libssl-dev device-tree-compiler qemu-user-binfmt \
+-          nodejs npm rename tar
++          nodejs npm rename tar python3
+         sudo timedatectl set-timezone "$TZ"
+ 
++    - name: Ensure python symlink
++      run: |
++        if ! command -v python &>/dev/null; then
++          sudo ln -s /usr/bin/python3 /usr/bin/python
++          echo "Created python -> python3 symlink"
++        fi
++
+     - name: Fix ATF config path
+       run: |
+         set -euo pipefail
+         cd bl-mt798x-dhcpd
+-        ATF_DIR="atf-${FIP_VERSION_INPUT/2025/20250711}"
+-        # 处理 SP1/SP2 版本目录名
+         case "$FIP_VERSION_INPUT" in
+           2025) ATF_DIR="atf-20250711" ;;
+           SP1)  ATF_DIR="atf-20240117-bacca82a8" ;;
+@@ -115,7 +120,10 @@ jobs:
+              "$ATF_DIR/configs/mt7981_c8-660_defconfig"
+           echo "Copied ATF config from configs-ubi to configs for $ATF_DIR"
+         fi
+-        ls -l "$ATF_DIR/configs/mt7981_c8-660_defconfig"
++        ls -l "$ATF_DIR/configs/mt7981_c8-660_defconfig" || {
++          echo "ERROR: ATF defconfig still missing in $ATF_DIR/configs/"
++          exit 1
++        }
+ 
+     - name: Generate .config
+       run: |
+@@ -189,7 +197,22 @@ jobs:
+ 
+         echo "FILE_DATE=$(date +'%Y.%m.%d-%H%M')" >> $GITHUB_ENV
+ 
++    - name: Verify U-Boot build output
++      if: failure()
++      run: |
++        set -euo pipefail
++        cd bl-mt798x-dhcpd
++        echo "=== Searching for u-boot binaries ==="
++        find uboot-mtk-20250711 -name "u-boot*.bin" -o -name "u-boot*.elf" 2>/dev/null | head -20 || true
++        echo "=== Listing uboot-mtk-20250711 ==="
++        ls -la uboot-mtk-20250711/ | head -40 || true
++        echo "=== Listing atf build dirs ==="
++        find atf-20250711 -maxdepth 3 -type d 2>/dev/null | head -20 || true
++        echo "=== Checking output dir ==="
++        ls -la output/ 2>/dev/null || true
++
+     - name: Collect artifacts
++      if: success()
+       run: |
+         set -euo pipefail
+         cd bl-mt798x-dhcpd
+@@ -198,17 +221,18 @@ jobs:
+         ls -lh upload/
+ 
+     - name: Upload artifacts
++      if: success()
+       uses: actions/upload-artifact@v4
+       with:
+         name: c8-660-fip-${{ env.FIP_VERSION_INPUT }}-${{ env.CONFIG_VARIANT }}
+         path: bl-mt798x-dhcpd/upload/*
+ 
+     - name: Publish to GitHub Release
+-      if: env.UPLOAD_RELEASE == 'true'
++      if: success() && env.UPLOAD_RELEASE == 'true'
+       uses: softprops/action-gh-release@v2
+       env:
+         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+       with:
+         files: bl-mt798x-dhcpd/upload/*
+         name: c8-660-${{ env.FIP_VERSION_INPUT }}-${{ env.CONFIG_VARIANT }}-${{ env.FILE_DATE }}
+-        tag_name: c8-660-${{ env.FIP_VERSION_INPUT }}-${{ env.CONFIG_VARIANT }}-${{ env.FILE_DATE }}
+\ No newline at end of file
++        tag_name: c8-660-${{ env.FIP_VERSION_INPUT }}-${{ env.CONFIG_VARIANT }}-${{ env.FILE_DATE }}
+
+From 126a84193e557e791eaf22a70f8e8c92d5663f95 Mon Sep 17 00:00:00 2001
+From: tuqipei <tuqipei@qq.com>
+Date: Thu, 24 Dec 2026 15:56:25 +0800
+Subject: [PATCH 25/33] Update c8-660-1.yaml
+
+---
+ .github/workflows/c8-660-1.yaml | 20 ++++++++++++--------
+ 1 file changed, 12 insertions(+), 8 deletions(-)
+
+diff --git a/.github/workflows/c8-660-1.yaml b/.github/workflows/c8-660-1.yaml
+index a6c7eca1e..001173420 100644
+--- a/.github/workflows/c8-660-1.yaml
++++ b/.github/workflows/c8-660-1.yaml
+@@ -197,19 +197,23 @@ jobs:
+ 
+         echo "FILE_DATE=$(date +'%Y.%m.%d-%H%M')" >> $GITHUB_ENV
+ 
+-    - name: Verify U-Boot build output
+-      if: failure()
++    - name: Check FIP build prerequisites
++      if: always()
+       run: |
+         set -euo pipefail
+         cd bl-mt798x-dhcpd
+-        echo "=== Searching for u-boot binaries ==="
++        echo "=== Checking u-boot.bin ==="
+         find uboot-mtk-20250711 -name "u-boot*.bin" -o -name "u-boot*.elf" 2>/dev/null | head -20 || true
+-        echo "=== Listing uboot-mtk-20250711 ==="
+-        ls -la uboot-mtk-20250711/ | head -40 || true
+-        echo "=== Listing atf build dirs ==="
+-        find atf-20250711 -maxdepth 3 -type d 2>/dev/null | head -20 || true
++        echo "=== Checking fiptool ==="
++        find atf-20250711 -name "fiptool" -type f 2>/dev/null | head -5 || true
++        which fiptool 2>/dev/null || echo "fiptool not in PATH"
+         echo "=== Checking output dir ==="
+-        ls -la output/ 2>/dev/null || true
++        ls -la output/ 2>/dev/null || echo "output dir empty or missing"
++        echo "=== Checking ATF build artifacts ==="
++        find atf-20250711 -name "bl31.bin" -o -name "bl2*.bin" 2>/dev/null | head -10 || true
++        echo "=== U-Boot .config key options ==="
++        grep -E "CONFIG_TARGET_MT7981|CONFIG_DEFAULT_DEVICE_TREE|CONFIG_MTDPARTS_DEFAULT" \
++          uboot-mtk-20250711/.config 2>/dev/null || echo "no .config in uboot dir"
+ 
+     - name: Collect artifacts
+       if: success()
+
+From cbd86b88d3197ec8145aa08c77078b4d010484d7 Mon Sep 17 00:00:00 2001
+From: tuqipei <tuqipei@qq.com>
+Date: Fri, 25 Dec 2026 10:08:32 +0800
+Subject: [PATCH 26/33] Delete .github/workflows/c8-660-1.yaml
+
+---
+ .github/workflows/c8-660-1.yaml | 242 --------------------------------
+ 1 file changed, 242 deletions(-)
+ delete mode 100644 .github/workflows/c8-660-1.yaml
+
+diff --git a/.github/workflows/c8-660-1.yaml b/.github/workflows/c8-660-1.yaml
+deleted file mode 100644
+index 001173420..000000000
+--- a/.github/workflows/c8-660-1.yaml
++++ /dev/null
+@@ -1,242 +0,0 @@
+-# SPDX-License-Identifier: GPL-2.0
+-name: Build C8-660 FIP
+-
+-on:
+-  workflow_dispatch:
+-    inputs:
+-      FIP_VERSION:
+-        description: 'FIP version'
+-        required: false
+-        default: '2025'
+-        type: choice
+-        options:
+-          - 2025
+-          - SP1
+-          - SP2
+-      VARIANT:
+-        description: 'Variant'
+-        required: false
+-        default: 'default'
+-        type: choice
+-        options:
+-          - default
+-          - nonmbm
+-          - ubootmod
+-      EXTRA_OPTION:
+-        description: 'Layout option'
+-        required: false
+-        default: 'single_layout'
+-        type: choice
+-        options:
+-          - single_layout
+-          - multi_layout
+-          - dis_fixed_mtdparts
+-      COPY_BL2:
+-        description: 'Copy BL2 to output'
+-        required: false
+-        default: 'true'
+-        type: boolean
+-      COMPRESS_FIP:
+-        description: 'Compress FIP (XZ)'
+-        required: false
+-        default: 'false'
+-        type: boolean
+-      pub_release:
+-        description: 'Publish to GitHub Release'
+-        required: false
+-        default: 'true'
+-        type: boolean
+-
+-env:
+-  TZ: Asia/Shanghai
+-  BOARD: c8-660
+-  FIP_VERSION_INPUT: ${{ github.event.inputs.FIP_VERSION || '2025' }}
+-  CONFIG_VARIANT: ${{ github.event.inputs.VARIANT || 'default' }}
+-  CONFIG_EXTRA_OPTION: ${{ github.event.inputs.EXTRA_OPTION || 'single_layout' }}
+-  CONFIG_COPY_BL2: ${{ github.event.inputs.COPY_BL2 || 'true' }}
+-  CONFIG_COMPRESS_FIP: ${{ github.event.inputs.COMPRESS_FIP || 'false' }}
+-  UPLOAD_RELEASE: ${{ github.event.inputs.pub_release || 'true' }}
+-
+-jobs:
+-  build:
+-    runs-on: ubuntu-22.04
+-    permissions:
+-      contents: write
+-
+-    steps:
+-    - name: Checkout source
+-      run: |
+-        set -euo pipefail
+-        sudo mkdir -p /workdir
+-        sudo chown $USER:$GROUPS /workdir
+-        cd /workdir
+-        git clone --depth 1 --branch master \
+-          https://github.com/tuqipei/bl-mt798x-dhcpd.git bl-mt798x-dhcpd
+-        SOURCE_SHA="$(git -C bl-mt798x-dhcpd rev-parse HEAD)"
+-        echo "SOURCE_SHA=$SOURCE_SHA" >> "$GITHUB_ENV"
+-        ln -sf /workdir/bl-mt798x-dhcpd $GITHUB_WORKSPACE/bl-mt798x-dhcpd
+-
+-    - name: Verify board config exists
+-      run: |
+-        set -euo pipefail
+-        cd bl-mt798x-dhcpd
+-        test -f uboot-mtk-20250711/configs/mt7981_c8-660_defconfig || \
+-          { echo "ERROR: U-Boot defconfig not found"; exit 1; }
+-        test -f uboot-mtk-20250711/arch/arm/dts/mt7981-c8-660.dts || \
+-          { echo "ERROR: U-Boot DTS not found"; exit 1; }
+-        echo "Board config files present"
+-
+-    - name: Initialize build environment
+-      env:
+-        DEBIAN_FRONTEND: noninteractive
+-      run: |
+-        sudo -E apt-get -qq update
+-        sudo -E apt-get -qq install -y \
+-          gcc-aarch64-linux-gnu build-essential flex bison \
+-          libssl-dev device-tree-compiler qemu-user-binfmt \
+-          nodejs npm rename tar python3
+-        sudo timedatectl set-timezone "$TZ"
+-
+-    - name: Ensure python symlink
+-      run: |
+-        if ! command -v python &>/dev/null; then
+-          sudo ln -s /usr/bin/python3 /usr/bin/python
+-          echo "Created python -> python3 symlink"
+-        fi
+-
+-    - name: Fix ATF config path
+-      run: |
+-        set -euo pipefail
+-        cd bl-mt798x-dhcpd
+-        case "$FIP_VERSION_INPUT" in
+-          2025) ATF_DIR="atf-20250711" ;;
+-          SP1)  ATF_DIR="atf-20240117-bacca82a8" ;;
+-          SP2)  ATF_DIR="atf-20260123" ;;
+-        esac
+-        if [ ! -f "$ATF_DIR/configs/mt7981_c8-660_defconfig" ] && \
+-           [ -f "$ATF_DIR/configs-ubi/mt7981_c8-660_defconfig" ]; then
+-          mkdir -p "$ATF_DIR/configs"
+-          cp "$ATF_DIR/configs-ubi/mt7981_c8-660_defconfig" \
+-             "$ATF_DIR/configs/mt7981_c8-660_defconfig"
+-          echo "Copied ATF config from configs-ubi to configs for $ATF_DIR"
+-        fi
+-        ls -l "$ATF_DIR/configs/mt7981_c8-660_defconfig" || {
+-          echo "ERROR: ATF defconfig still missing in $ATF_DIR/configs/"
+-          exit 1
+-        }
+-
+-    - name: Generate .config
+-      run: |
+-        set -euo pipefail
+-        cd bl-mt798x-dhcpd
+-        touch uboot-mtk-20250711/.config
+-        make defconfig 2>&1 || true
+-        touch .config
+-
+-        config_apply() {
+-          local key="$1" value="$2"
+-          if [ "$value" = "y" ]; then
+-            sed -i "s/^# $key is not set\$/$key=y/" .config
+-            grep -q "^$key=" .config || echo "$key=y" >> .config
+-          elif [ "$value" = "n" ]; then
+-            sed -i "s/^$key=y\$/# $key is not set/" .config
+-          else
+-            sed -i "s|^$key=.*|$key=$value|" .config
+-            grep -q "^$key=" .config || echo "$key=$value" >> .config
+-          fi
+-        }
+-
+-        config_apply "CONFIG_BUILD_FIP" "y"
+-        config_apply "CONFIG_BUILD_ATF" "n"
+-        config_apply "CONFIG_BUILD_GPT" "n"
+-        config_apply "CONFIG_COPY_BL2" "$([ "$CONFIG_COPY_BL2" = "true" ] && echo y || echo n)"
+-
+-        case "$FIP_VERSION_INPUT" in
+-          2025) config_apply "CONFIG_VERSION_2025" "y" ;;
+-          SP1)  config_apply "CONFIG_VERSION_SP1" "y" ;;
+-          SP2)  config_apply "CONFIG_VERSION_SP2" "y" ;;
+-        esac
+-
+-        case "$CONFIG_VARIANT" in
+-          default)  config_apply "CONFIG_VARIANT_DEFAULT" "y" ;;
+-          nonmbm)   config_apply "CONFIG_VARIANT_NONMBM" "y" ;;
+-          ubootmod) config_apply "CONFIG_VARIANT_UBOOTMOD" "y" ;;
+-        esac
+-
+-        case "$CONFIG_EXTRA_OPTION" in
+-          multi_layout)
+-            config_apply "CONFIG_MULTI_LAYOUT" "y"
+-            config_apply "CONFIG_FIXED_MTDPARTS" "y"
+-            ;;
+-          dis_fixed_mtdparts)
+-            config_apply "CONFIG_MULTI_LAYOUT" "n"
+-            config_apply "CONFIG_FIXED_MTDPARTS" "n"
+-            ;;
+-          *)
+-            config_apply "CONFIG_MULTI_LAYOUT" "n"
+-            config_apply "CONFIG_FIXED_MTDPARTS" "y"
+-            ;;
+-        esac
+-        config_apply "CONFIG_COMPRESS_FIP" "$([ "$CONFIG_COMPRESS_FIP" = "true" ] && echo y || echo n)"
+-        config_apply "CONFIG_SILENT" "y"
+-
+-    - name: Build FIP
+-      run: |
+-        set -euo pipefail
+-        cd bl-mt798x-dhcpd
+-        mkdir -p output
+-
+-        case "$CONFIG_EXTRA_OPTION" in
+-          multi_layout) MULTI_LAYOUT=1; FIXED_MTDPARTS=1 ;;
+-          dis_fixed_mtdparts) MULTI_LAYOUT=0; FIXED_MTDPARTS=0 ;;
+-          *) MULTI_LAYOUT=0; FIXED_MTDPARTS=1 ;;
+-        esac
+-
+-        make BOARD="$BOARD" VERSION="$FIP_VERSION_INPUT" VARIANT="$CONFIG_VARIANT" \
+-             MULTI_LAYOUT="$MULTI_LAYOUT" FIXED_MTDPARTS="$FIXED_MTDPARTS" build
+-
+-        echo "FILE_DATE=$(date +'%Y.%m.%d-%H%M')" >> $GITHUB_ENV
+-
+-    - name: Check FIP build prerequisites
+-      if: always()
+-      run: |
+-        set -euo pipefail
+-        cd bl-mt798x-dhcpd
+-        echo "=== Checking u-boot.bin ==="
+-        find uboot-mtk-20250711 -name "u-boot*.bin" -o -name "u-boot*.elf" 2>/dev/null | head -20 || true
+-        echo "=== Checking fiptool ==="
+-        find atf-20250711 -name "fiptool" -type f 2>/dev/null | head -5 || true
+-        which fiptool 2>/dev/null || echo "fiptool not in PATH"
+-        echo "=== Checking output dir ==="
+-        ls -la output/ 2>/dev/null || echo "output dir empty or missing"
+-        echo "=== Checking ATF build artifacts ==="
+-        find atf-20250711 -name "bl31.bin" -o -name "bl2*.bin" 2>/dev/null | head -10 || true
+-        echo "=== U-Boot .config key options ==="
+-        grep -E "CONFIG_TARGET_MT7981|CONFIG_DEFAULT_DEVICE_TREE|CONFIG_MTDPARTS_DEFAULT" \
+-          uboot-mtk-20250711/.config 2>/dev/null || echo "no .config in uboot dir"
+-
+-    - name: Collect artifacts
+-      if: success()
+-      run: |
+-        set -euo pipefail
+-        cd bl-mt798x-dhcpd
+-        mkdir -p upload
+-        cp -r output/* upload/ 2>/dev/null || true
+-        ls -lh upload/
+-
+-    - name: Upload artifacts
+-      if: success()
+-      uses: actions/upload-artifact@v4
+-      with:
+-        name: c8-660-fip-${{ env.FIP_VERSION_INPUT }}-${{ env.CONFIG_VARIANT }}
+-        path: bl-mt798x-dhcpd/upload/*
+-
+-    - name: Publish to GitHub Release
+-      if: success() && env.UPLOAD_RELEASE == 'true'
+-      uses: softprops/action-gh-release@v2
+-      env:
+-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+-      with:
+-        files: bl-mt798x-dhcpd/upload/*
+-        name: c8-660-${{ env.FIP_VERSION_INPUT }}-${{ env.CONFIG_VARIANT }}-${{ env.FILE_DATE }}
+-        tag_name: c8-660-${{ env.FIP_VERSION_INPUT }}-${{ env.CONFIG_VARIANT }}-${{ env.FILE_DATE }}
+
 From 4f0542b44d00805c4623e28ec722701800ff7e48 Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Sat, 26 Dec 2026 21:07:04 +0800
-Subject: [PATCH 1/5] ds100: fix U-Boot serial and SPI clock providers
+Subject: [PATCH 27/33] ds100: fix U-Boot serial and SPI clock providers
 
 ---
  .../configs/mt7981_ds100_defconfig            |   9 +
@@ -1077,7 +7746,7 @@ index 000000000..7947740dc
 From 74371aab98fea472993de956278ee6cace8a35c4 Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Sat, 26 Dec 2026 22:01:57 +0800
-Subject: [PATCH 2/5] ds100: use 2500base-x GMAC0 link for MT7531 switch
+Subject: [PATCH 28/33] ds100: use 2500base-x GMAC0 link for MT7531 switch
 
 ---
  uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts             | 4 ++--
@@ -1126,7 +7795,8 @@ index 7947740dc..a0f95c4e6 100644
 From daee08262d85f4b1f77af4dc037c6f931d9b3e5e Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Sat, 26 Dec 2026 22:19:08 +0800
-Subject: [PATCH 3/5] ds100: V4: fit mtd-layout ubi sizes to NMBM upper device
+Subject: [PATCH 29/33] ds100: V4: fit mtd-layout ubi sizes to NMBM upper
+ device
 
 ---
  uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts            | 6 +++---
@@ -1195,7 +7865,7 @@ index a0f95c4e6..3535c3f16 100644
 From df54c77378d1994d0d8db6da51c45e4125b68d9f Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Sat, 26 Dec 2026 22:50:09 +0800
-Subject: [PATCH 4/5] ds100: auto reboot after upgrade and keep mtdparts env
+Subject: [PATCH 30/33] ds100: auto reboot after upgrade and keep mtdparts env
 
 ---
  uboot-mtk-20250711/failsafe/modules/upgrade.c | 28 ++++++++-----------
@@ -1251,8 +7921,8 @@ index 6d928ea43..00ba6c382 100644
 From 0b4f655842f04a484d2fdb3442b05f94ad8b1137 Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Sun, 27 Dec 2026 13:12:52 +0800
-Subject: [PATCH 5/5] ds100: FIP V6 three layouts no autoreboot and mtd layout
- fallback
+Subject: [PATCH 31/33] ds100: FIP V6 three layouts no autoreboot and mtd
+ layout fallback
 
 ---
  .../arch/arm/dts/mt7981-ds100.dts             |  8 +++++-
@@ -1410,3 +8080,155 @@ index 00ba6c382..9763480fe 100644
  
  	if (!strcmp(val, "1") || !strcasecmp(val, "true") ||
  	    !strcasecmp(val, "yes") || !strcasecmp(val, "on"))
+
+From 5685263a653c52ce98a677e3ea57df3aa79c98a4 Mon Sep 17 00:00:00 2001
+From: tuqipei <tuqipei@qq.com>
+Date: Sun, 27 Dec 2026 15:00:46 +0800
+Subject: [PATCH 32/33] ds100: V6 plus 256K bdinfo partition
+
+---
+ uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts            | 6 +++---
+ uboot-mtk-20250711/configs/mt7981_ds100_defconfig           | 2 +-
+ .../configs/mt7981_ds100_multi_layout_defconfig             | 2 +-
+ .../dts/upstream/src/arm/arm/mt7981-ds100.dts               | 6 +++---
+ 4 files changed, 8 insertions(+), 8 deletions(-)
+
+diff --git a/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts b/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
+index fda53a4c0..e0af08200 100644
+--- a/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
++++ b/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
+@@ -45,19 +45,19 @@
+ 		layout@0 {
+ 			label = "64m";
+ 			mtdids = "nmbm0=nmbm0";
+-			mtdparts = "nmbm0:1024k(bl2),512k(u-boot-env),2048k(factory),2048k(fip),0x4000000(ubi)";
++			mtdparts = "nmbm0:1024k(bl2),512k(u-boot-env),1792k(factory),256k(bdinfo),2048k(fip),0x4000000(ubi)";
+ 		};
+ 
+ 		layout@1 {
+ 			label = "128m";
+ 			mtdids = "nmbm0=nmbm0";
+-			mtdparts = "nmbm0:1024k(bl2),512k(u-boot-env),2048k(factory),2048k(fip),0x7280000(ubi)";
++			mtdparts = "nmbm0:1024k(bl2),512k(u-boot-env),1792k(factory),256k(bdinfo),2048k(fip),0x7280000(ubi)";
+ 		};
+ 
+ 		layout@2 {
+ 			label = "256m";
+ 			mtdids = "nmbm0=nmbm0";
+-			mtdparts = "nmbm0:1024k(bl2),512k(u-boot-env),2048k(factory),2048k(fip),0xea80000(ubi)";
++			mtdparts = "nmbm0:1024k(bl2),512k(u-boot-env),1792k(factory),256k(bdinfo),2048k(fip),0xea80000(ubi)";
+ 		};
+ 	};
+ 
+diff --git a/uboot-mtk-20250711/configs/mt7981_ds100_defconfig b/uboot-mtk-20250711/configs/mt7981_ds100_defconfig
+index f7125339d..3af40feaf 100644
+--- a/uboot-mtk-20250711/configs/mt7981_ds100_defconfig
++++ b/uboot-mtk-20250711/configs/mt7981_ds100_defconfig
+@@ -49,7 +49,7 @@ CONFIG_CMD_PING=y
+ CONFIG_CMD_SMC=y
+ CONFIG_CMD_MTDPARTS=y
+ CONFIG_MTDIDS_DEFAULT="nmbm0=nmbm0"
+-CONFIG_MTDPARTS_DEFAULT="nmbm0:1024k(bl2),512k(u-boot-env),2048k(factory),2048k(fip),120M(ubi)"
++CONFIG_MTDPARTS_DEFAULT="nmbm0:1024k(bl2),512k(u-boot-env),1792k(factory),256k(bdinfo),2048k(fip),120M(ubi)"
+ CONFIG_CMD_GL_BTN=y
+ CONFIG_OF_EMBED=y
+ CONFIG_ENV_OVERWRITE=y
+diff --git a/uboot-mtk-20250711/configs/mt7981_ds100_multi_layout_defconfig b/uboot-mtk-20250711/configs/mt7981_ds100_multi_layout_defconfig
+index 38170c6dd..c3a1035db 100644
+--- a/uboot-mtk-20250711/configs/mt7981_ds100_multi_layout_defconfig
++++ b/uboot-mtk-20250711/configs/mt7981_ds100_multi_layout_defconfig
+@@ -49,7 +49,7 @@ CONFIG_CMD_PING=y
+ CONFIG_CMD_SMC=y
+ CONFIG_CMD_MTDPARTS=y
+ CONFIG_MTDIDS_DEFAULT="nmbm0=nmbm0"
+-CONFIG_MTDPARTS_DEFAULT="nmbm0:1024k(bl2),512k(u-boot-env),2048k(factory),2048k(fip),120M(ubi)"
++CONFIG_MTDPARTS_DEFAULT="nmbm0:1024k(bl2),512k(u-boot-env),1792k(factory),256k(bdinfo),2048k(fip),120M(ubi)"
+ CONFIG_CMD_GL_BTN=y
+ CONFIG_OF_EMBED=y
+ CONFIG_ENV_OVERWRITE=y
+diff --git a/uboot-mtk-20250711/dts/upstream/src/arm/arm/mt7981-ds100.dts b/uboot-mtk-20250711/dts/upstream/src/arm/arm/mt7981-ds100.dts
+index fda53a4c0..e0af08200 100644
+--- a/uboot-mtk-20250711/dts/upstream/src/arm/arm/mt7981-ds100.dts
++++ b/uboot-mtk-20250711/dts/upstream/src/arm/arm/mt7981-ds100.dts
+@@ -45,19 +45,19 @@
+ 		layout@0 {
+ 			label = "64m";
+ 			mtdids = "nmbm0=nmbm0";
+-			mtdparts = "nmbm0:1024k(bl2),512k(u-boot-env),2048k(factory),2048k(fip),0x4000000(ubi)";
++			mtdparts = "nmbm0:1024k(bl2),512k(u-boot-env),1792k(factory),256k(bdinfo),2048k(fip),0x4000000(ubi)";
+ 		};
+ 
+ 		layout@1 {
+ 			label = "128m";
+ 			mtdids = "nmbm0=nmbm0";
+-			mtdparts = "nmbm0:1024k(bl2),512k(u-boot-env),2048k(factory),2048k(fip),0x7280000(ubi)";
++			mtdparts = "nmbm0:1024k(bl2),512k(u-boot-env),1792k(factory),256k(bdinfo),2048k(fip),0x7280000(ubi)";
+ 		};
+ 
+ 		layout@2 {
+ 			label = "256m";
+ 			mtdids = "nmbm0=nmbm0";
+-			mtdparts = "nmbm0:1024k(bl2),512k(u-boot-env),2048k(factory),2048k(fip),0xea80000(ubi)";
++			mtdparts = "nmbm0:1024k(bl2),512k(u-boot-env),1792k(factory),256k(bdinfo),2048k(fip),0xea80000(ubi)";
+ 		};
+ 	};
+ 
+
+From 3770969b4a01c6046aa33760f9abee46e4aca445 Mon Sep 17 00:00:00 2001
+From: tuqipei <tuqipei@qq.com>
+Date: Sun, 27 Dec 2026 15:14:13 +0800
+Subject: [PATCH 33/33] ds100: layouts 64m 122m 230m with 256K bdinfo
+
+---
+ uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts          | 8 ++++----
+ .../dts/upstream/src/arm/arm/mt7981-ds100.dts             | 8 ++++----
+ 2 files changed, 8 insertions(+), 8 deletions(-)
+
+diff --git a/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts b/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
+index e0af08200..b27b3e5eb 100644
+--- a/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
++++ b/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
+@@ -49,15 +49,15 @@
+ 		};
+ 
+ 		layout@1 {
+-			label = "128m";
++			label = "122m";
+ 			mtdids = "nmbm0=nmbm0";
+-			mtdparts = "nmbm0:1024k(bl2),512k(u-boot-env),1792k(factory),256k(bdinfo),2048k(fip),0x7280000(ubi)";
++			mtdparts = "nmbm0:1024k(bl2),512k(u-boot-env),1792k(factory),256k(bdinfo),2048k(fip),0x7a00000(ubi)";
+ 		};
+ 
+ 		layout@2 {
+-			label = "256m";
++			label = "230m";
+ 			mtdids = "nmbm0=nmbm0";
+-			mtdparts = "nmbm0:1024k(bl2),512k(u-boot-env),1792k(factory),256k(bdinfo),2048k(fip),0xea80000(ubi)";
++			mtdparts = "nmbm0:1024k(bl2),512k(u-boot-env),1792k(factory),256k(bdinfo),2048k(fip),0xe600000(ubi)";
+ 		};
+ 	};
+ 
+diff --git a/uboot-mtk-20250711/dts/upstream/src/arm/arm/mt7981-ds100.dts b/uboot-mtk-20250711/dts/upstream/src/arm/arm/mt7981-ds100.dts
+index e0af08200..b27b3e5eb 100644
+--- a/uboot-mtk-20250711/dts/upstream/src/arm/arm/mt7981-ds100.dts
++++ b/uboot-mtk-20250711/dts/upstream/src/arm/arm/mt7981-ds100.dts
+@@ -49,15 +49,15 @@
+ 		};
+ 
+ 		layout@1 {
+-			label = "128m";
++			label = "122m";
+ 			mtdids = "nmbm0=nmbm0";
+-			mtdparts = "nmbm0:1024k(bl2),512k(u-boot-env),1792k(factory),256k(bdinfo),2048k(fip),0x7280000(ubi)";
++			mtdparts = "nmbm0:1024k(bl2),512k(u-boot-env),1792k(factory),256k(bdinfo),2048k(fip),0x7a00000(ubi)";
+ 		};
+ 
+ 		layout@2 {
+-			label = "256m";
++			label = "230m";
+ 			mtdids = "nmbm0=nmbm0";
+-			mtdparts = "nmbm0:1024k(bl2),512k(u-boot-env),1792k(factory),256k(bdinfo),2048k(fip),0xea80000(ubi)";
++			mtdparts = "nmbm0:1024k(bl2),512k(u-boot-env),1792k(factory),256k(bdinfo),2048k(fip),0xe600000(ubi)";
+ 		};
+ 	};
+ 
