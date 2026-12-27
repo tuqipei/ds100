@@ -49,8 +49,8 @@ jobs:
           test -f src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
           grep -q 'bdinfo' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-128m.dts
           grep -q 'bdinfo' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
-          grep -q '0x180000 0x180000' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-128m.dts
-          grep -q '0x180000 0x180000' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
+          grep -q '0x180000 0x1c0000' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-128m.dts
+          grep -q '0x180000 0x1c0000' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
 
       - name: Cache OpenWrt downloads
         uses: actions/cache@v4

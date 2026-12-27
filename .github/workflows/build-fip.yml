@@ -9,7 +9,7 @@ permissions:
 env:
   DS100_VERSION: V7
   BL_REPO: tuqipei/bl-mt798x-dhcpd
-  BL_REF: 5685263a653c52ce98a677e3ea57df3aa79c98a4
+  BL_REF: 3770969b4a01c6046aa33760f9abee46e4aca445
 
 jobs:
   fip:
@@ -38,8 +38,10 @@ jobs:
           grep -q 'mediatek,hwver' src/bl-mt798x-dhcpd/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
           grep -q 'timer@10008000' src/bl-mt798x-dhcpd/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
           grep -q 'label = "64m"' src/bl-mt798x-dhcpd/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
-          grep -q 'label = "128m"' src/bl-mt798x-dhcpd/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
-          grep -q 'label = "256m"' src/bl-mt798x-dhcpd/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
+          grep -q 'label = "122m"' src/bl-mt798x-dhcpd/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
+          grep -q 'label = "230m"' src/bl-mt798x-dhcpd/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
+          grep -q '0x7a00000(ubi)' src/bl-mt798x-dhcpd/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
+          grep -q '0xe600000(ubi)' src/bl-mt798x-dhcpd/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
           grep -q 'bdinfo' src/bl-mt798x-dhcpd/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
           grep -q 'falling back to' src/bl-mt798x-dhcpd/uboot-mtk-20250711/board/mediatek/common/mtd_layout.c
           grep -q 'reboot.auto.skipped' src/bl-mt798x-dhcpd/uboot-mtk-20250711/failsafe/core.c
