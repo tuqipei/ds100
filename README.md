@@ -6,6 +6,8 @@
 
 V8 发布清单：[docs/DS100_V8_RELEASE.md](docs/DS100_V8_RELEASE.md)
 
+GitHub Release（固件/FIP/BL2/bdinfo 下载）：<https://github.com/tuqipei/ds100-openwrt/releases/tag/ds100-v8-20261228>
+
 > **只编译 FIP。** 本仓库默认只保留 `build-fip.yml`，固件 workflow 已删除。
 > 2026-12-27/28 为交付 V7 / V8 FanchmWrt 固件曾临时恢复固件 workflow，
 > 构建完成后已再次删除，现在只有 `Build DS100 V8 FIP`。

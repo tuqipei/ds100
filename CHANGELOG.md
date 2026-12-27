@@ -4,6 +4,8 @@
 
 当前 FIP：**V8**；当前固件：**V8 FanchmWrt**
 
+发布页：<https://github.com/tuqipei/ds100-openwrt/releases/tag/ds100-v8-20261228>
+
 ## DS100 bdinfo 文件（2026-12-28）
 
 - 新增 `bdinfo/DS100_bdinfo_256KiB.bin`：262,144 字节（0x40000），

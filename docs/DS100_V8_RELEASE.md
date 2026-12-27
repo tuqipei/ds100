@@ -2,6 +2,8 @@
 
 日期：2026-12-28
 
+GitHub Release 下载页：<https://github.com/tuqipei/ds100-openwrt/releases/tag/ds100-v8-20261228>
+
 ## 配套关系
 
 | 组件 | 版本 | Actions | 源码 |
