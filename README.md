@@ -62,37 +62,44 @@
 > 120m / 230m 布局只适用于 256MiB NAND（nmbm0 240MiB）；本包没有 64m
 > 布局对应的固件 profile。
 
-## 当前固件：V7
+## 当前固件：V8 FanchmWrt
 
-V7 固件（本次临时构建）：
-
-- GitHub Actions：https://github.com/tuqipei/ds100-openwrt/actions/runs/52111491948
-- OpenWrt 源码提交：`ba0602bb82bd3fbaad6458b5b2cc94d2cbdc834f`
-- 文件名与哈希（**V7 firmware build pending**）:
-  - 128m：`433cfb63308edae31729f218a5050afd49a279233d51ea1a7cbd6d7daf498690`
-  - 256m：`2fdb49e32b7c1a271f9f3ff60a6966c53a01ed51b9f17edd3c19d0fde8174375`
+- GitHub Actions：https://github.com/tuqipei/ds100-openwrt/actions/runs/52124689144
+- 源码：`tuqipei/fanchmwrt` 分支 `ds100-firmware`，commit
+  `fb267df9a36a4673f686bdd7f26027212591ce8e`
+- 文件名与哈希（两个 sysupgrade 都 21,115,156 字节）：
+  - 128m：`26f4bdda58ffdce4bbadf3c762821eb537ac0cb0543bc4a47cb7a91cee258ce3`
+  - 256m：`0fbdddff963a0e923acc861a1e5241d9c381e084957522ab8f7bdd7879c5fb67`
 - 配对关系：120m 布局配 128m 文件名固件（内核 UBI 120 MiB，
   0x5c0000–0x7dc0000）；230m 布局配 256m 文件名固件（内核 UBI 230 MiB，
   0x5c0000–0xebc0000）。
-- V7 固件包含：
+- 这一版以 FanchmWrt 25.12.7 为底，包含 FanchmWrt 主题、fwxd 及
+  luci-app-fwx-* 等 407 个软件包；还保留：
   - Factory 2MiB、bdinfo 0x380000/0x40000、FIP 0x3c0000、ubi 0x5c0000 的
     内核设备树分区；
   - `bdinfo` nvmem MAC（0xde00）并优先用于网络 MAC；无效时回退 Factory
     的 0x4 WiFi MAC；
   - `/etc/uci-defaults/60-ds100-wireless`：首次启动启用两块 Wi-Fi 射频和
     接口，国家码 CN；
-  - 5G Modem 4.2.35（`tuqipei/luci-app-5gmodem`），含 Restart radio /
-    QMI recovery UI；
-  - `luci-app-ds100`（`tuqipei/luci`）：显示固件/Factory/bdinfo MAC，
-    提供“重启 5G 射频”按钮和无线/5G 页面快捷方式。
+  - 5G Modem 4.2.35，含 Restart radio / QMI recovery UI；
+  - `luci-app-ds100`（直接放在 FanchmWrt 源码树中）：显示固件/Factory/bdinfo
+    MAC，提供“重启 5G 射频”按钮和无线/5G 页面快捷方式。
+- 上一版纯 OpenWrt V7 固件（run `52111491948`，128m
+  `433cfb63308edae31729f218a5050afd49a279233d51ea1a7cbd6d7daf498690`，
+  256m `2fdb49e32b7c1a271f9f3ff60a6966c53a01ed51b9f17edd3c19d0fde8174375`）
+  仍可留在旧包中作回退。
 
 ## 固定源码
 
 - U-Boot/ATF：`tuqipei/bl-mt798x-dhcpd`，分支 `ds100-fip`，commit
   `d250b8b2df6bacf100629c09b49c5c3f28552449`
-- OpenWrt：`tuqipei/openwrt`，分支 `ds100-firmware`，commit
+- FanchmWrt：`tuqipei/fanchmwrt`，分支 `ds100-firmware`，commit
+  `fb267df9a36a4673f686bdd7f26027212591ce8e`
+- 历史 OpenWrt V7 源码：`tuqipei/openwrt`，分支 `ds100-firmware`，commit
   `ba0602bb82bd3fbaad6458b5b2cc94d2cbdc834f`
-- LuCI：`tuqipei/luci`，commit `f0ef4b4662ab7017d796907876c3f6748f987b98`
+- FanchmWrt 所用 LuCI 是 feeds 固定提交
+  `4574ce50db23612dffab7edd4ea2c3ac4bdc72c6` + `feeds_patches/luci`
+  （`luci-app-ds100` 已放进 FanchmWrt 源码树）
 - luci-app-5gmodem：`tuqipei/luci-app-5gmodem`，commit
   `60b758c310501654afc03f811483fdae7fb9ab2e`
 

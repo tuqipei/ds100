@@ -2,7 +2,28 @@
 
 更新日期：2026-12-27（Asia/Shanghai）
 
-当前 FIP：**V8**；当前固件：**V7**
+当前 FIP：**V8**；当前固件：**V8 FanchmWrt**
+
+## FanchmWrt 固件 V8 — 基于 tuqipei/fanchmwrt 25.12.7
+
+- GitHub Actions：run `52124689144`（成功）
+- 源码：`tuqipei/fanchmwrt` 分支 `ds100-firmware`，
+  commit `fb267df9a36a4673f686bdd7f26027212591ce8e`
+- 在 FanchmWrt 25.12.7 上移植 DS100：Factory 2MiB、bdinfo 0x380000、
+  FIP 0x3c0000、UBI 0x5c0000 的 V8 布局；WiFi 默认开启；bdinfo MAC；
+  luci-app-ds100；5G Modem 4.2.35。
+- 保留 FanchmWrt 默认软件包：luci-theme-fanchmwrt、fwxd、luci-app-fwx-* 等
+  （manifest 共 407 个包）；LuCI 使用 feeds 固定提交
+  `4574ce50db23612dffab7edd4ea2c3ac4bdc72c6` 并叠加
+  `feeds_patches/luci`。
+- 固件（两个 sysupgrade 都 21,115,156 字节）：
+  - 128m 文件名（配 120m 布局）：
+    `26f4bdda58ffdce4bbadf3c762821eb537ac0cb0543bc4a47cb7a91cee258ce3`
+  - 256m 文件名（配 230m 布局）：
+    `0fbdddff963a0e923acc861a1e5241d9c381e084957522ab8f7bdd7879c5fb67`
+- V8 FIP 和 BL2 不需要再次构建；继续使用 V8 FIP（run `52111487187`）及其
+  配套 BL2，布局仍为 64m / 120m / 230m。
+- 旧的纯 OpenWrt V7 固件（run `52111491948`）保留作回退。
 
 ## FIP V8 + 固件 V7 — Factory 2MiB + bdinfo 0x380000 + FIP 0x3c0000 + 120m 布局 + WiFi/bdinfo/LuCI
 
