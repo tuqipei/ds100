@@ -98,8 +98,10 @@ jobs:
           grep -q 'src-git luci https://github.com/tuqipei/luci.git' feeds.conf.default
           ./scripts/feeds update -a
           git -C feeds/luci checkout 19d1174fd7cf36f3e98dcdfd43ed03e6bd5154a3
+          ./scripts/feeds update -i -a
           ./scripts/feeds install -a
           test -f feeds/luci/applications/luci-app-ds100/Makefile
+          grep -q 'luci-app-ds100' feeds/luci.index
 
       - name: Build 128MiB variant
         working-directory: src/openwrt
