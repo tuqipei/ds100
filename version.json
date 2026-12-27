@@ -1,11 +1,13 @@
 {
   "version": "V7",
   "openwrt_repo": "tuqipei/openwrt",
-  "openwrt_ref": "d68972be996ded72cbae684767c2e1278f9cb62b",
+  "openwrt_ref": "c906108c68051759c12415beca646e33a6ca0b47",
   "bl_mt798x_dhcpd_repo": "tuqipei/bl-mt798x-dhcpd",
   "bl_mt798x_dhcpd_ref": "3770969b4a01c6046aa33760f9abee46e4aca445",
+  "luci_repo": "tuqipei/luci",
+  "luci_ref": "19d1174fd7cf36f3e98dcdfd43ed03e6bd5154a3",
   "luci_app_5gmodem_repo": "tuqipei/luci-app-5gmodem",
-  "luci_app_5gmodem_ref": "235e183f0d953cac18ba102b683196f86e7c657f",
+  "luci_app_5gmodem_ref": "60b758c310501654afc03f811483fdae7fb9ab2e",
   "artifacts": {
     "fip": "ds100-V7-fip"
   },
