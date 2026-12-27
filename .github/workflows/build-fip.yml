@@ -1,4 +1,4 @@
-name: Build DS100 V6 FIP
+name: Build DS100 V7 FIP
 
 on:
   workflow_dispatch:
@@ -7,9 +7,9 @@ permissions:
   contents: read
 
 env:
-  DS100_VERSION: V6
+  DS100_VERSION: V7
   BL_REPO: tuqipei/bl-mt798x-dhcpd
-  BL_REF: 0b4f655842f04a484d2fdb3442b05f94ad8b1137
+  BL_REF: 21378bdd66812478b30dd147d44396de9822b0cc
 
 jobs:
   fip:
@@ -40,6 +40,7 @@ jobs:
           grep -q 'label = "64m"' src/bl-mt798x-dhcpd/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
           grep -q 'label = "128m"' src/bl-mt798x-dhcpd/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
           grep -q 'label = "256m"' src/bl-mt798x-dhcpd/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
+          grep -q 'bdinfo' src/bl-mt798x-dhcpd/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
           grep -q 'falling back to' src/bl-mt798x-dhcpd/uboot-mtk-20250711/board/mediatek/common/mtd_layout.c
           grep -q 'reboot.auto.skipped' src/bl-mt798x-dhcpd/uboot-mtk-20250711/failsafe/core.c
 
