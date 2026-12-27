@@ -1,105 +1,74 @@
-# Dinstar DS100 OpenWrt 自动编译仓库（V4）
+# Dinstar DS100 FIP 自动编译仓库
 
 仓库地址：<https://github.com/tuqipei/ds100-openwrt>
 
-更新记录见 [CHANGELOG.md](CHANGELOG.md)。
+> **只编译 FIP。** 从 2026-12-27 起，本仓库不再生成固件：
+> 固件 workflow 已删除，只保留 `build-fip.yml`。
+> `tuqipei/openwrt` 与 `tuqipei/bl-mt798x-dhcpd` 只作为源码仓库，
+> 它们原来的 DS100 自动编译 workflow 已手动禁用。
 
-> **唯一编译入口：** 本仓库。`tuqipei/openwrt` 与 `tuqipei/bl-mt798x-dhcpd` 只作为
-> 源码仓库使用，它们原来的 DS100 自动编译 workflow 已手动禁用；以后只在
-> `tuqipei/ds100-openwrt` 的 Actions 页面分别运行 FIP 或固件 workflow。
+## 当前 FIP：V4
 
-本仓库保存 DS100 的 GitHub Actions 自动编译工作流、关键源文件和完整补丁。
-**FIP 与固件已拆成两个独立 workflow**，各自手动触发，不会在同一次运行中
-同时编译两者。
+- 文件：`fip-mt7981_ds100_2025-multi-layout.bin`
+- 大小：984,908 字节
+- SHA-256：`793881da9e0b0b9b16a9dad2ebb226b5f19f4bfe25e583564b5eda6322abbc62`
+- 原始文件名 md5：`46c44167ebd5e7adf11f6f241052b536`
+- GitHub Actions：https://github.com/tuqipei/ds100-openwrt/actions/runs/51963773198
+- U-Boot 源码提交：`df54c77378d1994d0d8db6da51c45e4125b68d9f`
 
-## 当前版本 V4
+### V4 FIP 内容
 
-- 设备 profile：`dinstar_ds100-128m`、`dinstar_ds100-256m`
-- 模型：`Dinstar DS100 V4 ...`
-- `/etc/ds100-release`：`DS100_FIRMWARE_VERSION=V4`
-- DTS 交换机端口名称（按物理顺序 port@0..port@3）：
-  `wan`、`lan1`、`lan2`、`lan3`
-- 默认网络：WAN = `wan`；LAN 网桥 = `lan1 lan2 lan3`
-- 初始 root 密码：`root`（登录后请修改）
-- USB3/XHCI、USB 存储、USB 串口、USB 网卡、USB HID、`usbutils`、5gmodem 驱动
-- DS100 专用 U-Boot 以原版 FIP 内嵌 DTB 为基线，加入 hwver/psci、GPT timer、
-  topmisc/mediatek,infracfg 和 `/mtd-layout`（128m、256m）
-- 统一 FIP 内嵌 U-Boot DTB 的 model 为 `Dinstar DS100 V4 ...`
+- NMBM 分区大小修正：
+  - `128m` layout：`ubi` = `0x7280000`（从 0x580000 到 0x7800000）
+  - `256m` layout：`ubi` = `0xea80000`（从 0x580000 到 0xf000000）
+- 固件升级成功后自动重启（`failsafe_auto_reboot` 未设置时默认开启）
+- 保存 MTD 布局时保留并重新生成 `mtdids`/`mtdparts`，不会在升级后丢失分区
+- GMAC0 到 MT7531 的 2500base-x / 2.5G 链路
+- UART0 / SPI0 使用当前 `mt7981-infracfg` clock provider
+- `topmisc` / `mediatek,infracfg`、`mediatek,hwver`、GPT timer
+- CPU 端口、`/mtd-layout` 的 128m / 256m 两个布局保留
 
-## 自动编译
+## 用法
 
-两个 workflow 都只支持 **workflow_dispatch（手动触发）**，push 不会自动
-开始编译：
+1. 在 GitHub Actions 页面选择 **Build DS100 V4 FIP** → **Run workflow**。
+2. 完成后下载 artifact `ds100-V4-fip`。
+3. 将 FIP 写入 FIP 分区（0x380000 偏移）。
 
-1. 固件：Actions → **Build DS100 V4 Firmware** → **Run workflow**
-   - 只编译 128MiB、256MiB 固件
-   - 完成后下载 artifact `ds100-V4-firmware`
-   - 约 1.5 小时
-2. FIP：Actions → **Build DS100 V4 FIP** → **Run workflow**
-   - 只编译统一 multi-layout FIP
-   - 完成后下载 artifact `ds100-V4-fip`
-   - 约 1～2 分钟
-
-两个 workflow 目录互相独立；可以只跑其中一个，也可以分别手动运行。
-
-## 固定源码
-
-- OpenWrt：`tuqipei/openwrt`，commit `3358a5cec64910a21ad78f5cb43cec11983912e4`
-- U-Boot/ATF：`tuqipei/bl-mt798x-dhcpd`，commit
-  `daee08262d85f4b1f77af4dc037c6f931d9b3e5e`
-- luci-app-5gmodem：`tuqipei/luci-app-5gmodem`，commit
-  `235e183f0d953cac18ba102b683196f86e7c657f`
-
-这些写在两个 workflow 顶部的 `env:` 中，也记录在
-`version.json`。
+该 workflow 只支持 `workflow_dispatch` 手动触发，push 不会自动编译。
+一次运行约 1～2 分钟。
 
 ## 仓库结构
 
 ```
-.github/workflows/build-fip.yml          只编译 FIP 的独立工作流
-.github/workflows/build-firmware.yml     只编译固件的独立工作流
-VERSION.txt                              当前版本 V4
+.github/workflows/build-fip.yml          只编译 FIP 的 workflow
+files/                                    关键源文件快照
+    openwrt/target/linux/mediatek/dts/... DS100 内核 DTS
+    openwrt/.../board.d/02_network       网络映射
+    openwrt/package/ds100/...            板级包文件
+    bl-mt798x-dhcpd/...                  U-Boot DTS、配置和升级代码
+patches/                                  OpenWrt / U-Boot 完整补丁
 version.json                             固定源码与版本信息
 README.md
-files/openwrt/...
-    target/linux/mediatek/dts/mt7981b-dinstar-ds100-128m.dts
-    target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
-    target/linux/mediatek/filogic/base-files/etc/board.d/02_network
-    package/ds100/...                    DS100 板级包源码
-files/bl-mt798x-dhcpd/...
-    uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
-    uboot-mtk-20250711/configs/mt7981_ds100*_defconfig
-    atf-20250711/configs-ubi/mt7981_ds100_defconfig
-patches/openwrt-ds100.patch              OpenWrt 完整改动补丁
-patches/bl-mt798x-dhcpd-ds100.patch      U-Boot/ATF 完整改动补丁
+VERSION.txt
+CHANGELOG.md
 ```
 
-`files/` 是从固定提交取出的关键文件，方便直接查看（尤其两份 DTS、board.d 和
-U-Boot DTS）；`patches/` 是相对各自上游的完整 diff。工作流本身通过固定
-commit 下载源码，不依赖把这几百 MB 源码上传到本仓库。
+## 固定源码
 
-## V4 FIP 校验值（本次只编译 FIP）
+- U-Boot/ATF：`tuqipei/bl-mt798x-dhcpd`，commit
+  `df54c77378d1994d0d8db6da51c45e4125b68d9f`
+- OpenWrt（仅供文件/补丁参考，不再用于本仓库编译）：
+  `3358a5cec64910a21ad78f5cb43cec11983912e4`
+- luci-app-5gmodem：`235e183f0d953cac18ba102b683196f86e7c657f`
 
-- FIP（NMBM ubi 大小修复 + 自动重启/分区保留，run 51963773198）：
-  `793881da9e0b0b9b16a9dad2ebb226b5f19f4bfe25e583564b5eda6322abbc62`
-
-V4 固件本次未编译；V4 固件 workflow 已更新，需要时可在 Actions 手动运行。
-当前已交付固件仍为 V3：128m `499986f3c51ba3989b7fced18bb76afc385dbdfefe378c14689a7000bdb39f4a`，
-256m `7bb0b43f5c4cdee1767b22e2641142a7c9c2d090e23c7eb3160011849e51b354`。
-
-## 以后升级 V5
-
-1. 在源仓库提交新改动，拿到新的 OpenWrt / U-Boot commit；
-2. 在 `build-firmware.yml` 顶部更新 `DS100_VERSION: V5`、`OPENWRT_REF`、
-   `MODEM_REF`；在 `build-fip.yml` 顶部更新 `DS100_VERSION: V5`、`BL_REF`；
-3. 更新 `version.json`、`VERSION.txt`、`files/` 和 `patches/`；
-4. 推送后到 Actions 页面分别手动运行 `Build DS100 V5 Firmware` 和
-   `Build DS100 V5 FIP`，生成 `ds100-V5-firmware` / `ds100-V5-fip`。
+这些固定提交写在 `.github/workflows/build-fip.yml` 顶部的 `env:` 中，
+也记录在 `version.json`。
 
 ## 注意
 
-- 编译使用 GitHub Actions；public 仓库免费。固件构建在 `ubuntu-latest`，
-  FIP 构建在 `ubuntu-22.04`。
-- V3 FIP 需要写入 FIP 分区（0x380000 偏移）后才能使用其内置的 U-Boot；
-  `lan1`–`lan3` 是刷好固件后的逻辑 LAN 名，`wan` 对应第一个 RJ45 口。
+- 以后要更新 FIP：修改 U-Boot 源码并提交到 `tuqipei/bl-mt798x-dhcpd`
+  的 `ds100-fip` 分支，再把新的 commit 写入 `build-fip.yml` 的 `BL_REF`，
+  手动运行 workflow。
+- 不要再创建或恢复固件编译 workflow。
+- FIP 构建在 `ubuntu-22.04` 上运行。
 - 旧的 FIP 不要继续使用。
