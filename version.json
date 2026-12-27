@@ -5,7 +5,7 @@
   "bl_mt798x_dhcpd_repo": "tuqipei/bl-mt798x-dhcpd",
   "bl_mt798x_dhcpd_ref": "3770969b4a01c6046aa33760f9abee46e4aca445",
   "luci_repo": "tuqipei/luci",
-  "luci_ref": "19d1174fd7cf36f3e98dcdfd43ed03e6bd5154a3",
+  "luci_ref": "889f7e64ffd4a9f40e325e9738b0e6b9e36cc98d",
   "luci_app_5gmodem_repo": "tuqipei/luci-app-5gmodem",
   "luci_app_5gmodem_ref": "60b758c310501654afc03f811483fdae7fb9ab2e",
   "artifacts": {

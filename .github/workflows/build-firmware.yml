@@ -13,7 +13,7 @@ env:
   MODEM_REPO: tuqipei/luci-app-5gmodem
   MODEM_REF: 60b758c310501654afc03f811483fdae7fb9ab2e
   LUCI_REPO: tuqipei/luci
-  LUCI_REF: 19d1174fd7cf36f3e98dcdfd43ed03e6bd5154a3
+  LUCI_REF: 889f7e64ffd4a9f40e325e9738b0e6b9e36cc98d
 
 jobs:
   firmware:
@@ -97,7 +97,7 @@ jobs:
           sed -i 's#https://git.openwrt.org/project/luci.git#https://github.com/tuqipei/luci.git#' feeds.conf.default
           grep -q 'src-git luci https://github.com/tuqipei/luci.git' feeds.conf.default
           ./scripts/feeds update -a
-          git -C feeds/luci checkout 19d1174fd7cf36f3e98dcdfd43ed03e6bd5154a3
+          git -C feeds/luci checkout "$LUCI_REF"
           ./scripts/feeds update -i -a
           ./scripts/feeds install -a
           test -f feeds/luci/applications/luci-app-ds100/Makefile
