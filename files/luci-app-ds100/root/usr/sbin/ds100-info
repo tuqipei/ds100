@@ -1,0 +1,23 @@
+#!/bin/sh
+
+. /lib/functions.sh
+. /lib/functions/system.sh
+
+model=$(cat /tmp/sysinfo/model 2>/dev/null)
+[ -n "$model" ] || model=$(tr -d '\0' < /proc/device-tree/model 2>/dev/null)
+version=$(sed -n 's/^DS100_FIRMWARE_VERSION=//p' /etc/ds100-release 2>/dev/null | head -n 1)
+
+bdinfo_mac=$(mtd_get_mac_binary bdinfo 0xde00 2>/dev/null)
+factory_mac=$(mtd_get_mac_binary Factory 0x4 2>/dev/null)
+factory_lan_mac=$(mtd_get_mac_binary Factory 0x2a 2>/dev/null)
+factory_wan_mac=$(mtd_get_mac_binary Factory 0x24 2>/dev/null)
+
+printf 'MODEL=%s\n' "$model"
+printf 'FIRMWARE=%s\n' "$version"
+printf 'BDINFO_MAC=%s\n' "$bdinfo_mac"
+printf 'FACTORY_MAC=%s\n' "$factory_mac"
+printf 'FACTORY_LAN_MAC=%s\n' "$factory_lan_mac"
+printf 'FACTORY_WAN_MAC=%s\n' "$factory_wan_mac"
+
+[ -x /usr/share/5gmodem/reboot_modem.sh ] && printf 'HAS_5GMODEM=1\n'
+exit 0

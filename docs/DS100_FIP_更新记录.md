@@ -25,6 +25,7 @@
 | V5 | 12-27 | 恢复三布局 64m/128m/256m（默认 64m）+ 升级后不自动重启 | 988,888 | b0e930c4ff836bf9c2d83cf358c3de5a |
 | V6 | 12-27 | 修 `MTD partition 'fip' not found`（code 19）：布局 label 缺失时回退第一个节点 | 989,080 | 9ea7a6d426ef24ba0324644b517647aa |
 | V7 | 12-27 | 添加 256KiB `bdinfo` 分区：factory 缩为 1.75MiB；布局 64m/122m/230m | 989,128 | 81e0cc3c69339a8a82b934c03bf619f0 |
+| V8 | 12-27 | Factory 恢复 2MiB，bdinfo 移到 0x380000，FIP 移到 0x3c0000，UBI 起点 0x5c0000；布局 64m/120m/230m | 989,128 | c4388d6a14326efe14b18cfa2b600d10 |
 
 BL2 随 ATF 版本变化：V1–V2 为 ATF 20250711 的 bl2（238,440 字节）；V3 起为 ATF 20260123 的 bl2（168,448 字节），V6 重编后 MD5 `b95ff3106f4396005e2c076f1c7a67c5`。
 
@@ -76,6 +77,21 @@ BL2 随 ATF 版本变化：V1–V2 为 ATF 20250711 的 bl2（238,440 字节）�
 - V7 FIP（GitHub Actions run `52073729337`）：989,128 字节，
   SHA-256 `57b535f5a9412d4f5d852c084b56d1107b59607564bd41fbf39d06b0596f4474`，
   MD5 `81e0cc3c69339a8a82b934c03bf619f0`。
+
+### V8（12-27）按实机 /proc/mtd 顺序调整分区与 FIP 偏移
+- 分区顺序：`BL2` 0x0/1MiB、`u-boot-env` 0x100000/512KiB、
+  `Factory` 0x180000/**2MiB**、`bdinfo` **0x380000/256KiB**、
+  `FIP` **0x3c0000/2MiB**、`ubi` **0x5c0000** 起。
+- 三套布局：`64m`（0x4000000）、`120m`（0x7800000）、`230m`（0xe600000）。
+- 因为 FIP 偏移改变，ATF 配置加入 `OVERRIDE_FIP_BASE=0x3c0000`、
+  `OVERRIDE_FIP_SIZE=0x200000`，并重新编译 BL2。
+- U-Boot 源码提交 `d250b8b2df6bacf100629c09b49c5c3f28552449`；
+  OpenWrt V7 源码提交 `ba0602bb82bd3fbaad6458b5b2cc94d2cbdc834f`。
+- V8 FIP：989,128 字节，MD5 `c4388d6a14326efe14b18cfa2b600d10`，
+  SHA-256 `e2a30bb95bfd7ec4889fdbb8c6ec19a2f497c7dab316bc7b5198546498d758d5`，
+  run `52111487187`。
+- V8 FIP 偏移改变了 bootROM/BL2 找 FIP 的位置，旧的 BL2 无法引导 V8 FIP；
+  需要将本次构建的 BL2 和 V8 FIP 一起写入。
 
 ## 4. 实机问题与处置
 

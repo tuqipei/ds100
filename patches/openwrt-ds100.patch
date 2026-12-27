@@ -1,29 +1,31 @@
-From 9e86e51df52b51b4be11b636859cf33b7c0ef4a4 Mon Sep 17 00:00:00 2001
+From c906108c68051759c12415beca646e33a6ca0b47 Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
-Date: Sun, 27 Dec 2026 14:57:46 +0800
-Subject: [PATCH 1/2] ds100: V5 with 256KB bdinfo partition
+Date: Sun, 27 Dec 2026 19:13:45 +0800
+Subject: [PATCH 1/2] ds100: V6 enable WiFi and add bdinfo MAC support
 
 ---
  docs/dinstar-ds100.md                         | 154 +++
  .../uboot-envtools/files/mediatek_filogic     |   9 +
- package/ds100/Makefile                        |  37 +
+ package/ds100/Makefile                        |  38 +
  package/ds100/files/etc/ds100-release         |   1 +
  package/ds100/files/etc/init.d/ds100-modem    |  12 +
  .../files/etc/uci-defaults/50-ds100-defaults  |   8 +
+ .../files/etc/uci-defaults/60-ds100-wireless  |  20 +
  .../etc/uci-defaults/99-ds100-root-password   |   8 +
  .../ds100/files/usr/sbin/ds100-modem-power    |  46 +
- .../dts/mt7981b-dinstar-ds100-128m.dts        | 925 ++++++++++++++++++
- .../dts/mt7981b-dinstar-ds100-256m.dts        | 925 ++++++++++++++++++
+ .../dts/mt7981b-dinstar-ds100-128m.dts        | 941 ++++++++++++++++++
+ .../dts/mt7981b-dinstar-ds100-256m.dts        | 941 ++++++++++++++++++
  .../filogic/base-files/etc/board.d/01_leds    |  13 +
- .../filogic/base-files/etc/board.d/02_network |  34 +
+ .../filogic/base-files/etc/board.d/02_network |  41 +
  .../base-files/lib/upgrade/platform.sh        |  16 +
  target/linux/mediatek/image/filogic.mk        | 119 +++
- 14 files changed, 2307 insertions(+)
+ 15 files changed, 2367 insertions(+)
  create mode 100644 docs/dinstar-ds100.md
  create mode 100644 package/ds100/Makefile
  create mode 100644 package/ds100/files/etc/ds100-release
  create mode 100644 package/ds100/files/etc/init.d/ds100-modem
  create mode 100644 package/ds100/files/etc/uci-defaults/50-ds100-defaults
+ create mode 100755 package/ds100/files/etc/uci-defaults/60-ds100-wireless
  create mode 100644 package/ds100/files/etc/uci-defaults/99-ds100-root-password
  create mode 100644 package/ds100/files/usr/sbin/ds100-modem-power
  create mode 100644 target/linux/mediatek/dts/mt7981b-dinstar-ds100-128m.dts
@@ -31,7 +33,7 @@ Subject: [PATCH 1/2] ds100: V5 with 256KB bdinfo partition
 
 diff --git a/docs/dinstar-ds100.md b/docs/dinstar-ds100.md
 new file mode 100644
-index 00000000000..9c359bbb245
+index 00000000000000..9c359bbb245578
 --- /dev/null
 +++ b/docs/dinstar-ds100.md
 @@ -0,0 +1,154 @@
@@ -190,7 +192,7 @@ index 00000000000..9c359bbb245
 +  对应容量的 OpenWrt sysupgrade 文件；现在 OpenWrt 的网页固件升级只上传
 +  sysupgrade 文件，不需要在 LuCI 中另外选择 layout。
 diff --git a/package/boot/uboot-tools/uboot-envtools/files/mediatek_filogic b/package/boot/uboot-tools/uboot-envtools/files/mediatek_filogic
-index 1d3bfb32271..1d18ee4cfd5 100644
+index 1d3bfb32271d5f..1d18ee4cfd5f2c 100644
 --- a/package/boot/uboot-tools/uboot-envtools/files/mediatek_filogic
 +++ b/package/boot/uboot-tools/uboot-envtools/files/mediatek_filogic
 @@ -22,6 +22,15 @@ ubootenv_add_nor_default() {
@@ -211,10 +213,10 @@ index 1d3bfb32271..1d18ee4cfd5 100644
  asus,rt-ax59u-ubi|\
 diff --git a/package/ds100/Makefile b/package/ds100/Makefile
 new file mode 100644
-index 00000000000..2e5784f80aa
+index 00000000000000..46ace25f4de1cd
 --- /dev/null
 +++ b/package/ds100/Makefile
-@@ -0,0 +1,37 @@
+@@ -0,0 +1,38 @@
 +include $(TOPDIR)/rules.mk
 +
 +PKG_NAME:=ds100
@@ -248,20 +250,21 @@ index 00000000000..2e5784f80aa
 +	$(INSTALL_DATA) ./files/etc/ds100-release $(1)/etc/ds100-release
 +	$(INSTALL_DIR) $(1)/etc/uci-defaults
 +	$(INSTALL_BIN) ./files/etc/uci-defaults/50-ds100-defaults $(1)/etc/uci-defaults/50-ds100-defaults
++	$(INSTALL_BIN) ./files/etc/uci-defaults/60-ds100-wireless $(1)/etc/uci-defaults/60-ds100-wireless
 +	$(INSTALL_BIN) ./files/etc/uci-defaults/99-ds100-root-password $(1)/etc/uci-defaults/99-ds100-root-password
 +endef
 +
 +$(eval $(call BuildPackage,ds100))
 diff --git a/package/ds100/files/etc/ds100-release b/package/ds100/files/etc/ds100-release
 new file mode 100644
-index 00000000000..a1c052ead01
+index 00000000000000..55c5a6b1b1053a
 --- /dev/null
 +++ b/package/ds100/files/etc/ds100-release
 @@ -0,0 +1 @@
-+DS100_FIRMWARE_VERSION=V5
++DS100_FIRMWARE_VERSION=V6
 diff --git a/package/ds100/files/etc/init.d/ds100-modem b/package/ds100/files/etc/init.d/ds100-modem
 new file mode 100644
-index 00000000000..cc45b56e563
+index 00000000000000..cc45b56e563b76
 --- /dev/null
 +++ b/package/ds100/files/etc/init.d/ds100-modem
 @@ -0,0 +1,12 @@
@@ -279,7 +282,7 @@ index 00000000000..cc45b56e563
 +}
 diff --git a/package/ds100/files/etc/uci-defaults/50-ds100-defaults b/package/ds100/files/etc/uci-defaults/50-ds100-defaults
 new file mode 100644
-index 00000000000..58a919ce28c
+index 00000000000000..58a919ce28c88b
 --- /dev/null
 +++ b/package/ds100/files/etc/uci-defaults/50-ds100-defaults
 @@ -0,0 +1,8 @@
@@ -291,9 +294,35 @@ index 00000000000..58a919ce28c
 +uci -q commit system
 +
 +exit 0
+diff --git a/package/ds100/files/etc/uci-defaults/60-ds100-wireless b/package/ds100/files/etc/uci-defaults/60-ds100-wireless
+new file mode 100755
+index 00000000000000..0e00aa2fddf681
+--- /dev/null
++++ b/package/ds100/files/etc/uci-defaults/60-ds100-wireless
+@@ -0,0 +1,20 @@
++#!/bin/sh
++
++# OpenWrt generates /etc/config/wireless with disabled=1 when a board does
++# not provide wlan defaults.  DS100 asks for both radios to be enabled out of
++# the box, so enable the generated radios/interfaces once per image install.
++
++[ -f /etc/config/wireless ] || /sbin/wifi config >/dev/null 2>&1
++[ -f /etc/config/wireless ] || exit 0
++
++for sec in $(uci -q show wireless | sed -n 's/^wireless\.\([^.]*\)=wifi-device$/\1/p'); do
++	uci -q set "wireless.$sec.disabled=0"
++	uci -q set "wireless.$sec.country=CN"
++done
++
++for sec in $(uci -q show wireless | sed -n 's/^wireless\.\([^.]*\)=wifi-iface$/\1/p'); do
++	uci -q set "wireless.$sec.disabled=0"
++done
++
++uci -q commit wireless
++exit 0
 diff --git a/package/ds100/files/etc/uci-defaults/99-ds100-root-password b/package/ds100/files/etc/uci-defaults/99-ds100-root-password
 new file mode 100644
-index 00000000000..301864cb88d
+index 00000000000000..301864cb88de3a
 --- /dev/null
 +++ b/package/ds100/files/etc/uci-defaults/99-ds100-root-password
 @@ -0,0 +1,8 @@
@@ -307,7 +336,7 @@ index 00000000000..301864cb88d
 +exit 0
 diff --git a/package/ds100/files/usr/sbin/ds100-modem-power b/package/ds100/files/usr/sbin/ds100-modem-power
 new file mode 100644
-index 00000000000..19eccc4052d
+index 00000000000000..19eccc4052d0eb
 --- /dev/null
 +++ b/package/ds100/files/usr/sbin/ds100-modem-power
 @@ -0,0 +1,46 @@
@@ -359,14 +388,14 @@ index 00000000000..19eccc4052d
 +exit 0
 diff --git a/target/linux/mediatek/dts/mt7981b-dinstar-ds100-128m.dts b/target/linux/mediatek/dts/mt7981b-dinstar-ds100-128m.dts
 new file mode 100644
-index 00000000000..890727ab0fc
+index 00000000000000..5e4465f32bab74
 --- /dev/null
 +++ b/target/linux/mediatek/dts/mt7981b-dinstar-ds100-128m.dts
-@@ -0,0 +1,925 @@
+@@ -0,0 +1,941 @@
 +/dts-v1/;
 +
 +/*
-+ * Dinstar DS100 V5 - 128 MiB SPI-NAND variant
++ * Dinstar DS100 V6 - 128 MiB SPI-NAND variant
 + *
 + * Based on the vendor firmware.dts recovered from the DS100. Four RJ45
 + * ports are provided by the MT7531 switch: the first is wan, the rest
@@ -384,7 +413,7 @@ index 00000000000..890727ab0fc
 +	#address-cells = <2>;
 +	#size-cells = <2>;
 +	compatible = "dinstar,ds100-128m", "dinstar,mt7981-spim-snand-ds100", "mediatek,mt7981";
-+	model = "Dinstar DS100 V5 128MiB SPI-NAND";
++	model = "Dinstar DS100 V6 128MiB SPI-NAND";
 +	interrupt-parent = <&gic>;
 +
 +	aliases {
@@ -857,6 +886,18 @@ index 00000000000..890727ab0fc
 +						label = "bdinfo";
 +						reg = <0x340000 0x40000>;
 +						read-only;
++
++						nvmem-layout {
++							compatible = "fixed-layout";
++							#address-cells = <1>;
++							#size-cells = <1>;
++
++							macaddr_bdinfo_de00: macaddr@de00 {
++								compatible = "mac-base";
++								reg = <0xde00 0x6>;
++								#nvmem-cell-cells = <1>;
++							};
++						};
 +					};
 +
 +					partition@380000 {
@@ -867,7 +908,7 @@ index 00000000000..890727ab0fc
 +
 +					partition@580000 {
 +						label = "ubi";
-+						reg = <0x580000 0x7280000>; /* ends at 120 MiB NMBM upper device (0x7800000) */
++						reg = <0x580000 0x7a00000>; /* ends at 122 MiB layout UBI */
 +						compatible = "linux,ubi";
 +					};
 +				};
@@ -1130,6 +1171,8 @@ index 00000000000..890727ab0fc
 +				compatible = "mediatek,eth-mac";
 +				reg = <0>;
 +				phy-mode = "2500base-x";
++				nvmem-cell-names = "mac-address";
++				nvmem-cells = <&macaddr_bdinfo_de00 0>;
 +
 +				fixed-link {
 +					speed = <2500>;
@@ -1143,6 +1186,8 @@ index 00000000000..890727ab0fc
 +				reg = <1>;
 +				phy-mode = "gmii";
 +				phy-handle = <&int_gbe_phy>;
++				nvmem-cell-names = "mac-address";
++				nvmem-cells = <&macaddr_bdinfo_de00 1>;
 +			};
 +		};
 +
@@ -1290,14 +1335,14 @@ index 00000000000..890727ab0fc
 +};
 diff --git a/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts b/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
 new file mode 100644
-index 00000000000..04722ddc851
+index 00000000000000..8f6d32377bc2b5
 --- /dev/null
 +++ b/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
-@@ -0,0 +1,925 @@
+@@ -0,0 +1,941 @@
 +/dts-v1/;
 +
 +/*
-+ * Dinstar DS100 V5 - 256 MiB SPI-NAND variant
++ * Dinstar DS100 V6 - 256 MiB SPI-NAND variant
 + *
 + * Based on the vendor firmware.dts recovered from the DS100. Four RJ45
 + * ports are provided by the MT7531 switch: the first is wan, the rest
@@ -1315,7 +1360,7 @@ index 00000000000..04722ddc851
 +	#address-cells = <2>;
 +	#size-cells = <2>;
 +	compatible = "dinstar,ds100-256m", "dinstar,mt7981-spim-snand-ds100", "mediatek,mt7981";
-+	model = "Dinstar DS100 V5 256MiB SPI-NAND";
++	model = "Dinstar DS100 V6 256MiB SPI-NAND";
 +	interrupt-parent = <&gic>;
 +
 +	aliases {
@@ -1788,6 +1833,18 @@ index 00000000000..04722ddc851
 +						label = "bdinfo";
 +						reg = <0x340000 0x40000>;
 +						read-only;
++
++						nvmem-layout {
++							compatible = "fixed-layout";
++							#address-cells = <1>;
++							#size-cells = <1>;
++
++							macaddr_bdinfo_de00: macaddr@de00 {
++								compatible = "mac-base";
++								reg = <0xde00 0x6>;
++								#nvmem-cell-cells = <1>;
++							};
++						};
 +					};
 +
 +					partition@380000 {
@@ -1798,7 +1855,7 @@ index 00000000000..04722ddc851
 +
 +					partition@580000 {
 +						label = "ubi";
-+						reg = <0x580000 0xea80000>; /* ends at 240 MiB NMBM upper device (0xf000000) */
++						reg = <0x580000 0xe600000>; /* ends at 230 MiB layout UBI */
 +						compatible = "linux,ubi";
 +					};
 +				};
@@ -2061,6 +2118,8 @@ index 00000000000..04722ddc851
 +				compatible = "mediatek,eth-mac";
 +				reg = <0>;
 +				phy-mode = "2500base-x";
++				nvmem-cell-names = "mac-address";
++				nvmem-cells = <&macaddr_bdinfo_de00 0>;
 +
 +				fixed-link {
 +					speed = <2500>;
@@ -2074,6 +2133,8 @@ index 00000000000..04722ddc851
 +				reg = <1>;
 +				phy-mode = "gmii";
 +				phy-handle = <&int_gbe_phy>;
++				nvmem-cell-names = "mac-address";
++				nvmem-cells = <&macaddr_bdinfo_de00 1>;
 +			};
 +		};
 +
@@ -2220,7 +2281,7 @@ index 00000000000..04722ddc851
 +	};
 +};
 diff --git a/target/linux/mediatek/filogic/base-files/etc/board.d/01_leds b/target/linux/mediatek/filogic/base-files/etc/board.d/01_leds
-index bcb3a7dd377..4471daec49c 100644
+index bcb3a7dd377d99..4471daec49c72b 100644
 --- a/target/linux/mediatek/filogic/base-files/etc/board.d/01_leds
 +++ b/target/linux/mediatek/filogic/base-files/etc/board.d/01_leds
 @@ -6,6 +6,19 @@ board=$(board_name)
@@ -2244,7 +2305,7 @@ index bcb3a7dd377..4471daec49c 100644
  	ucidef_set_led_netdev "wlan2g" "WLAN2G" "orange:wlan-2ghz" "phy0-ap0" "link tx rx"
  	ucidef_set_led_netdev "wlan5g" "WLAN5G" "white:wlan-5ghz" "phy1-ap0" "link tx rx"
 diff --git a/target/linux/mediatek/filogic/base-files/etc/board.d/02_network b/target/linux/mediatek/filogic/base-files/etc/board.d/02_network
-index abdf0bec7a8..0d907058372 100644
+index abdf0bec7a82c3..9211007a875df2 100644
 --- a/target/linux/mediatek/filogic/base-files/etc/board.d/02_network
 +++ b/target/linux/mediatek/filogic/base-files/etc/board.d/02_network
 @@ -91,6 +91,16 @@ mediatek_setup_interfaces()
@@ -2264,7 +2325,7 @@ index abdf0bec7a8..0d907058372 100644
  	ruijie,rg-x60-pro|\
  	tplink,ex820v|\
  	tplink,tl-7dr7230*|\
-@@ -395,6 +405,30 @@ mediatek_setup_macs()
+@@ -395,6 +405,37 @@ mediatek_setup_macs()
  		wan_mac=$(macaddr_add "$lan_mac" 2)
  		label_mac=$lan_mac
  		;;
@@ -2275,9 +2336,16 @@ index abdf0bec7a8..0d907058372 100644
 +		;;
 +	dinstar,ds100-128m|\
 +	dinstar,ds100-256m)
-+		# Factory has only the WiFi MAC at 0x4 on some units. The
-+		# dedicated LAN/WAN MAC fields are at 0x2a/0x24 when programmed.
-+		label_mac=$(mtd_get_mac_binary factory 0x4)
++		# Prefer the MAC stored in bdinfo (offset 0xde00, Cudy-style
++		# layout).  If bdinfo is empty or invalid, fall back to the
++		# factory WiFi MAC at 0x4.
++		label_mac=$(mtd_get_mac_binary bdinfo 0xde00)
++		case "$label_mac" in
++		''|00:00:00:00:00:00|ff:ff:ff:ff:ff:ff)
++			label_mac=$(mtd_get_mac_binary factory 0x4)
++			;;
++		esac
++		# The dedicated LAN/WAN MAC fields are at 0x2a/0x24 when programmed.
 +		lan_mac=$(mtd_get_mac_binary factory 0x2a)
 +		wan_mac=$(mtd_get_mac_binary factory 0x24)
 +		case "$lan_mac" in
@@ -2296,7 +2364,7 @@ index abdf0bec7a8..0d907058372 100644
  		lan_mac=$(mtd_get_mac_ascii factory lanMac)
  		wan_mac=$(macaddr_add "$lan_mac" 1)
 diff --git a/target/linux/mediatek/filogic/base-files/lib/upgrade/platform.sh b/target/linux/mediatek/filogic/base-files/lib/upgrade/platform.sh
-index 3fb6b224af4..3231d628957 100644
+index 3fb6b224af4af3..3231d628957206 100644
 --- a/target/linux/mediatek/filogic/base-files/lib/upgrade/platform.sh
 +++ b/target/linux/mediatek/filogic/base-files/lib/upgrade/platform.sh
 @@ -159,6 +159,15 @@ platform_do_upgrade() {
@@ -2330,7 +2398,7 @@ index 3fb6b224af4..3231d628957 100644
  	acer,predator-w6x-ubootmod|\
  	asus,rt-ax59u-ubi|\
 diff --git a/target/linux/mediatek/image/filogic.mk b/target/linux/mediatek/image/filogic.mk
-index be14426bf76..c18de190e18 100644
+index be14426bf762a2..c18de190e18ae5 100644
 --- a/target/linux/mediatek/image/filogic.mk
 +++ b/target/linux/mediatek/image/filogic.mk
 @@ -4710,3 +4710,122 @@ ifneq ($(CONFIG_TARGET_ROOTFS_INITRAMFS),)
@@ -2457,39 +2525,173 @@ index be14426bf76..c18de190e18 100644
 +endef
 +TARGET_DEVICES += dinstar_ds100-256m
 
-From d68972be996ded72cbae684767c2e1278f9cb62b Mon Sep 17 00:00:00 2001
+From ba0602bb82bd3fbaad6458b5b2cc94d2cbdc834f Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
-Date: Sun, 27 Dec 2026 16:06:28 +0800
-Subject: [PATCH 2/2] ds100: V5 UBI sizes 122m and 230m layouts
+Date: Sun, 27 Dec 2026 20:52:40 +0800
+Subject: [PATCH 2/2] ds100: V7 Factory2M bdinfo 0x380000 FIP 0x3c0000 UBI
+ 0x5c0000
 
 ---
- target/linux/mediatek/dts/mt7981b-dinstar-ds100-128m.dts | 2 +-
- target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts | 2 +-
- 2 files changed, 2 insertions(+), 2 deletions(-)
+ package/ds100/files/etc/ds100-release         |  2 +-
+ .../dts/mt7981b-dinstar-ds100-128m.dts        | 20 +++++++++----------
+ .../dts/mt7981b-dinstar-ds100-256m.dts        | 20 +++++++++----------
+ .../filogic/base-files/etc/board.d/02_network |  6 +++---
+ 4 files changed, 24 insertions(+), 24 deletions(-)
 
+diff --git a/package/ds100/files/etc/ds100-release b/package/ds100/files/etc/ds100-release
+index 55c5a6b1b1053a..8af840f487d81c 100644
+--- a/package/ds100/files/etc/ds100-release
++++ b/package/ds100/files/etc/ds100-release
+@@ -1 +1 @@
+-DS100_FIRMWARE_VERSION=V6
++DS100_FIRMWARE_VERSION=V7
 diff --git a/target/linux/mediatek/dts/mt7981b-dinstar-ds100-128m.dts b/target/linux/mediatek/dts/mt7981b-dinstar-ds100-128m.dts
-index 890727ab0fc..476d59ca0b6 100644
+index 5e4465f32bab74..31575f58fa8f61 100644
 --- a/target/linux/mediatek/dts/mt7981b-dinstar-ds100-128m.dts
 +++ b/target/linux/mediatek/dts/mt7981b-dinstar-ds100-128m.dts
-@@ -502,7 +502,7 @@
+@@ -1,7 +1,7 @@
+ /dts-v1/;
  
- 					partition@580000 {
+ /*
+- * Dinstar DS100 V6 - 128 MiB SPI-NAND variant
++ * Dinstar DS100 V7 - 128 MiB SPI-NAND variant
+  *
+  * Based on the vendor firmware.dts recovered from the DS100. Four RJ45
+  * ports are provided by the MT7531 switch: the first is wan, the rest
+@@ -19,7 +19,7 @@
+ 	#address-cells = <2>;
+ 	#size-cells = <2>;
+ 	compatible = "dinstar,ds100-128m", "dinstar,mt7981-spim-snand-ds100", "mediatek,mt7981";
+-	model = "Dinstar DS100 V6 128MiB SPI-NAND";
++	model = "Dinstar DS100 V7 128MiB SPI-NAND";
+ 	interrupt-parent = <&gic>;
+ 
+ 	aliases {
+@@ -473,8 +473,8 @@
+ 					};
+ 
+ 					partition@180000 {
+-						label = "factory";
+-						reg = <0x180000 0x1c0000>;
++						label = "Factory";
++						reg = <0x180000 0x200000>;
+ 						read-only;
+ 
+ 						nvmem-layout {
+@@ -488,9 +488,9 @@
+ 						};
+ 					};
+ 
+-					partition@340000 {
++					partition@380000 {
+ 						label = "bdinfo";
+-						reg = <0x340000 0x40000>;
++						reg = <0x380000 0x40000>;
+ 						read-only;
+ 
+ 						nvmem-layout {
+@@ -506,15 +506,15 @@
+ 						};
+ 					};
+ 
+-					partition@380000 {
++					partition@3c0000 {
+ 						label = "FIP";
+-						reg = <0x380000 0x200000>;
++						reg = <0x3c0000 0x200000>;
+ 						read-only;
+ 					};
+ 
+-					partition@580000 {
++					partition@5c0000 {
  						label = "ubi";
--						reg = <0x580000 0x7280000>; /* ends at 120 MiB NMBM upper device (0x7800000) */
-+						reg = <0x580000 0x7a00000>; /* ends at 122 MiB layout UBI */
+-						reg = <0x580000 0x7a00000>; /* ends at 122 MiB layout UBI */
++						reg = <0x5c0000 0x7800000>; /* ends at 120 MiB layout UBI */
  						compatible = "linux,ubi";
  					};
  				};
 diff --git a/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts b/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
-index 04722ddc851..de65f128b9b 100644
+index 8f6d32377bc2b5..868db166de052c 100644
 --- a/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
 +++ b/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
-@@ -502,7 +502,7 @@
+@@ -1,7 +1,7 @@
+ /dts-v1/;
  
- 					partition@580000 {
+ /*
+- * Dinstar DS100 V6 - 256 MiB SPI-NAND variant
++ * Dinstar DS100 V7 - 256 MiB SPI-NAND variant
+  *
+  * Based on the vendor firmware.dts recovered from the DS100. Four RJ45
+  * ports are provided by the MT7531 switch: the first is wan, the rest
+@@ -19,7 +19,7 @@
+ 	#address-cells = <2>;
+ 	#size-cells = <2>;
+ 	compatible = "dinstar,ds100-256m", "dinstar,mt7981-spim-snand-ds100", "mediatek,mt7981";
+-	model = "Dinstar DS100 V6 256MiB SPI-NAND";
++	model = "Dinstar DS100 V7 256MiB SPI-NAND";
+ 	interrupt-parent = <&gic>;
+ 
+ 	aliases {
+@@ -473,8 +473,8 @@
+ 					};
+ 
+ 					partition@180000 {
+-						label = "factory";
+-						reg = <0x180000 0x1c0000>;
++						label = "Factory";
++						reg = <0x180000 0x200000>;
+ 						read-only;
+ 
+ 						nvmem-layout {
+@@ -488,9 +488,9 @@
+ 						};
+ 					};
+ 
+-					partition@340000 {
++					partition@380000 {
+ 						label = "bdinfo";
+-						reg = <0x340000 0x40000>;
++						reg = <0x380000 0x40000>;
+ 						read-only;
+ 
+ 						nvmem-layout {
+@@ -506,15 +506,15 @@
+ 						};
+ 					};
+ 
+-					partition@380000 {
++					partition@3c0000 {
+ 						label = "FIP";
+-						reg = <0x380000 0x200000>;
++						reg = <0x3c0000 0x200000>;
+ 						read-only;
+ 					};
+ 
+-					partition@580000 {
++					partition@5c0000 {
  						label = "ubi";
--						reg = <0x580000 0xea80000>; /* ends at 240 MiB NMBM upper device (0xf000000) */
-+						reg = <0x580000 0xe600000>; /* ends at 230 MiB layout UBI */
+-						reg = <0x580000 0xe600000>; /* ends at 230 MiB layout UBI */
++						reg = <0x5c0000 0xe600000>; /* ends at 230 MiB layout UBI */
  						compatible = "linux,ubi";
  					};
  				};
+diff --git a/target/linux/mediatek/filogic/base-files/etc/board.d/02_network b/target/linux/mediatek/filogic/base-files/etc/board.d/02_network
+index 9211007a875df2..5ba129d7459f45 100644
+--- a/target/linux/mediatek/filogic/base-files/etc/board.d/02_network
++++ b/target/linux/mediatek/filogic/base-files/etc/board.d/02_network
+@@ -418,12 +418,12 @@ mediatek_setup_macs()
+ 		label_mac=$(mtd_get_mac_binary bdinfo 0xde00)
+ 		case "$label_mac" in
+ 		''|00:00:00:00:00:00|ff:ff:ff:ff:ff:ff)
+-			label_mac=$(mtd_get_mac_binary factory 0x4)
++			label_mac=$(mtd_get_mac_binary Factory 0x4)
+ 			;;
+ 		esac
+ 		# The dedicated LAN/WAN MAC fields are at 0x2a/0x24 when programmed.
+-		lan_mac=$(mtd_get_mac_binary factory 0x2a)
+-		wan_mac=$(mtd_get_mac_binary factory 0x24)
++		lan_mac=$(mtd_get_mac_binary Factory 0x2a)
++		wan_mac=$(mtd_get_mac_binary Factory 0x24)
+ 		case "$lan_mac" in
+ 		''|00:00:00:00:00:00|ff:ff:ff:ff:ff:ff)
+ 			lan_mac=$(macaddr_add "$label_mac" 2)

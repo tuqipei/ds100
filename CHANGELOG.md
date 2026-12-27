@@ -2,7 +2,37 @@
 
 更新日期：2026-12-27（Asia/Shanghai）
 
-当前 FIP：**V7**；当前固件：**V5**
+当前 FIP：**V8**；当前固件：**V7**
+
+## FIP V8 + 固件 V7 — Factory 2MiB + bdinfo 0x380000 + FIP 0x3c0000 + 120m 布局 + WiFi/bdinfo/LuCI
+
+- FIP：989,128 字节，SHA-256
+  `e2a30bb95bfd7ec4889fdbb8c6ec19a2f497c7dab316bc7b5198546498d758d5`，
+  MD5 `c4388d6a14326efe14b18cfa2b600d10`，run `52111487187`
+- BL2：168,448 字节，MD5 `6c05485ba5a913cb10f95cb206da4b1a`，
+  SHA-256 `0e265a332426ede5a42dbcdba7cea9b28aaf81299e8fcf2896d1da2e5fe621ca`
+- U-Boot 源码提交 `d250b8b2df6bacf100629c09b49c5c3f28552449`
+- OpenWrt 源码提交 `ba0602bb82bd3fbaad6458b5b2cc94d2cbdc834f`
+- LuCI 源码提交 `f0ef4b4662ab7017d796907876c3f6748f987b98`
+- luci-app-5gmodem 源码提交 `60b758c310501654afc03f811483fdae7fb9ab2e`
+- 分区：BL2 0x0/1MiB、u-boot-env 0x100000/512KiB、Factory 0x180000/**2MiB**、
+  bdinfo **0x380000/256KiB**、FIP **0x3c0000/2MiB**、ubi **0x5c0000** 起
+- 布局：`64m`（ubi 0x4000000）、`120m`（ubi 0x7800000）、
+  `230m`（ubi 0xe600000）；默认 64m
+- ATF 配置启用 `OVERRIDE_FIP_BASE=0x3c0000`、`OVERRIDE_FIP_SIZE=0x200000`，
+  BL2 跟着重新编译；必须把新 BL2 和 V8 FIP 一起用 UART/bootROM 写入。
+- V7 固件（run `52111491948`）：
+  - 128m 文件名：SHA-256 `433cfb63308edae31729f218a5050afd49a279233d51ea1a7cbd6d7daf498690`
+  - 256m 文件名：SHA-256 `2fdb49e32b7c1a271f9f3ff60a6966c53a01ed51b9f17edd3c19d0fde8174375`
+  - 内核 UBI：128m 文件名 = 0x5c0000 + 0x7800000（120MiB，配 120m 布局）；
+    256m 文件名 = 0x5c0000 + 0xe600000（230MiB，配 230m 布局）
+  - 新增 `bdinfo` nvmem MAC（0xde00），board.d 优先采用；无效回退 Factory 0x4
+  - 新增 `/etc/uci-defaults/60-ds100-wireless`，首次启动启用 Wi-Fi（国家码 CN）
+  - 5G Modem 升级到 4.2.35（含 Restart radio/QMI recovery），并新增
+    `luci-app-ds100` 页面（板级 MAC 信息 + 重启 5G 射频按钮）
+- 120m/230m 布局仅适用于 256MiB NAND（nmbm0 240MiB）；本次没有 64m 固件 profile。
+- 因为 FIP 偏移改为 0x3c0000，旧 BL2 无法引导 V8 FIP；旧 U-Boot 网页升级也不能
+  完成这次迁移，必须重刷 BL2 + FIP。
 
 ## FIP V7 + 固件 V5 — 256 KiB bdinfo 与 64m/122m/230m 布局
 

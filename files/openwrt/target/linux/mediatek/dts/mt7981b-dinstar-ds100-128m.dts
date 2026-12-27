@@ -1,7 +1,7 @@
 /dts-v1/;
 
 /*
- * Dinstar DS100 V5 - 128 MiB SPI-NAND variant
+ * Dinstar DS100 V7 - 128 MiB SPI-NAND variant
  *
  * Based on the vendor firmware.dts recovered from the DS100. Four RJ45
  * ports are provided by the MT7531 switch: the first is wan, the rest
@@ -19,7 +19,7 @@
 	#address-cells = <2>;
 	#size-cells = <2>;
 	compatible = "dinstar,ds100-128m", "dinstar,mt7981-spim-snand-ds100", "mediatek,mt7981";
-	model = "Dinstar DS100 V5 128MiB SPI-NAND";
+	model = "Dinstar DS100 V7 128MiB SPI-NAND";
 	interrupt-parent = <&gic>;
 
 	aliases {
@@ -473,8 +473,8 @@
 					};
 
 					partition@180000 {
-						label = "factory";
-						reg = <0x180000 0x1c0000>;
+						label = "Factory";
+						reg = <0x180000 0x200000>;
 						read-only;
 
 						nvmem-layout {
@@ -488,21 +488,33 @@
 						};
 					};
 
-					partition@340000 {
-						label = "bdinfo";
-						reg = <0x340000 0x40000>;
-						read-only;
-					};
-
 					partition@380000 {
+						label = "bdinfo";
+						reg = <0x380000 0x40000>;
+						read-only;
+
+						nvmem-layout {
+							compatible = "fixed-layout";
+							#address-cells = <1>;
+							#size-cells = <1>;
+
+							macaddr_bdinfo_de00: macaddr@de00 {
+								compatible = "mac-base";
+								reg = <0xde00 0x6>;
+								#nvmem-cell-cells = <1>;
+							};
+						};
+					};
+
+					partition@3c0000 {
 						label = "FIP";
-						reg = <0x380000 0x200000>;
+						reg = <0x3c0000 0x200000>;
 						read-only;
 					};
 
-					partition@580000 {
+					partition@5c0000 {
 						label = "ubi";
-						reg = <0x580000 0x7a00000>; /* ends at 122 MiB layout UBI */
+						reg = <0x5c0000 0x7800000>; /* ends at 120 MiB layout UBI */
 						compatible = "linux,ubi";
 					};
 				};
@@ -765,6 +777,8 @@
 				compatible = "mediatek,eth-mac";
 				reg = <0>;
 				phy-mode = "2500base-x";
+				nvmem-cell-names = "mac-address";
+				nvmem-cells = <&macaddr_bdinfo_de00 0>;
 
 				fixed-link {
 					speed = <2500>;
@@ -778,6 +792,8 @@
 				reg = <1>;
 				phy-mode = "gmii";
 				phy-handle = <&int_gbe_phy>;
+				nvmem-cell-names = "mac-address";
+				nvmem-cells = <&macaddr_bdinfo_de00 1>;
 			};
 		};
 
