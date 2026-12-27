@@ -9,7 +9,7 @@ permissions:
 env:
   DS100_VERSION: V5
   OPENWRT_REPO: tuqipei/openwrt
-  OPENWRT_REF: 9e86e51df52b51b4be11b636859cf33b7c0ef4a4
+  OPENWRT_REF: d68972be996ded72cbae684767c2e1278f9cb62b
   MODEM_REPO: tuqipei/luci-app-5gmodem
   MODEM_REF: 235e183f0d953cac18ba102b683196f86e7c657f
 
@@ -51,6 +51,8 @@ jobs:
           grep -q 'bdinfo' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
           grep -q '0x180000 0x1c0000' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-128m.dts
           grep -q '0x180000 0x1c0000' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
+          grep -q '0x580000 0x7a00000' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-128m.dts
+          grep -q '0x580000 0xe600000' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
 
       - name: Cache OpenWrt downloads
         uses: actions/cache@v4

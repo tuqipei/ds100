@@ -1,7 +1,7 @@
 {
   "version": "V7",
   "openwrt_repo": "tuqipei/openwrt",
-  "openwrt_ref": "9e86e51df52b51b4be11b636859cf33b7c0ef4a4",
+  "openwrt_ref": "d68972be996ded72cbae684767c2e1278f9cb62b",
   "bl_mt798x_dhcpd_repo": "tuqipei/bl-mt798x-dhcpd",
   "bl_mt798x_dhcpd_ref": "3770969b4a01c6046aa33760f9abee46e4aca445",
   "luci_app_5gmodem_repo": "tuqipei/luci-app-5gmodem",
