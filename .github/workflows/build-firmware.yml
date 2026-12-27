@@ -1,4 +1,4 @@
-name: Build DS100 V6 Firmware
+name: Build DS100 V7 Firmware
 
 on:
   workflow_dispatch:
@@ -7,13 +7,13 @@ permissions:
   contents: read
 
 env:
-  DS100_VERSION: V6
+  DS100_VERSION: V7
   OPENWRT_REPO: tuqipei/openwrt
-  OPENWRT_REF: c906108c68051759c12415beca646e33a6ca0b47
+  OPENWRT_REF: ba0602bb82bd3fbaad6458b5b2cc94d2cbdc834f
   MODEM_REPO: tuqipei/luci-app-5gmodem
   MODEM_REF: 60b758c310501654afc03f811483fdae7fb9ab2e
   LUCI_REPO: tuqipei/luci
-  LUCI_REF: 889f7e64ffd4a9f40e325e9738b0e6b9e36cc98d
+  LUCI_REF: f0ef4b4662ab7017d796907876c3f6748f987b98
 
 jobs:
   firmware:
@@ -53,13 +53,17 @@ jobs:
           grep -q 'bdinfo' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
           grep -q 'macaddr_bdinfo_de00' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-128m.dts
           grep -q 'macaddr_bdinfo_de00' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
-          grep -q 'Dinstar DS100 V6' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-128m.dts
-          grep -q 'Dinstar DS100 V6' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
+          grep -q 'Dinstar DS100 V7' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-128m.dts
+          grep -q 'Dinstar DS100 V7' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
           test -x src/openwrt/package/ds100/files/etc/uci-defaults/60-ds100-wireless
-          grep -q '0x180000 0x1c0000' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-128m.dts
-          grep -q '0x180000 0x1c0000' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
-          grep -q '0x580000 0x7a00000' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-128m.dts
-          grep -q '0x580000 0xe600000' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
+          grep -q 'label = "Factory"' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-128m.dts
+          grep -q 'label = "Factory"' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
+          grep -q '0x180000 0x200000' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-128m.dts
+          grep -q '0x180000 0x200000' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
+          grep -q 'reg = <0x380000 0x40000>' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-128m.dts
+          grep -q 'reg = <0x3c0000 0x200000>' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
+          grep -q 'reg = <0x5c0000 0x7800000>' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-128m.dts
+          grep -q 'reg = <0x5c0000 0xe600000>' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
 
       - name: Cache OpenWrt downloads
         uses: actions/cache@v4
