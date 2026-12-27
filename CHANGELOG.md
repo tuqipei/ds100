@@ -1,8 +1,24 @@
 # Dinstar DS100 更新记录
 
-更新日期：2026-12-26（Asia/Shanghai）
+更新日期：2026-12-27（Asia/Shanghai）
 
-当前固件：V3；当前 FIP：**V4**（本次只更新 FIP）
+当前 FIP：**V6**（只编译 FIP；固件 workflow 已删除）
+
+## FIP V6 — 三布局、不自动重启、布局回退
+
+- FIP：`5f88248978b0bcf3e6b7c0888af9aacc5ba551ec9be1694bc7a6e41664bee28a`
+  （989,080 字节，MD5 `9ea7a6d426ef24ba0324644b517647aa`）
+- U-Boot 源码提交：`0b4f655842f04a484d2fdb3442b05f94ad8b1137`
+- 配方：SP2 / ATF 20260123 + TELNETD=1 + MULTI_LAYOUT=1 + FIXED_MTDPARTS=1
+- `/mtd-layout` 恢复三套：`64m`、`128m`、`256m`；默认 `64m`
+- 升级完成后不自动重启，返回 failsafe 并提示手动断电/复位/网页重启；
+  `setenv failsafe_auto_reboot 1` 可恢复自动重启
+- `mtd_layout` 为空或 label 不存在时回退到第一个布局节点（64m），
+  修复 `MTD partition 'fip' not found`（code 19）
+- 保留 `mtdids`/`mtdparts` 生成结果与保存逻辑
+- `files/` 增加 `failsafe/core.c`、`board/mediatek/common/mtd_layout.c`；
+  U-Boot DTS、`upgrade.c` 同步为 V6
+- 新增 `docs/DS100_FIP_更新记录.md`，整理 V1–V6 迭代及实机问题
 
 ## 当前交付（V3）
 

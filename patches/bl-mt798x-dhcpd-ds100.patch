@@ -1,7 +1,7 @@
 From 4f0542b44d00805c4623e28ec722701800ff7e48 Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Sat, 26 Dec 2026 21:07:04 +0800
-Subject: [PATCH 1/4] ds100: fix U-Boot serial and SPI clock providers
+Subject: [PATCH 1/5] ds100: fix U-Boot serial and SPI clock providers
 
 ---
  .../configs/mt7981_ds100_defconfig            |   9 +
@@ -1077,7 +1077,7 @@ index 000000000..7947740dc
 From 74371aab98fea472993de956278ee6cace8a35c4 Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Sat, 26 Dec 2026 22:01:57 +0800
-Subject: [PATCH 2/4] ds100: use 2500base-x GMAC0 link for MT7531 switch
+Subject: [PATCH 2/5] ds100: use 2500base-x GMAC0 link for MT7531 switch
 
 ---
  uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts             | 4 ++--
@@ -1126,7 +1126,7 @@ index 7947740dc..a0f95c4e6 100644
 From daee08262d85f4b1f77af4dc037c6f931d9b3e5e Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Sat, 26 Dec 2026 22:19:08 +0800
-Subject: [PATCH 3/4] ds100: V4: fit mtd-layout ubi sizes to NMBM upper device
+Subject: [PATCH 3/5] ds100: V4: fit mtd-layout ubi sizes to NMBM upper device
 
 ---
  uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts            | 6 +++---
@@ -1195,7 +1195,7 @@ index a0f95c4e6..3535c3f16 100644
 From df54c77378d1994d0d8db6da51c45e4125b68d9f Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Sat, 26 Dec 2026 22:50:09 +0800
-Subject: [PATCH 4/4] ds100: auto reboot after upgrade and keep mtdparts env
+Subject: [PATCH 4/5] ds100: auto reboot after upgrade and keep mtdparts env
 
 ---
  uboot-mtk-20250711/failsafe/modules/upgrade.c | 28 ++++++++-----------
@@ -1247,3 +1247,166 @@ index 6d928ea43..00ba6c382 100644
  
  	if (!env_save()) {
  		printf("httpd: saved mtd layout: %s\n", mtd_layout_label);
+
+From 0b4f655842f04a484d2fdb3442b05f94ad8b1137 Mon Sep 17 00:00:00 2001
+From: tuqipei <tuqipei@qq.com>
+Date: Sun, 27 Dec 2026 13:12:52 +0800
+Subject: [PATCH 5/5] ds100: FIP V6 three layouts no autoreboot and mtd layout
+ fallback
+
+---
+ .../arch/arm/dts/mt7981-ds100.dts             |  8 +++++-
+ .../board/mediatek/common/mtd_layout.c        | 25 +++++++++++++++++++
+ .../dts/upstream/src/arm/arm/mt7981-ds100.dts |  8 +++++-
+ uboot-mtk-20250711/failsafe/core.c            | 20 ++++++++++++---
+ uboot-mtk-20250711/failsafe/modules/upgrade.c |  7 +++++-
+ 5 files changed, 62 insertions(+), 6 deletions(-)
+
+diff --git a/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts b/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
+index 3535c3f16..fda53a4c0 100644
+--- a/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
++++ b/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
+@@ -43,12 +43,18 @@
+ 
+ 	mtd-layout {
+ 		layout@0 {
++			label = "64m";
++			mtdids = "nmbm0=nmbm0";
++			mtdparts = "nmbm0:1024k(bl2),512k(u-boot-env),2048k(factory),2048k(fip),0x4000000(ubi)";
++		};
++
++		layout@1 {
+ 			label = "128m";
+ 			mtdids = "nmbm0=nmbm0";
+ 			mtdparts = "nmbm0:1024k(bl2),512k(u-boot-env),2048k(factory),2048k(fip),0x7280000(ubi)";
+ 		};
+ 
+-		layout@1 {
++		layout@2 {
+ 			label = "256m";
+ 			mtdids = "nmbm0=nmbm0";
+ 			mtdparts = "nmbm0:1024k(bl2),512k(u-boot-env),2048k(factory),2048k(fip),0xea80000(ubi)";
+diff --git a/uboot-mtk-20250711/board/mediatek/common/mtd_layout.c b/uboot-mtk-20250711/board/mediatek/common/mtd_layout.c
+index 83bf89ec7..625c0e9e7 100644
+--- a/uboot-mtk-20250711/board/mediatek/common/mtd_layout.c
++++ b/uboot-mtk-20250711/board/mediatek/common/mtd_layout.c
+@@ -148,6 +148,7 @@ void board_mtdparts_default(const char **mtdids, const char **mtdparts)
+ 	const char *sysupgrade_rootfs_ubipart = NULL;
+ 	const char *cmdline = NULL;
+ 	const char *custom_parts = NULL;
++	const char *fallback_label;
+ 	ofnode layout_node;
+ 
+ 	layout_label = get_mtd_layout_label();
+@@ -159,6 +160,30 @@ void board_mtdparts_default(const char **mtdids, const char **mtdparts)
+ 			layout_node = ofnode_get_mtd_layout("default");
+ 	} else {
+ 		layout_node = ofnode_get_mtd_layout(layout_label);
++
++		/*
++		 * Fall back to the first layout node when the requested label
++		 * does not exist in the device tree (for example after
++		 * 'env default -a' cleared mtd_layout, or when an unknown label
++		 * is saved). Without a layout node no partition gets created at
++		 * all, and every FIP/BL2/Factory update then fails with -ENODEV
++		 * ("MTD partition 'fip' not found").
++		 */
++		if (!ofnode_valid(layout_node)) {
++			layout_node = ofnode_get_default_mtd_layout();
++			if (ofnode_valid(layout_node)) {
++				fallback_label =
++					ofnode_read_string(layout_node, "label");
++				if (fallback_label && fallback_label[0]) {
++					printf("MTD layout: '%s' not found, falling back to '%s'\n",
++					       layout_label, fallback_label);
++					layout_label = fallback_label;
++					env_set(MTD_LAYOUT_ENV, fallback_label);
++					env_set(MTD_LAYOUT_ENV_LEGACY,
++						fallback_label);
++				}
++			}
++		}
+ 	}
+ 
+ 	if (ofnode_valid(layout_node)) {
+diff --git a/uboot-mtk-20250711/dts/upstream/src/arm/arm/mt7981-ds100.dts b/uboot-mtk-20250711/dts/upstream/src/arm/arm/mt7981-ds100.dts
+index 3535c3f16..fda53a4c0 100644
+--- a/uboot-mtk-20250711/dts/upstream/src/arm/arm/mt7981-ds100.dts
++++ b/uboot-mtk-20250711/dts/upstream/src/arm/arm/mt7981-ds100.dts
+@@ -43,12 +43,18 @@
+ 
+ 	mtd-layout {
+ 		layout@0 {
++			label = "64m";
++			mtdids = "nmbm0=nmbm0";
++			mtdparts = "nmbm0:1024k(bl2),512k(u-boot-env),2048k(factory),2048k(fip),0x4000000(ubi)";
++		};
++
++		layout@1 {
+ 			label = "128m";
+ 			mtdids = "nmbm0=nmbm0";
+ 			mtdparts = "nmbm0:1024k(bl2),512k(u-boot-env),2048k(factory),2048k(fip),0x7280000(ubi)";
+ 		};
+ 
+-		layout@1 {
++		layout@2 {
+ 			label = "256m";
+ 			mtdids = "nmbm0=nmbm0";
+ 			mtdparts = "nmbm0:1024k(bl2),512k(u-boot-env),2048k(factory),2048k(fip),0xea80000(ubi)";
+diff --git a/uboot-mtk-20250711/failsafe/core.c b/uboot-mtk-20250711/failsafe/core.c
+index 814957f4a..c16d4bdd5 100644
+--- a/uboot-mtk-20250711/failsafe/core.c
++++ b/uboot-mtk-20250711/failsafe/core.c
+@@ -37,6 +37,7 @@
+ #include <u-boot/schedule.h>
+ #include <vsprintf.h>
+ #include <failsafe/fw_type.h>
++#include <failsafe/cprint.h>
+ 
+ #include "../board/mediatek/common/boot_helper.h"
+ #include <failsafe/internal.h>
+@@ -390,9 +391,22 @@ static int do_httpd(struct cmd_tbl *cmdtp, int flag, int argc,
+ 						     upload_size,
+ 						     (ulong)upload_data);
+ 		} else {
+-			failsafe_log(FAILSAFE_LOG_INFO, "system", "reboot.auto",
+-				     "Auto reboot after upgrade");
+-			do_reset(NULL, 0, 0, NULL);
++			/*
++			 * DS100 patch: 刷写完固件不再 do_reset()。
++			 * 打印提示后重新进入 failsafe，等用户手动重启。
++			 */
++			failsafe_log(FAILSAFE_LOG_INFO, "system",
++				     "reboot.auto.skipped",
++				     "Auto reboot after upgrade skipped, staying in failsafe");
++			printf("\n");
++			printf(COLOR_SUCCESS
++			       "*** Firmware upgrade finished - auto reboot disabled ***"
++			       COLOR_NORMAL "\n");
++			printf("*** Power-cycle or press reset, or use the web reboot button ***\n\n");
++			auto_action_pending = false;
++			reboot_pending = false;
++			boot_system_pending = false;
++			return do_httpd(cmdtp, flag, argc, argv);
+ 		}
+ 	} else if (reboot_pending) {
+ 		/*
+diff --git a/uboot-mtk-20250711/failsafe/modules/upgrade.c b/uboot-mtk-20250711/failsafe/modules/upgrade.c
+index 00ba6c382..9763480fe 100644
+--- a/uboot-mtk-20250711/failsafe/modules/upgrade.c
++++ b/uboot-mtk-20250711/failsafe/modules/upgrade.c
+@@ -68,8 +68,13 @@ static bool failsafe_auto_reboot_enabled(void)
+ {
+ 	const char *val = env_get("failsafe_auto_reboot");
+ 
++	/*
++	 * DS100 patch: 默认升级完不自动重启，留在 failsafe，
++	 * 由用户手动断电/按复位或在网页里点重启。
++	 * 想在 env 里恢复老行为：setenv failsafe_auto_reboot 1
++	 */
+ 	if (!val || !val[0])
+-		return true;
++		return false;
+ 
+ 	if (!strcmp(val, "1") || !strcasecmp(val, "true") ||
+ 	    !strcasecmp(val, "yes") || !strcasecmp(val, "on"))

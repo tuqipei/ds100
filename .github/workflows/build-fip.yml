@@ -1,4 +1,4 @@
-name: Build DS100 V4 FIP
+name: Build DS100 V6 FIP
 
 on:
   workflow_dispatch:
@@ -7,9 +7,9 @@ permissions:
   contents: read
 
 env:
-  DS100_VERSION: V4
+  DS100_VERSION: V6
   BL_REPO: tuqipei/bl-mt798x-dhcpd
-  BL_REF: df54c77378d1994d0d8db6da51c45e4125b68d9f
+  BL_REF: 0b4f655842f04a484d2fdb3442b05f94ad8b1137
 
 jobs:
   fip:
@@ -37,13 +37,18 @@ jobs:
           test -f src/bl-mt798x-dhcpd/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
           grep -q 'mediatek,hwver' src/bl-mt798x-dhcpd/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
           grep -q 'timer@10008000' src/bl-mt798x-dhcpd/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
+          grep -q 'label = "64m"' src/bl-mt798x-dhcpd/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
+          grep -q 'label = "128m"' src/bl-mt798x-dhcpd/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
+          grep -q 'label = "256m"' src/bl-mt798x-dhcpd/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
+          grep -q 'falling back to' src/bl-mt798x-dhcpd/uboot-mtk-20250711/board/mediatek/common/mtd_layout.c
+          grep -q 'reboot.auto.skipped' src/bl-mt798x-dhcpd/uboot-mtk-20250711/failsafe/core.c
 
       - name: Build unified multi-layout FIP
         run: |
           set -euo pipefail
           cd src/bl-mt798x-dhcpd
-          BOARD=ds100 VERSION=2025 VARIANT=default \
-            MULTI_LAYOUT=1 FIXED_MTDPARTS=1 COPY_BL2=0 SILENT=Y \
+          BOARD=ds100 VERSION=SP2 VARIANT=default \
+            MULTI_LAYOUT=1 FIXED_MTDPARTS=1 COPY_BL2=0 SILENT=Y TELNETD=1 \
             bash build.sh
 
       - name: Collect FIP
