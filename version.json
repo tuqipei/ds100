@@ -1,69 +1,76 @@
 {
-  "version": "V9",
+  "version": "V1",
   "firmware_types": [
     {
       "name": "OpenWrt",
-      "version": "V9",
+      "version": "V1",
       "repo": "tuqipei/openwrt",
       "branch": "ds100-firmware",
-      "ref": "6670a393c2472f69e0ff72f2809bcd9430f4182f",
-      "artifact": "ds100-V9-openwrt-firmware",
-      "workflow": ".github/workflows/build-firmware-v9-openwrt.yml",
+      "ref": "811a18784dd9a193c89a05cc7f1e6d6d0864ba88",
+      "luci_repo": "tuqipei/luci",
+      "luci_ref": "1ad0c5e9c63c05e745faee9e79c378d172425c4f",
+      "artifact": "ds100-V1-openwrt-firmware",
+      "workflow": ".github/workflows/build-firmware-v1-openwrt.yml",
       "profile": "256m",
-      "sysupgrade": "DS100_V9_OpenWrt_256m_squashfs-sysupgrade.bin",
+      "sysupgrade": "DS100_V1_OpenWrt_256m_squashfs-sysupgrade.bin",
       "sysupgrade_size": 16507150,
-      "sysupgrade_sha256": "cfc44ffefe65d2a96dc9f5ebdfd09d0b634e5481e8cc945e4b6ba846e7bbce0c",
-      "run": 52250889140
+      "sysupgrade_sha256": "206e51bf6ea7efe052f0f552b8a0227cdb567cba72cb6a0710c765f110e6082f",
+      "run": 52266283581
     },
     {
       "name": "FanchmWrt",
-      "version": "V9",
+      "version": "V1",
       "repo": "tuqipei/fanchmwrt",
       "branch": "ds100-firmware",
-      "ref": "699c173f9c9e807511698a0ff1100f79dbf90c8e",
-      "artifact": "ds100-V9-fanchmwrt-firmware",
-      "workflow": ".github/workflows/build-firmware-v9-fanchmwrt.yml",
+      "ref": "10b1d5bf8c269a921896b8dc9eabfaa32f797f4b",
+      "artifact": "ds100-V1-fanchmwrt-firmware",
+      "workflow": ".github/workflows/build-firmware-v1-fanchmwrt.yml",
       "profile": "256m",
-      "sysupgrade": "DS100_V9_FanchmWrt_256m_squashfs-sysupgrade.bin",
+      "sysupgrade": "DS100_V1_FanchmWrt_256m_squashfs-sysupgrade.bin",
       "sysupgrade_size": 21115156,
-      "sysupgrade_sha256": "04d83c1452038fbb05815df2c4df500817b48606ff032fad8519ecb7b83e6968",
-      "run": 52250892844
+      "sysupgrade_sha256": "a4db510fc7d4d714d9d27e5a2c48cd0a2d241d9121e88ce87f8b96bf70133c56",
+      "run": 52266290482
     }
   ],
   "update_policy": "OpenWrt and FanchmWrt are two parallel firmware types. Every update must update and build both.",
-  "removed_firmware_profiles": ["128m"],
   "fip": {
-    "version": "V9",
+    "version": "V1",
     "repo": "tuqipei/bl-mt798x-dhcpd",
     "branch": "ds100-fip",
     "ref": "15099371764c6092c4439c0b527383aa89270afc",
-    "artifact": "ds100-V9-fip",
-    "workflow": ".github/workflows/build-fip-v9.yml",
-    "file": "DS100_V9_fip-mt7981_ds100_SP2-Yuzhii-dhcpd-fixed-parts-multi-layout_md5-1f42796e244cb690d60a75bdab50a87d.bin",
+    "artifact": "ds100-V1-fip",
+    "workflow": ".github/workflows/build-fip-v1.yml",
+    "file": "DS100_V1_fip-mt7981_ds100_SP2-Yuzhii-dhcpd-fixed-parts-multi-layout_md5-931f7642e952f2031d283c1a9fa6641f.bin",
     "size": 988968,
-    "md5": "1f42796e244cb690d60a75bdab50a87d",
-    "sha256": "84602328c548abd83474e5b376c38a57a83aaeb3b652bd92d60a76354fa45cb2",
-    "run": 52250885513,
+    "md5": "931f7642e952f2031d283c1a9fa6641f",
+    "sha256": "d51ed6a5081c0c56ea7dde60eef68e7f1a8bbb2e5c9c8d03c3792c031919c3ed",
+    "run": 52265078590,
     "layouts": ["120m", "230m"],
-    "removed_layouts": ["64m"],
     "bl2": {
-      "file": "DS100_V9_bl2-mt7981_ds100_SP2.bin",
+      "file": "DS100_V1_bl2-mt7981_ds100_SP2.bin",
       "size": 172544,
-      "md5": "f564a357a6a56263ea470349373d87f5",
-      "sha256": "eac7b6e7c1c2cf1516003286008a4077c809ba6f2eb070e2c40b37e98320ff11"
+      "md5": "45425ee5e616aa6851acc0d7de86eb67",
+      "sha256": "0ccccfa825c8a18b87b067f5c062708fa5b8e5aa05d2e2a7e3e446e689cb1d64"
     }
   },
-  "legacy_workflows": [
-    ".github/workflows/build-fip-v8.yml",
-    ".github/workflows/build-OpenWrt-v8.yml",
-    ".github/workflows/build-FanchmWrt-v8.yml"
-  ],
+  "mac_source": {
+    "partition": "bdinfo",
+    "offset": "0xde00",
+    "derive": {
+      "gmac0": 0,
+      "gmac1": 1,
+      "lan": 2,
+      "wan": 3,
+      "wifi_2g": 4,
+      "wifi_5g": 5
+    }
+  },
   "luci_app_5gmodem_repo": "tuqipei/luci-app-5gmodem",
   "luci_app_5gmodem_ref": "60b758c310501654afc03f811483fdae7fb9ab2e",
   "artifacts": {
-    "fip": "ds100-V9-fip",
-    "firmware_openwrt_v9": "ds100-V9-openwrt-firmware",
-    "firmware_fanchmwrt_v9": "ds100-V9-fanchmwrt-firmware"
+    "fip": "ds100-V1-fip",
+    "firmware_openwrt_v1": "ds100-V1-openwrt-firmware",
+    "firmware_fanchmwrt_v1": "ds100-V1-fanchmwrt-firmware"
   },
   "initial_root_password": "root",
   "default_wan": "wan",
