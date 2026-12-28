@@ -1,16 +1,40 @@
 {
   "version": "V8",
-  "openwrt_repo": "tuqipei/fanchmwrt",
-  "openwrt_ref": "fb267df9a36a4673f686bdd7f26027212591ce8e",
-  "bl_mt798x_dhcpd_repo": "tuqipei/bl-mt798x-dhcpd",
-  "bl_mt798x_dhcpd_ref": "d250b8b2df6bacf100629c09b49c5c3f28552449",
-  "luci_repo": "openwrt/luci",
-  "luci_ref": "4574ce50db23612dffab7edd4ea2c3ac4bdc72c6",
+  "firmware_types": [
+    {
+      "name": "OpenWrt",
+      "version": "V7",
+      "repo": "tuqipei/openwrt",
+      "branch": "ds100-firmware",
+      "ref": "ba0602bb82bd3fbaad6458b5b2cc94d2cbdc834f",
+      "artifact": "ds100-V7-firmware",
+      "workflow": ".github/workflows/build-firmware-v7.yml"
+    },
+    {
+      "name": "FanchmWrt",
+      "version": "V8",
+      "repo": "tuqipei/fanchmwrt",
+      "branch": "ds100-firmware",
+      "ref": "fb267df9a36a4673f686bdd7f26027212591ce8e",
+      "artifact": "ds100-V8-firmware",
+      "workflow": ".github/workflows/build-firmware-v8.yml"
+    }
+  ],
+  "update_policy": "OpenWrt and FanchmWrt are two parallel firmware types. Every update must update and build both.",
+  "fip": {
+    "version": "V8",
+    "repo": "tuqipei/bl-mt798x-dhcpd",
+    "branch": "ds100-fip",
+    "ref": "d250b8b2df6bacf100629c09b49c5c3f28552449",
+    "artifact": "ds100-V8-fip",
+    "workflow": ".github/workflows/build-fip.yml"
+  },
   "luci_app_5gmodem_repo": "tuqipei/luci-app-5gmodem",
   "luci_app_5gmodem_ref": "60b758c310501654afc03f811483fdae7fb9ab2e",
   "artifacts": {
     "fip": "ds100-V8-fip",
-    "firmware": "ds100-V8-firmware"
+    "firmware_openwrt_v7": "ds100-V7-firmware",
+    "firmware_fanchmwrt_v8": "ds100-V8-firmware"
   },
   "initial_root_password": "root",
   "default_wan": "wan",

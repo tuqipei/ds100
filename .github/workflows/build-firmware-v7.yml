@@ -1,4 +1,4 @@
-name: Build DS100 V7 Firmware
+name: Build DS100 V7 OpenWrt Firmware
 
 on:
   workflow_dispatch:

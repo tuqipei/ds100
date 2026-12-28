@@ -2,15 +2,22 @@
 
 更新日期：2026-12-27（Asia/Shanghai）
 
-当前 FIP：**V8**；当前固件：**V8 FanchmWrt**
+当前 FIP：**V8**；当前固件：**OpenWrt V7 + FanchmWrt V8（两种并行固件）**
 
 发布页：<https://github.com/tuqipei/ds100-openwrt/releases/tag/ds100-v8-20261228>
+
+## 两种固件同步维护（2026-12-28）
+
+- OpenWrt（V7 固件）和 FanchmWrt（V8 固件）是两种并行的固件，不是新旧替代。
+  以后任何底层更新都必须同步更新两种固件，并分别运行两个 firmware workflow。
+- OpenWrt V7：`tuqipei/openwrt@ba0602`；FanchmWrt V8：`tuqipei/fanchmwrt@fb267`。
+- 两者共用 V8 FIP、配套 BL2 和相同的分区布局。
 
 ## 自动化编译 workflow（2026-12-28 保留）
 
 - `Build DS100 V8 FIP`：`.github/workflows/build-fip.yml`（V8 FIP + BL2）
-- `Build DS100 V7 Firmware`：`.github/workflows/build-firmware-v7.yml`
-  （纯 OpenWrt V7，`tuqipei/openwrt@ba0602`）
+- `Build DS100 V7 OpenWrt Firmware`：`.github/workflows/build-firmware-v7.yml`
+  （OpenWrt V7，`tuqipei/openwrt@ba0602`）
 - `Build DS100 V8 FanchmWrt Firmware`：`.github/workflows/build-firmware-v8.yml`
   （FanchmWrt V8，`tuqipei/fanchmwrt@fb267`）
 

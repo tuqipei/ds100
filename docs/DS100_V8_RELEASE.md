@@ -76,13 +76,20 @@ GitHub Release 下载页：<https://github.com/tuqipei/ds100-openwrt/releases/ta
 只有 120MiB，不能使用这两个布局。V8 布局与旧 V7 FIP 不兼容：FIP 偏移已经从
 0x380000 改成 0x3c0000，必须使用 V8 FIP 和配套 BL2。
 
-## 旧版本
+## 并行固件：OpenWrt V7
 
-- 纯 OpenWrt V7 固件（run 52111491948）及旧包仍保留在 `outputs` 目录，可
-  作回退；其 UBI 起点同样是 `0x5c0000`，使用相同 V8 FIP。
+OpenWrt 和 FanchmWrt 是两种并行固件，不是新旧替代关系。以后任何更新都要
+同步更新两种固件；两者共用相同 V8 FIP/BL2、分区布局和 UBI 起点 `0x5c0000`。
+
+OpenWrt V7（run `52111491948`，`tuqipei/openwrt@ba0602`）：
+
+- 128m 文件名：`433cfb63308edae31729f218a5050afd49a279233d51ea1a7cbd6d7daf498690`
+- 256m 文件名：`2fdb49e32b7c1a271f9f3ff60a6966c53a01ed51b9f17edd3c19d0fde8174375`
+- 使用标准 OpenWrt 界面和软件包，保留 DS100 的 WiFi、bdinfo MAC、
+  5G Modem 4.2.35 和 `luci-app-ds100`。
 
 ## 保留的自动化 workflow
 
 - `Build DS100 V8 FIP`：`.github/workflows/build-fip.yml`
-- `Build DS100 V7 Firmware`：`.github/workflows/build-firmware-v7.yml`
+- `Build DS100 V7 OpenWrt Firmware`：`.github/workflows/build-firmware-v7.yml`
 - `Build DS100 V8 FanchmWrt Firmware`：`.github/workflows/build-firmware-v8.yml`
