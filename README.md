@@ -9,6 +9,7 @@ V1 发布清单：[docs/DS100_V1_RELEASE.md](docs/DS100_V1_RELEASE.md)
 GitHub Release（固件/FIP/BL2/bdinfo 下载）：<https://github.com/tuqipei/ds100-openwrt/releases/tag/ds100-v1-20261228>
 
 ## 当前版本：V1（2026-12-28）
+
 > **2026-12-28 QModem 数据更新（未重新构建）：** 两个 V1 固件 workflow 的 5G
 > 模块已从 `luci-app-5gmodem` 切换为 QModem `3.4.0_rc3`（`qmodem` +
 > `luci-app-qmodem-next`），QModem feed 固定在
@@ -64,7 +65,7 @@ V1 之前的旧 workflow 已移除。构建产物文件名以 `DS100_V1_` 开头
   `feeds update` 后 checkout 到固定 commit。
 - 选择包：`qmodem` + `luci-app-qmodem-next`（不再选择 `luci-app-5gmodem`）。
 - `luci-app-ds100` 的 DS100 页面链接改为 `admin/modem/qmodem`；旧的 5gmodem
-  重启脚本调用于 ACL 已移除。
+  重启脚本按钮和对应的 ACL 权限已移除。
 - 本次只改数据/构建配置，**没有重新构建**。当前 Release 的 V1 固件哈希不变，
   仍是切换前内置 `luci-app-5gmodem 4.2.35` 的二进制；下次触发 OpenWrt 和
   FanchmWrt workflow 才会编译 QModem 版。
