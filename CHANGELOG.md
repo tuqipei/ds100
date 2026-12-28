@@ -9,6 +9,22 @@
 > 本仓库已重新编号为 V1，只保留当前版本；V1 以前的旧参数、旧文档、
 > 旧 workflow 已删除。
 
+## 5G 模块切换为 QModem（数据更新，未重新构建）（2026-12-28）
+
+- 两个 V1 firmware workflow 的 5G 模块由 `tuqipei/luci-app-5gmodem@60b758c3`
+  替换为 `tuqipei/QModem@cf4185da37e4b4c55d91508b359baaccb0ed8a86`。
+- QModem version：`3.4.0_rc3`；feed：
+  `src-git qmodem https://github.com/tuqipei/QModem.git;main`
+- OpenWrt / FanchmWrt workflow 都添加 QModem feed 并 checkout 到固定 commit；
+  `.config` 选择 `qmodem` + `luci-app-qmodem-next`，不再选择 luci-app-5gmodem。
+- `luci-app-ds100` 页面链接更新为 QModem 页面 `admin/modem/qmodem`；
+  旧的 5gmodem 重启脚本按钮和 ACL 权限移除。
+- FanchmWrt V1：`73513af7697be237f3f741dc148ec41f7fc775fd`；
+  LuCI：`8215bbcb3d6238f491239e8bb71ece779f6b83c1`。
+- **只更新仓库数据和构建配置，未触发构建。** 现有 V1 release 的二进制与
+  SHA-256 保持不变，仍是切换前内置 `luci-app-5gmodem 4.2.35` 的镜像；
+  下次触发两个 firmware workflow 才会生成 QModem 版。
+
 ## V1 — 重新编号后的首个版本（2026-12-28）
 
 ### FIP V1
@@ -31,8 +47,8 @@
 ### OpenWrt V1
 
 - Actions：run `52266283581`（成功）
-- 源码：`tuqipei/openwrt@811a18784dd9a193c89a05cc7f1e6d6d0864ba88`
-- LuCI：`tuqipei/luci@1ad0c5e9c63c05e745faee9e79c378d172425c4f`
+- 源码：`tuqipei/openwrt@87f29bbefe248379c53c0e3608adcd10885bfc36`
+- LuCI：`tuqipei/luci@8215bbcb3d6238f491239e8bb71ece779f6b83c1`
 - 只保留 `256m` profile；删除 `128m` profile 和 DTS。
 - 文件：`DS100_V1_OpenWrt_256m_squashfs-sysupgrade.bin`，16,507,150 字节；
   SHA-256 `206e51bf6ea7efe052f0f552b8a0227cdb567cba72cb6a0710c765f110e6082f`
@@ -44,7 +60,7 @@
 ### FanchmWrt V1
 
 - Actions：run `52266290482`（成功）
-- 源码：`tuqipei/fanchmwrt@10b1d5bf8c269a921896b8dc9eabfaa32f797f4b`
+- 源码：`tuqipei/fanchmwrt@73513af7697be237f3f741dc148ec41f7fc775fd`
 - 只保留 `256m` profile；删除 `128m` profile 和 DTS。
 - 文件：`DS100_V1_FanchmWrt_256m_squashfs-sysupgrade.bin`，21,115,156 字节；
   SHA-256 `a4db510fc7d4d714d9d27e5a2c48cd0a2d241d9121e88ce87f8b96bf70133c56`

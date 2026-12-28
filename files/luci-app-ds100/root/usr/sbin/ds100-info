@@ -27,5 +27,4 @@ case "$bdinfo_mac" in
 	;;
 esac
 
-[ -x /usr/share/5gmodem/reboot_modem.sh ] && printf 'HAS_5GMODEM=1\n'
 exit 0

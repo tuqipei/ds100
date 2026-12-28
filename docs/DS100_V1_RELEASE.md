@@ -2,6 +2,12 @@
 
 日期：2026-12-28
 
+> **2026-12-28 数据更新（未重新构建）：** 构建 workflow 里的 5G 模块已由
+> `luci-app-5gmodem` 切换为 QModem `3.4.0_rc3`（`qmodem` +
+> `luci-app-qmodem-next`，`tuqipei/QModem@cf4185da37e4b4c55d91508b359baaccb0ed8a86`）。
+> 按用户要求只更新数据，没有重新构建；下面记录的是切换前生成的 V1 发布
+> 二进制，仍含 `luci-app-5gmodem 4.2.35`，哈希保持不变。
+
 GitHub Release 下载页：<https://github.com/tuqipei/ds100-openwrt/releases/tag/ds100-v1-20261228>
 
 > 仓库已重新编号为 V1，只保留当前版本；V1 之前的旧版本资料已删除。

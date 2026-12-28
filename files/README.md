@@ -6,9 +6,13 @@
 | 目录 | 对应源码 |
 |---|---|
 | `bl-mt798x-dhcpd/` | `tuqipei/bl-mt798x-dhcpd` `ds100-fip` @ `15099371764c6092c4439c0b527383aa89270afc` |
-| `openwrt/` | `tuqipei/openwrt` `ds100-firmware` @ `811a18784dd9a193c89a05cc7f1e6d6d0864ba88` |
-| `fanchmwrt-ds100/` | `tuqipei/fanchmwrt` `ds100-firmware` @ `10b1d5bf8c269a921896b8dc9eabfaa32f797f4b` |
-| `luci-app-ds100/` | `tuqipei/luci` `master` @ `1ad0c5e9c63c05e745faee9e79c378d172425c4f` |
+| `openwrt/` | `tuqipei/openwrt` `ds100-firmware` @ `87f29bbefe248379c53c0e3608adcd10885bfc36` |
+| `fanchmwrt-ds100/` | `tuqipei/fanchmwrt` `ds100-firmware` @ `73513af7697be237f3f741dc148ec41f7fc775fd` |
+| `luci-app-ds100/` | `tuqipei/luci` `master` @ `8215bbcb3d6238f491239e8bb71ece779f6b83c1` |
+
+QModem 是外部 feed，不在此目录复制完整源码；feed 固定为
+`tuqipei/QModem@cf4185da37e4b4c55d91508b359baaccb0ed8a86`，version
+`3.4.0_rc3`，选择 `qmodem` + `luci-app-qmodem-next`。
 
 这里只保存 DS100 相关的新增/修改文件，不是完整 OpenWrt/FanchmWrt 源码树；
 完整源码由 workflow 从上述提交下载，然后构建 V1。

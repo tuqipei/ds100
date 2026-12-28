@@ -6,30 +6,32 @@
       "version": "V1",
       "repo": "tuqipei/openwrt",
       "branch": "ds100-firmware",
-      "ref": "811a18784dd9a193c89a05cc7f1e6d6d0864ba88",
+      "ref": "87f29bbefe248379c53c0e3608adcd10885bfc36",
       "luci_repo": "tuqipei/luci",
-      "luci_ref": "1ad0c5e9c63c05e745faee9e79c378d172425c4f",
+      "luci_ref": "8215bbcb3d6238f491239e8bb71ece779f6b83c1",
       "artifact": "ds100-V1-openwrt-firmware",
       "workflow": ".github/workflows/build-firmware-v1-openwrt.yml",
       "profile": "256m",
       "sysupgrade": "DS100_V1_OpenWrt_256m_squashfs-sysupgrade.bin",
       "sysupgrade_size": 16507150,
       "sysupgrade_sha256": "206e51bf6ea7efe052f0f552b8a0227cdb567cba72cb6a0710c765f110e6082f",
-      "run": 52266283581
+      "run": 52266283581,
+      "modem": "qmodem"
     },
     {
       "name": "FanchmWrt",
       "version": "V1",
       "repo": "tuqipei/fanchmwrt",
       "branch": "ds100-firmware",
-      "ref": "10b1d5bf8c269a921896b8dc9eabfaa32f797f4b",
+      "ref": "73513af7697be237f3f741dc148ec41f7fc775fd",
       "artifact": "ds100-V1-fanchmwrt-firmware",
       "workflow": ".github/workflows/build-firmware-v1-fanchmwrt.yml",
       "profile": "256m",
       "sysupgrade": "DS100_V1_FanchmWrt_256m_squashfs-sysupgrade.bin",
       "sysupgrade_size": 21115156,
       "sysupgrade_sha256": "a4db510fc7d4d714d9d27e5a2c48cd0a2d241d9121e88ce87f8b96bf70133c56",
-      "run": 52266290482
+      "run": 52266290482,
+      "modem": "qmodem"
     }
   ],
   "update_policy": "OpenWrt and FanchmWrt are two parallel firmware types. Every update must update and build both.",
@@ -45,7 +47,10 @@
     "md5": "931f7642e952f2031d283c1a9fa6641f",
     "sha256": "d51ed6a5081c0c56ea7dde60eef68e7f1a8bbb2e5c9c8d03c3792c031919c3ed",
     "run": 52265078590,
-    "layouts": ["120m", "230m"],
+    "layouts": [
+      "120m",
+      "230m"
+    ],
     "bl2": {
       "file": "DS100_V1_bl2-mt7981_ds100_SP2.bin",
       "size": 172544,
@@ -65,8 +70,6 @@
       "wifi_5g": 5
     }
   },
-  "luci_app_5gmodem_repo": "tuqipei/luci-app-5gmodem",
-  "luci_app_5gmodem_ref": "60b758c310501654afc03f811483fdae7fb9ab2e",
   "artifacts": {
     "fip": "ds100-V1-fip",
     "firmware_openwrt_v1": "ds100-V1-openwrt-firmware",
@@ -74,5 +77,26 @@
   },
   "initial_root_password": "root",
   "default_wan": "wan",
-  "default_lan": ["lan1", "lan2", "lan3"]
+  "default_lan": [
+    "lan1",
+    "lan2",
+    "lan3"
+  ],
+  "qmodem": {
+    "repo": "tuqipei/QModem",
+    "branch": "main",
+    "ref": "cf4185da37e4b4c55d91508b359baaccb0ed8a86",
+    "version": "3.4.0_rc3",
+    "packages": [
+      "qmodem",
+      "luci-app-qmodem-next"
+    ],
+    "feed": "src-git qmodem https://github.com/tuqipei/QModem.git;main"
+  },
+  "data_update": {
+    "date": "2026-12-28",
+    "change": "5G module replaced by QModem (data and build configuration only)",
+    "rebuilt": false,
+    "note": "Existing V1 firmware artifacts were not rebuilt and still contain luci-app-5gmodem 4.2.35; the next firmware build will use QModem."
+  }
 }

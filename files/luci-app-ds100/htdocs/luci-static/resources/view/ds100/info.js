@@ -2,7 +2,6 @@
 
 'require view';
 'require fs';
-'require ui';
 
 function parseInfo(stdout) {
 	var d = {};
@@ -47,31 +46,6 @@ return view.extend({
 			row(_('WiFi 2.4G MAC (base+4)'), macOrDash(d.WIFI2G_MAC)),
 			row(_('WiFi 5G MAC (base+5)'), macOrDash(d.WIFI5G_MAC))
 		];
-		var buttons = [];
-
-		if (d.HAS_5GMODEM === '1') {
-			buttons.push(E('button', {
-				'class': 'btn cbi-button cbi-button-action',
-				'click': function(ev) {
-					var btn = ev.currentTarget;
-					btn.disabled = true;
-					return fs.exec('/usr/share/5gmodem/reboot_modem.sh', [ 'soft' ])
-						.then(function(r) {
-							ui.addNotification(null, E('p',
-								r.code === 0 ? _('5G radio restart requested.') :
-								_('5G radio restart failed.')),
-								r.code === 0 ? 'info' : 'error');
-						})
-						.catch(function(err) {
-							ui.addNotification(null, E('p', String(err)), 'error');
-						})
-						.finally(function() {
-							btn.disabled = false;
-						});
-				}
-			}, _('Restart 5G radio')));
-		}
-
 		return E('div', { 'class': 'cbi-map' }, [
 			E('h2', {}, _('DS100 board information')),
 			E('div', { 'class': 'cbi-map-descr' },
@@ -83,9 +57,8 @@ return view.extend({
 				E('p', {}, [
 					E('a', { 'href': L.url('admin/network/wireless') }, _('Wireless settings')),
 					' | ',
-					E('a', { 'href': L.url('admin/modem/5gmodem') }, _('5G Modem page'))
-				]),
-				E('div', { 'class': 'cbi-section-actions' }, buttons)
+					E('a', { 'href': L.url('admin/modem/qmodem') }, _('QModem page'))
+				])
 			])
 		]);
 	},

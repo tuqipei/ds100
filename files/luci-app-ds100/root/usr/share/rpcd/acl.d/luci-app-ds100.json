@@ -1,10 +1,9 @@
 {
 	"luci-app-ds100": {
-		"description": "Allow the DS100 information page to read board information and use the 5G radio restart script.",
+		"description": "Allow the DS100 information page to read board information.",
 		"read": {
 			"file": {
-				"/usr/sbin/ds100-info": [ "exec" ],
-				"/usr/share/5gmodem/reboot_modem.sh": [ "exec" ]
+				"/usr/sbin/ds100-info": [ "exec" ]
 			}
 		}
 	}

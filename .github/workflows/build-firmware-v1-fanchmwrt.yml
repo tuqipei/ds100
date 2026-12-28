@@ -10,9 +10,9 @@ env:
   DS100_VERSION: V1
   OPENWRT_REPO: tuqipei/fanchmwrt
   # V1 source commit
-  OPENWRT_REF: 10b1d5bf8c269a921896b8dc9eabfaa32f797f4b
-  MODEM_REPO: tuqipei/luci-app-5gmodem
-  MODEM_REF: 60b758c310501654afc03f811483fdae7fb9ab2e
+  OPENWRT_REF: 73513af7697be237f3f741dc148ec41f7fc775fd
+  QMODEM_REPO: tuqipei/QModem
+  QMODEM_REF: cf4185da37e4b4c55d91508b359baaccb0ed8a86
 
 jobs:
   firmware:
@@ -77,28 +77,22 @@ jobs:
           restore-keys: |
             ds100-autobuild-ccache-
 
-      - name: Add luci-app-5gmodem source
-        run: |
-          set -euo pipefail
-          src="$RUNNER_TEMP/5gmodem-src"
-          rm -rf "$src"
-          mkdir -p "$src"
-          curl -fsSL --retry 3 -o "$RUNNER_TEMP/5gmodem.tar.gz" \
-            "https://codeload.github.com/${MODEM_REPO}/tar.gz/${MODEM_REF}"
-          tar -xzf "$RUNNER_TEMP/5gmodem.tar.gz" -C "$src" --strip-components=1
-          cp -a "$src/luci-app-5gmodem" src/openwrt/package/luci-app-5gmodem
-          test ! -d src/openwrt/package/luci-app-5gmodem/src/qmi-connectors
-          test ! -f src/openwrt/package/luci-app-5gmodem/src/fg360-mipc
-
-      - name: Update feeds and apply FanchmWrt feed patches
+      - name: Update feeds, QModem and apply FanchmWrt feed patches
         working-directory: src/openwrt
         run: |
           set -euo pipefail
+          printf '\nsrc-git qmodem https://github.com/%s.git;main\n' "$QMODEM_REPO" >> feeds.conf.default
+          grep -Fq 'src-git qmodem https://github.com/tuqipei/QModem.git;main' feeds.conf.default
           ./scripts/feeds update -a
+          git -C feeds/qmodem checkout "$QMODEM_REF"
           cp -a feeds_patches/luci/. feeds/luci/
+          ./scripts/feeds update -i -a
           ./scripts/feeds install -a
           test -f feeds/luci/luci.mk
           test -f package/luci-app-ds100/Makefile
+          test -f feeds/qmodem/luci/luci-app-qmodem-next/Makefile
+          test -f package/feeds/qmodem/luci-app-qmodem-next/Makefile
+          grep -q 'luci-app-qmodem-next' feeds/qmodem.index
 
       - name: Build 256MiB variant
         working-directory: src/openwrt
@@ -114,19 +108,19 @@ jobs:
           CONFIG_BUSYBOX_CONFIG_FLOCK=y
           CONFIG_PACKAGE_luci=y
           CONFIG_PACKAGE_luci-i18n-base-zh-cn=y
-          CONFIG_PACKAGE_luci-app-5gmodem=y
-          CONFIG_PACKAGE_luci-i18n-5gmodem-zh-cn=y
+          CONFIG_PACKAGE_qmodem=y
+          CONFIG_PACKAGE_luci-app-qmodem-next=y
           CONFIG_PACKAGE_luci-app-ds100=y
           CONFIG_PACKAGE_luci-theme-fanchmwrt=y
           CONFIG_PACKAGE_ds100=y
           EOF
           make defconfig
           echo '=== selected target/profile (256m) ==='
-          grep -E 'CONFIG_TARGET_mediatek_filogic_DEVICE_dinstar_ds100|^CONFIG_PACKAGE_(luci-app-5gmodem|luci-i18n-5gmodem-zh-cn|ds100|luci-base)=' .config || true
+          grep -E 'CONFIG_TARGET_mediatek_filogic_DEVICE_dinstar_ds100|^CONFIG_PACKAGE_(qmodem|luci-app-qmodem-next|ds100|luci-base)=' .config || true
           grep -q '^CONFIG_TARGET_mediatek_filogic_DEVICE_dinstar_ds100-256m=y$' .config
           grep -q '^CONFIG_PACKAGE_ds100=y$' .config
-          grep -q '^CONFIG_PACKAGE_luci-app-5gmodem=y$' .config
-          grep -q '^CONFIG_PACKAGE_luci-i18n-5gmodem-zh-cn=y$' .config
+          grep -q '^CONFIG_PACKAGE_qmodem=y$' .config
+          grep -q '^CONFIG_PACKAGE_luci-app-qmodem-next=y$' .config
           grep -q '^CONFIG_PACKAGE_luci-app-ds100=y$' .config
           grep -q '^CONFIG_PACKAGE_luci-theme-fanchmwrt=y$' .config
           grep -q '^CONFIG_BUSYBOX_CONFIG_FLOCK=y$' .config
@@ -154,12 +148,13 @@ jobs:
             mv out/*dinstar_ds100-256m-initramfs-kernel.bin out/DS100_V1_FanchmWrt_256m_initramfs-kernel.bin
           fi
           test -f out/DS100_V1_FanchmWrt_256m_squashfs-sysupgrade.bin
-          grep -q 'luci-app-5gmodem' out/DS100_V1_FanchmWrt_256m.manifest
+          grep -q '^qmodem ' out/DS100_V1_FanchmWrt_256m.manifest
+          grep -q '^luci-app-qmodem-next ' out/DS100_V1_FanchmWrt_256m.manifest
           grep -q '^ds100 ' out/DS100_V1_FanchmWrt_256m.manifest
           grep -q '^luci-app-ds100 ' out/DS100_V1_FanchmWrt_256m.manifest
           grep -q '^luci-theme-fanchmwrt ' out/DS100_V1_FanchmWrt_256m.manifest
           mkdir -p out/packages
-          find bin -type f \( -name '*5gmodem*.ipk' -o -name '*5gmodem*.apk' \) \
+          find bin -type f \( -name '*qmodem*.ipk' -o -name '*qmodem*.apk' \) \
             -exec cp -v {} out/packages/ \; || true
           (cd out && find . -maxdepth 1 -type f ! -name sha256sums -printf '%f\n' \
             | sort | xargs -r sha256sum > sha256sums)

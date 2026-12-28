@@ -9,6 +9,13 @@ V1 发布清单：[docs/DS100_V1_RELEASE.md](docs/DS100_V1_RELEASE.md)
 GitHub Release（固件/FIP/BL2/bdinfo 下载）：<https://github.com/tuqipei/ds100-openwrt/releases/tag/ds100-v1-20261228>
 
 ## 当前版本：V1（2026-12-28）
+> **2026-12-28 QModem 数据更新（未重新构建）：** 两个 V1 固件 workflow 的 5G
+> 模块已从 `luci-app-5gmodem` 切换为 QModem `3.4.0_rc3`（`qmodem` +
+> `luci-app-qmodem-next`），QModem feed 固定在
+> `cf4185da37e4b4c55d91508b359baaccb0ed8a86`。按用户要求只更新数据和构建
+> 配置，未触发新构建；下方已列出的 V1 构建 run、固件哈希和 Release 二进制
+> 仍是切换前的 5gmodem 版。
+
 
 仓库已重新编号为 **V1**，只保留当前版本的文档、参数和 workflow；
 V1 之前的旧版本资料已删除。
@@ -47,6 +54,20 @@ V1 之前的旧 workflow 已移除。构建产物文件名以 `DS100_V1_` 开头
   两种 V1 固件及 LuCI 应用改动快照
 - `files/README.md`：各快照对应的源码提交
 - `bdinfo/`：bdinfo 文件、说明和生成脚本
+
+## 5G 模块：QModem（数据已切换，未重新构建）
+
+- `QMODEM_REPO` = `tuqipei/QModem`，`QMODEM_REF` = `cf4185da37e4b4c55d91508b359baaccb0ed8a86`
+- version：`3.4.0_rc3`
+- feed：`src-git qmodem https://github.com/tuqipei/QModem.git;main`
+- 两个 V1 firmware workflow 在 `feeds.conf.default` 添加 QModem feed，并在
+  `feeds update` 后 checkout 到固定 commit。
+- 选择包：`qmodem` + `luci-app-qmodem-next`（不再选择 `luci-app-5gmodem`）。
+- `luci-app-ds100` 的 DS100 页面链接改为 `admin/modem/qmodem`；旧的 5gmodem
+  重启脚本调用于 ACL 已移除。
+- 本次只改数据/构建配置，**没有重新构建**。当前 Release 的 V1 固件哈希不变，
+  仍是切换前内置 `luci-app-5gmodem 4.2.35` 的二进制；下次触发 OpenWrt 和
+  FanchmWrt workflow 才会编译 QModem 版。
 
 ## V1 FIP 与 BL2
 
@@ -94,29 +115,29 @@ OpenWrt 和 FanchmWrt 都只有 256m profile，文件名分别为：
 - `DS100_V1_FanchmWrt_256m_squashfs-sysupgrade.bin`
 
 两者共同包含：WiFi 首次启动启用（CN）；MAC 全部由 bdinfo 派生；
-5G Modem 4.2.35；`luci-app-ds100` 页面（显示 bdinfo 派生出的各 MAC）。
+`luci-app-ds100` 页面（显示 bdinfo 派生出的各 MAC）；已发布的 V1 二进制内置旧 5G 模块 `luci-app-5gmodem 4.2.35`，下次构建起用 QModem 3.4.0_rc3。
 
 ### OpenWrt V1
 
 - Actions：run `52266283581`（成功）
 - 源码：`tuqipei/openwrt` 分支 `ds100-firmware`，commit
-  `811a18784dd9a193c89a05cc7f1e6d6d0864ba88`
+  `87f29bbefe248379c53c0e3608adcd10885bfc36`
 - LuCI feed：`tuqipei/luci` 分支 `master`，commit
-  `1ad0c5e9c63c05e745faee9e79c378d172425c4f`
+  `8215bbcb3d6238f491239e8bb71ece779f6b83c1`
 - sysupgrade：16,507,150 字节；SHA-256
   `206e51bf6ea7efe052f0f552b8a0227cdb567cba72cb6a0710c765f110e6082f`
 - initramfs：15,461,028 字节；SHA-256
   `b1ca2ba619df6c7babdc6962f9aeba493b14aaba0f7cad4391ca6e2f7d654e70`
 - manifest：8,120 字节；SHA-256
   `5148bb7202b0184455c3ae670ef0643692724e21f71a49e77ed83e2508d4717d`
-- 标准 OpenWrt + 5G Modem 4.2.35 + `luci-app-ds100`，不含 FanchmWrt
+- 标准 OpenWrt + `luci-app-ds100`，不含 FanchmWrt
   主题和 fwx 系列软件包。
 
 ### FanchmWrt V1
 
 - Actions：run `52266290482`（成功）
 - 源码：`tuqipei/fanchmwrt` 分支 `ds100-firmware`，commit
-  `10b1d5bf8c269a921896b8dc9eabfaa32f797f4b`
+  `73513af7697be237f3f741dc148ec41f7fc775fd`
 - sysupgrade：21,115,156 字节；SHA-256
   `a4db510fc7d4d714d9d27e5a2c48cd0a2d241d9121e88ce87f8b96bf70133c56`
 - initramfs：19,633,584 字节；SHA-256
@@ -140,13 +161,13 @@ OpenWrt 和 FanchmWrt 都只有 256m profile，文件名分别为：
 - U-Boot/ATF：`tuqipei/bl-mt798x-dhcpd`，分支 `ds100-fip`，commit
   `15099371764c6092c4439c0b527383aa89270afc`
 - OpenWrt：`tuqipei/openwrt`，分支 `ds100-firmware`，commit
-  `811a18784dd9a193c89a05cc7f1e6d6d0864ba88`
+  `87f29bbefe248379c53c0e3608adcd10885bfc36`
 - FanchmWrt：`tuqipei/fanchmwrt`，分支 `ds100-firmware`，commit
-  `10b1d5bf8c269a921896b8dc9eabfaa32f797f4b`
+  `73513af7697be237f3f741dc148ec41f7fc775fd`
 - LuCI：`tuqipei/luci`，分支 `master`，commit
-  `1ad0c5e9c63c05e745faee9e79c378d172425c4f`
-- luci-app-5gmodem：`tuqipei/luci-app-5gmodem`，commit
-  `60b758c310501654afc03f811483fdae7fb9ab2e`
+  `8215bbcb3d6238f491239e8bb71ece779f6b83c1`
+- QModem：`tuqipei/QModem`，分支 `main`，commit
+  `cf4185da37e4b4c55d91508b359baaccb0ed8a86`（version `3.4.0_rc3`）
 
 ## DS100 bdinfo 文件
 
