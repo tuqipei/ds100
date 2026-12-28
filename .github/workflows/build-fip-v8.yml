@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents已读
+  contents: read
 
 env:
   DS100_VERSION: V8

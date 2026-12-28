@@ -1,14 +1,14 @@
 # DS100 (MT7981) U-Boot FIP 更新记录
 
-整理日期：2026-12-27
+整理日期：2026-12-28
 
 ## 1. 目标与约束
 
 | 项目 | 内容 |
 |---|---|
 | 设备 | Dinstar DS100，MT7981，SPI-NAND 256 MiB + NMBM |
-| 目标 | 网页 failsafe 能更新 FIP / 固件；mtd 布局可选 64m / 128m / 256m；升级完成不自动重启 |
-| 唯一构建入口 | https://github.com/tuqipei/ds100-openwrt （BL_REF = df54c77378d1994d0d8db6da51c45e4125b68d9f） |
+| 目标 | 网页 failsafe 能更新 FIP / 固件；当前 V9 布局可选 120m / 230m（默认 120m）；升级完成不自动重启 |
+| 唯一构建入口 | https://github.com/tuqipei/ds100-openwrt （BL_REF = 15099371764c6092c4439c0b527383aa89270afc） |
 | 构建配方 | `BOARD=ds100 VERSION=SP2 VARIANT=default MULTI_LAYOUT=1 FIXED_MTDPARTS=1 TELNETD=1 COPY_BL2=0` |
 | 组件版本 | ATF 20260123（SP2）、U-Boot uboot-mtk-20250711（2025.07.0-Mediatek） |
 
@@ -27,6 +27,7 @@
 | V7 | 12-27 | 添加 256KiB `bdinfo` 分区：factory 缩为 1.75MiB；布局 64m/122m/230m | 989,128 | 81e0cc3c69339a8a82b934c03bf619f0 |
 | V8 | 12-27 | Factory 恢复 2MiB，bdinfo 移到 0x380000，FIP 移到 0x3c0000，UBI 起点 0x5c0000；布局 64m/120m/230m | 989,128 | c4388d6a14326efe14b18cfa2b600d10 |
 | V8-fix | 12-28 | BL2 改回 NMBM raw FIP（FIP 0x3c0000），修复 `No volume named fip could be found`；run 52244199287 | 989,128 | 5eb58074b7719cd6e5ef11e53e1fdc17 |
+| V9 | 12-28 | 删 64m 布局，保留 120m/230m；FIP/BL2 文件名加 DS100_V9；run 52250885513 | 988,968 | 1f42796e244cb690d60a75bdab50a87d |
 
 BL2 随 ATF 版本变化：V1–V2 为 ATF 20250711 的 bl2（238,440 字节）；V3 起为 ATF 20260123 的 bl2（168,448 字节），V6 重编后 MD5 `b95ff3106f4396005e2c076f1c7a67c5`。
 
@@ -35,6 +36,8 @@ BL2 随 ATF 版本变化：V1–V2 为 ATF 20250711 的 bl2（238,440 字节）�
 > `_NAND_NMBM=y`，新 BL2 172,544 字节（MD5 `65f93e1ab0fe56fd77941c5cfadc9f3b`），
 > 新 FIP MD5 `5eb58074b7719cd6e5ef11e53e1fdc17`。旧 V8 的
 > c4388d6a / 6c05485b 版本已作废。
+
+> V9（2026-12-28）：U-Boot 两个 DS100 DTS 删除 64m 布局节点（剩余 120m、230m）；新 FIP 988,968 字节，MD5 1f42796e244cb690d60a75bdab50a87d，SHA-256 84602328c548abd83474e5b376c38a57a83aaeb3b652bd92d60a76354fa45cb2；配套 BL2 172,544 字节，MD5 f564a357a6a56263ea470349373d87f5。
 
 ## 3. 各版改动说明
 

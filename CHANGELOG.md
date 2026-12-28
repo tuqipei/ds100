@@ -2,10 +2,54 @@
 
 更新日期：2026-12-28（Asia/Shanghai）
 
-当前 FIP：**V8**；当前固件：**OpenWrt V7 + FanchmWrt V8（两种并行固件）**
+当前 FIP：**V9**；当前固件：**OpenWrt V9 + FanchmWrt V9（两种并行固件）**
 
-发布页：<https://github.com/tuqipei/ds100-openwrt/releases/tag/ds100-v8-20261228>
+发布页：<https://github.com/tuqipei/ds100-openwrt/releases/tag/ds100-v9-20261228>
 
+## V9 — 删除 FIP 64m 布局与 128m 固件，文件名带版本（2026-12-28）
+
+- **FIP V9**：只保留 `120m`、`230m` 两个 `/mtd-layout`，删除 `64m`
+  （默认第一项变为 `120m`）。
+  - Actions：run `52250885513`（成功）
+  - U-Boot/ATF 源码提交：`15099371764c6092c4439c0b527383aa89270afc`
+  - 文件：`DS100_V9_fip-mt7981_ds100_SP2-Yuzhii-dhcpd-fixed-parts-multi-layout_md5-1f42796e244cb690d60a75bdab50a87d.bin`
+  - 988,968 字节；MD5 `1f42796e244cb690d60a75bdab50a87d`；
+    SHA-256 `84602328c548abd83474e5b376c38a57a83aaeb3b652bd92d60a76354fa45cb2`
+  - BL2：`DS100_V9_bl2-mt7981_ds100_SP2.bin`，172,544 字节；
+    MD5 `f564a357a6a56263ea470349373d87f5`；
+    SHA-256 `eac7b6e7c1c2cf1516003286008a4077c809ba6f2eb070e2c40b37e98320ff11`
+- **OpenWrt V9**：删除 `128m` profile 和 DTS，只保留 `256m`；
+  `Dinstar DS100 V9`、`/etc/ds100-release=V9`。
+  - Actions：run `52250889140`（成功）
+  - 源码：`tuqipei/openwrt@6670a393c2472f69e0ff72f2809bcd9430f4182f`
+  - `DS100_V9_OpenWrt_256m_squashfs-sysupgrade.bin`：16,507,150 字节；
+    SHA-256 `cfc44ffefe65d2a96dc9f5ebdfd09d0b634e5481e8cc945e4b6ba846e7bbce0c`
+  - initramfs：15,458,012 字节；
+    SHA-256 `22564bb613a5f15b38200acaee5aac4b6c881c9bb1cadb7c461c64f9286c0da4`
+  - manifest：8,120 字节；
+    SHA-256 `f0e7455986af0e39045fd157586535450fbb54d82d0057a58e15a7da52d193cb`
+- **FanchmWrt V9**：删除 `128m` profile 和 DTS，只保留 `256m`；
+  `Dinstar DS100 V9`、`/etc/ds100-release=V9`。
+  - Actions：run `52250892844`（成功）
+  - 源码：`tuqipei/fanchmwrt@699c173f9c9e807511698a0ff1100f79dbf90c8e`
+  - `DS100_V9_FanchmWrt_256m_squashfs-sysupgrade.bin`：21,115,156 字节；
+    SHA-256 `04d83c1452038fbb05815df2c4df500817b48606ff032fad8519ecb7b83e6968`
+  - initramfs：19,636,376 字节；
+    SHA-256 `8ea038c2480994a18c3d72ac3f155bae857db3822f46559a144b37ac58964fff`
+  - manifest：13,243 字节；
+    SHA-256 `60cd311adfa6deeddcb225541b169dc2f7c19b6b340d4828f33f3da12f6fffb1`
+- 新增三个 V9 workflow（原 workflow 保留）：
+  - `Build DS100 V9 FIP`：`.github/workflows/build-fip-v9.yml`
+    → artifact `ds100-V9-fip`
+  - `Build DS100 V9 OpenWrt Firmware`：`.github/workflows/build-firmware-v9-openwrt.yml`
+    → artifact `ds100-V9-openwrt-firmware`
+  - `Build DS100 V9 FanchmWrt Firmware`：`.github/workflows/build-firmware-v9-fanchmwrt.yml`
+    → artifact `ds100-V9-fanchmwrt-firmware`
+- V9 产物文件名均以 `DS100_V9_` 开头。
+- **配对注意**：V9 固件只有 256m profile（内核 UBI 230MiB，0x5c0000 起），
+  请选择 `230m` 布局；`120m` 布局仍在 FIP 中，但当前没有 V9 120m 固件 profile。
+  `128m` 文件名固件已删除，不能在 128MiB NAND 上使用 V9 固件。
+- 旧的 V7 FIP 归档已从仓库移除；旧 V8/V7 workflow 仍保留为手动触发。
 ## V8 FIP/BL2 修正：BL2 改用 NMBM raw FIP 加载（2026-12-28）
 
 - 问题：此前 V8 BL2 用了 `_NAND_UBI=y`，启动时扫描 UBI 找 `fip` 卷并报
@@ -20,17 +64,6 @@
   SHA-256 `11042a26554dcd964e82e9d16ff4df348d19a2a5c7893085dfddb0cc6244ba36`。
 - 旧的 V8 FIP/BL2（MD5 `c4388d6a...` / `6c05485b...`）已作废。
 
-## V7 FIP 旧文件归档（2026-12-28）
-
-- 恢复并整理旧 V7 FIP：
-  `legacy/v7-fip/fip-mt7981_ds100_SP2-Yuzhii-dhcpd-fixed-parts-multi-layout_md5-81e0cc3c69339a8a82b934c03bf619f0.bin`
-- 989,128 字节，MD5 `81e0cc3c69339a8a82b934c03bf619f0`，
-  SHA-256 `57b535f5a9412d4f5d852c084b56d1107b59607564bd41fbf39d06b0596f4474`。
-- 旧 V7 布局：factory 1.75MiB、bdinfo 0x340000、FIP 0x380000、ubi 0x580000；
-  布局 64m/122m/230m。
-- **仅历史归档，不能配当前 V7 OpenWrt 固件或 V8 FanchmWrt 固件**；当前两种
-  固件均使用 V8 FIP。旧 V7 FIP 需要旧 BL2（FIP base=0x380000），本归档不含旧 BL2。
-
 ## 两种固件同步维护（2026-12-28）
 
 - OpenWrt（V7 固件）和 FanchmWrt（V8 固件）是两种并行的固件，不是新旧替代。
@@ -40,10 +73,10 @@
 
 ## 自动化编译 workflow（2026-12-28 保留）
 
-- `Build DS100 V8 FIP`：`.github/workflows/build-fip.yml`（V8 FIP + BL2）
-- `Build DS100 V7 OpenWrt Firmware`：`.github/workflows/build-firmware-v7.yml`
+- `Build DS100 V8 FIP`：`.github/workflows/build-fip-v8.yml`（V8 FIP + BL2）
+- `Build DS100 V7 OpenWrt Firmware`：`.github/workflows/build-OpenWrt-v8.yml`
   （OpenWrt V7，`tuqipei/openwrt@ba0602`）
-- `Build DS100 V8 FanchmWrt Firmware`：`.github/workflows/build-firmware-v8.yml`
+- `Build DS100 V8 FanchmWrt Firmware`：`.github/workflows/build-FanchmWrt-v8.yml`
   （FanchmWrt V8，`tuqipei/fanchmwrt@fb267`）
 
 三个 workflow 均保留为手动触发（workflow_dispatch），不再在构建后删除。
@@ -187,7 +220,7 @@
 
 ### GitHub 仓库内容
 
-- `.github/workflows/build-fip.yml`
+- `.github/workflows/build-fip-v8.yml`
 - `.github/workflows/build-firmware.yml`
 - `README.md`、`VERSION.txt`、`version.json`
 - `files/`：内核 DTS、U-Boot DTS、`02_network`、ds100 板级包、U-Boot/ATF 配置
