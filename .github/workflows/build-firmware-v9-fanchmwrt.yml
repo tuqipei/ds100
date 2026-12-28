@@ -1,0 +1,182 @@
+name: Build DS100 V9 FanchmWrt Firmware
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DS100_VERSION: V9
+  OPENWRT_REPO: tuqipei/fanchmwrt
+  # V9 source commit
+  OPENWRT_REF: 699c173f9c9e807511698a0ff1100f79dbf90c8e
+  MODEM_REPO: tuqipei/luci-app-5gmodem
+  MODEM_REF: 60b758c310501654afc03f811483fdae7fb9ab2e
+
+jobs:
+  firmware:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/src/openwrt/.ccache
+    steps:
+      - name: Checkout build kit
+        uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/boost 2>/dev/null || true
+          df -h /
+
+      - name: Install OpenWrt build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential gawk gettext git \
+            libncurses-dev libssl-dev zlib1g-dev swig unzip python3 \
+            python3-setuptools rsync subversion flex bison libelf-dev \
+            device-tree-compiler file wget curl ccache bc zstd xz-utils
+
+      - name: Download OpenWrt source
+        run: |
+          set -euo pipefail
+          mkdir -p src/openwrt
+          curl -fsSL --retry 3 -o openwrt.tar.gz \
+            "https://codeload.github.com/${OPENWRT_REPO}/tar.gz/${OPENWRT_REF}"
+          tar -xzf openwrt.tar.gz -C src/openwrt --strip-components=1
+          test -f src/openwrt/scripts/feeds
+          test -f src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
+          test ! -e src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-128m.dts
+          ! grep -q 'Device/dinstar_ds100-128m' src/openwrt/target/linux/mediatek/image/filogic.mk
+          grep -q 'Device/dinstar_ds100-256m' src/openwrt/target/linux/mediatek/image/filogic.mk
+          grep -q 'bdinfo' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
+          grep -q 'macaddr_bdinfo_de00' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
+          grep -q 'Dinstar DS100 V9' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
+          test -x src/openwrt/package/ds100/files/etc/uci-defaults/60-ds100-wireless
+          grep -q 'label = "Factory"' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
+          grep -q '0x180000 0x200000' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
+          grep -q 'reg = <0x380000 0x40000>' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
+          grep -q 'reg = <0x3c0000 0x200000>' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
+          grep -q 'reg = <0x5c0000 0xe600000>' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
+          grep -q 'luci-theme-fanchmwrt' src/openwrt/include/target.mk
+          test -f src/openwrt/package/luci-app-ds100/Makefile
+      - name: Cache OpenWrt downloads
+        uses: actions/cache@v4
+        with:
+          path: src/openwrt/dl
+          key: ds100-autobuild-dl-v1
+          restore-keys: |
+            ds100-autobuild-dl-
+
+      - name: Cache ccache
+        uses: actions/cache@v4
+        with:
+          path: src/openwrt/.ccache
+          key: ds100-autobuild-ccache-${{ github.run_id }}
+          restore-keys: |
+            ds100-autobuild-ccache-
+
+      - name: Add luci-app-5gmodem source
+        run: |
+          set -euo pipefail
+          src="$RUNNER_TEMP/5gmodem-src"
+          rm -rf "$src"
+          mkdir -p "$src"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/5gmodem.tar.gz" \
+            "https://codeload.github.com/${MODEM_REPO}/tar.gz/${MODEM_REF}"
+          tar -xzf "$RUNNER_TEMP/5gmodem.tar.gz" -C "$src" --strip-components=1
+          cp -a "$src/luci-app-5gmodem" src/openwrt/package/luci-app-5gmodem
+          test ! -d src/openwrt/package/luci-app-5gmodem/src/qmi-connectors
+          test ! -f src/openwrt/package/luci-app-5gmodem/src/fg360-mipc
+
+      - name: Update feeds and apply FanchmWrt feed patches
+        working-directory: src/openwrt
+        run: |
+          set -euo pipefail
+          ./scripts/feeds update -a
+          cp -a feeds_patches/luci/. feeds/luci/
+          ./scripts/feeds install -a
+          test -f feeds/luci/luci.mk
+          test -f package/luci-app-ds100/Makefile
+
+      - name: Build 256MiB variant
+        working-directory: src/openwrt
+        run: |
+          set -euo pipefail
+          cat > .config <<'EOF'
+          CONFIG_TARGET_mediatek=y
+          CONFIG_TARGET_mediatek_filogic=y
+          CONFIG_TARGET_mediatek_filogic_DEVICE_dinstar_ds100-256m=y
+          CONFIG_CCACHE=y
+          CONFIG_BUSYBOX_CUSTOM=y
+          CONFIG_BUSYBOX_CONFIG_MICROCOM=y
+          CONFIG_BUSYBOX_CONFIG_FLOCK=y
+          CONFIG_PACKAGE_luci=y
+          CONFIG_PACKAGE_luci-i18n-base-zh-cn=y
+          CONFIG_PACKAGE_luci-app-5gmodem=y
+          CONFIG_PACKAGE_luci-i18n-5gmodem-zh-cn=y
+          CONFIG_PACKAGE_luci-app-ds100=y
+          CONFIG_PACKAGE_luci-theme-fanchmwrt=y
+          CONFIG_PACKAGE_ds100=y
+          EOF
+          make defconfig
+          echo '=== selected target/profile (256m) ==='
+          grep -E 'CONFIG_TARGET_mediatek_filogic_DEVICE_dinstar_ds100|^CONFIG_PACKAGE_(luci-app-5gmodem|luci-i18n-5gmodem-zh-cn|ds100|luci-base)=' .config || true
+          grep -q '^CONFIG_TARGET_mediatek_filogic_DEVICE_dinstar_ds100-256m=y$' .config
+          grep -q '^CONFIG_PACKAGE_ds100=y$' .config
+          grep -q '^CONFIG_PACKAGE_luci-app-5gmodem=y$' .config
+          grep -q '^CONFIG_PACKAGE_luci-i18n-5gmodem-zh-cn=y$' .config
+          grep -q '^CONFIG_PACKAGE_luci-app-ds100=y$' .config
+          grep -q '^CONFIG_PACKAGE_luci-theme-fanchmwrt=y$' .config
+          grep -q '^CONFIG_BUSYBOX_CONFIG_FLOCK=y$' .config
+          set -o pipefail
+          make -j"$(nproc)" V=s 2>&1 | tee -a build.log
+
+      - name: Collect firmware
+        working-directory: src/openwrt
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          cp -v bin/targets/mediatek/filogic/*dinstar_ds100-256m-squashfs-sysupgrade.bin out/
+          cp -v bin/targets/mediatek/filogic/*dinstar_ds100-256m.manifest out/
+          for f in \
+            bin/targets/mediatek/filogic/*dinstar_ds100-256m.buildinfo \
+            bin/targets/mediatek/filogic/*dinstar_ds100-256m-initramfs-kernel.bin; do
+            if [ -f "$f" ]; then cp -v "$f" out/; fi
+          done
+          mv out/*dinstar_ds100-256m-squashfs-sysupgrade.bin out/DS100_V9_FanchmWrt_256m_squashfs-sysupgrade.bin
+          mv out/*dinstar_ds100-256m.manifest out/DS100_V9_FanchmWrt_256m.manifest
+          if [ -f out/*dinstar_ds100-256m.buildinfo ]; then
+            mv out/*dinstar_ds100-256m.buildinfo out/DS100_V9_FanchmWrt_256m.buildinfo
+          fi
+          if [ -f out/*dinstar_ds100-256m-initramfs-kernel.bin ]; then
+            mv out/*dinstar_ds100-256m-initramfs-kernel.bin out/DS100_V9_FanchmWrt_256m_initramfs-kernel.bin
+          fi
+          test -f out/DS100_V9_FanchmWrt_256m_squashfs-sysupgrade.bin
+          grep -q 'luci-app-5gmodem' out/DS100_V9_FanchmWrt_256m.manifest
+          grep -q '^ds100 ' out/DS100_V9_FanchmWrt_256m.manifest
+          grep -q '^luci-app-ds100 ' out/DS100_V9_FanchmWrt_256m.manifest
+          grep -q '^luci-theme-fanchmwrt ' out/DS100_V9_FanchmWrt_256m.manifest
+          mkdir -p out/packages
+          find bin -type f \( -name '*5gmodem*.ipk' -o -name '*5gmodem*.apk' \) \
+            -exec cp -v {} out/packages/ \; || true
+          (cd out && find . -maxdepth 1 -type f ! -name sha256sums -printf '%f\n' \
+            | sort | xargs -r sha256sum > sha256sums)
+          (cd out/packages && sha256sum * > sha256sums 2>/dev/null || true)
+          ls -lh out
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ds100-V9-fanchmwrt-build-log-${{ github.run_number }}
+          path: src/openwrt/build.log
+          if-no-files-found: ignore
+
+      - name: Upload firmware artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ds100-V9-fanchmwrt-firmware
+          path: src/openwrt/out/
+          if-no-files-found: error

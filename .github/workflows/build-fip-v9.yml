@@ -1,0 +1,83 @@
+name: Build DS100 V9 FIP
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DS100_VERSION: V9
+  BL_REPO: tuqipei/bl-mt798x-dhcpd
+  # V9 source commit
+  BL_REF: 15099371764c6092c4439c0b527383aa89270afc
+
+jobs:
+  fip:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout build kit
+        uses: actions/checkout@v4
+
+      - name: Install FIP build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-aarch64-linux-gnu build-essential \
+            flex bison libssl-dev device-tree-compiler qemu-user-binfmt \
+            nodejs npm rename tar python3 bc ca-certificates curl git
+
+      - name: Download bl-mt798x-dhcpd source
+        run: |
+          set -euo pipefail
+          mkdir -p src/bl-mt798x-dhcpd
+          curl -fsSL --retry 3 -o bl.tar.gz \
+            "https://codeload.github.com/${BL_REPO}/tar.gz/${BL_REF}"
+          tar -xzf bl.tar.gz -C src/bl-mt798x-dhcpd --strip-components=1
+          test -f src/bl-mt798x-dhcpd/uboot-mtk-20250711/configs/mt7981_ds100_multi_layout_defconfig
+          test -f src/bl-mt798x-dhcpd/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
+          grep -q 'mediatek,hwver' src/bl-mt798x-dhcpd/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
+          grep -q 'timer@10008000' src/bl-mt798x-dhcpd/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
+          ! grep -q 'label = "64m"' src/bl-mt798x-dhcpd/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
+          grep -q 'label = "120m"' src/bl-mt798x-dhcpd/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
+          grep -q 'label = "230m"' src/bl-mt798x-dhcpd/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
+          ! grep -q '0x4000000(ubi)' src/bl-mt798x-dhcpd/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
+          grep -q '0x7800000(ubi)' src/bl-mt798x-dhcpd/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
+          grep -q '0xe600000(ubi)' src/bl-mt798x-dhcpd/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
+          grep -q '2048k(factory),256k(bdinfo),2048k(fip),0x' src/bl-mt798x-dhcpd/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
+          grep -q '^_NAND_NMBM=y$' src/bl-mt798x-dhcpd/atf-20240117-bacca82a8/configs/mt7981_ds100_defconfig
+          ! grep -q '^_NAND_UBI=y$' src/bl-mt798x-dhcpd/atf-20240117-bacca82a8/configs/mt7981_ds100_defconfig
+          grep -q 'OVERRIDE_FIP_BASE=0x3c0000' src/bl-mt798x-dhcpd/atf-20240117-bacca82a8/configs/mt7981_ds100_defconfig
+          grep -q 'OVERRIDE_FIP_SIZE=0x200000' src/bl-mt798x-dhcpd/atf-20240117-bacca82a8/configs/mt7981_ds100_defconfig
+          grep -q '^_NAND_NMBM=y$' src/bl-mt798x-dhcpd/atf-20250711/configs/mt7981_ds100_defconfig
+          grep -q 'OVERRIDE_FIP_BASE=0x3c0000' src/bl-mt798x-dhcpd/atf-20250711/configs/mt7981_ds100_defconfig
+          grep -q 'OVERRIDE_FIP_SIZE=0x200000' src/bl-mt798x-dhcpd/atf-20250711/configs/mt7981_ds100_defconfig
+          grep -q 'bdinfo' src/bl-mt798x-dhcpd/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
+          grep -q 'falling back to' src/bl-mt798x-dhcpd/uboot-mtk-20250711/board/mediatek/common/mtd_layout.c
+          grep -q 'reboot.auto.skipped' src/bl-mt798x-dhcpd/uboot-mtk-20250711/failsafe/core.c
+
+      - name: Build unified multi-layout FIP
+        run: |
+          set -euo pipefail
+          cd src/bl-mt798x-dhcpd
+          BOARD=ds100 VERSION=SP2 VARIANT=default \
+            MULTI_LAYOUT=1 FIXED_MTDPARTS=1 COPY_BL2=0 SILENT=Y TELNETD=1 \
+            bash build.sh
+
+      - name: Collect FIP and BL2
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          cp -v src/bl-mt798x-dhcpd/output/fip-*.bin out/
+          cp -v src/bl-mt798x-dhcpd/atf-20260123/build/mt7981/release/bl2.img out/bl2-mt7981_ds100_SP2.bin
+          for f in out/fip-*.bin; do mv "$f" "out/DS100_V9_${f##*/}"; done
+          mv out/bl2-mt7981_ds100_SP2.bin out/DS100_V9_bl2-mt7981_ds100_SP2.bin
+          (cd out && sha256sum * > sha256sums)
+          ls -lh out
+
+      - name: Upload FIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ds100-${{ env.DS100_VERSION }}-fip
+          path: out/
+          if-no-files-found: error
