@@ -6,6 +6,16 @@
 
 发布页：<https://github.com/tuqipei/ds100-openwrt/releases/tag/ds100-v8-20261228>
 
+## 自动化编译 workflow（2026-12-28 保留）
+
+- `Build DS100 V8 FIP`：`.github/workflows/build-fip.yml`（V8 FIP + BL2）
+- `Build DS100 V7 Firmware`：`.github/workflows/build-firmware-v7.yml`
+  （纯 OpenWrt V7，`tuqipei/openwrt@ba0602`）
+- `Build DS100 V8 FanchmWrt Firmware`：`.github/workflows/build-firmware-v8.yml`
+  （FanchmWrt V8，`tuqipei/fanchmwrt@fb267`）
+
+三个 workflow 均保留为手动触发（workflow_dispatch），不再在构建后删除。
+
 ## DS100 bdinfo 文件（2026-12-28）
 
 - 新增 `bdinfo/DS100_bdinfo_256KiB.bin`：262,144 字节（0x40000），

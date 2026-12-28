@@ -1,4 +1,4 @@
-# Dinstar DS100 FIP 自动编译仓库（V8）
+# Dinstar DS100 自动化编译仓库（V8 FIP / V7 OpenWrt / V8 FanchmWrt）
 
 仓库地址：<https://github.com/tuqipei/ds100-openwrt>
 
@@ -8,11 +8,18 @@ V8 发布清单：[docs/DS100_V8_RELEASE.md](docs/DS100_V8_RELEASE.md)
 
 GitHub Release（固件/FIP/BL2/bdinfo 下载）：<https://github.com/tuqipei/ds100-openwrt/releases/tag/ds100-v8-20261228>
 
-> **只编译 FIP。** 本仓库默认只保留 `build-fip.yml`，固件 workflow 已删除。
-> 2026-12-27/28 为交付 V7 / V8 FanchmWrt 固件曾临时恢复固件 workflow，
-> 构建完成后已再次删除，现在只有 `Build DS100 V8 FIP`。
-> 源码：`tuqipei/fanchmwrt`（当前 V8 固件）、`tuqipei/openwrt`（历史 V7）、
-> `tuqipei/bl-mt798x-dhcpd`、`tuqipei/luci-app-5gmodem`。
+## 自动化编译（保留）
+
+仓库保留三个手动触发的 workflow（Actions → `workflow_dispatch`）：
+
+| workflow | 文件 | 产物 |
+|---|---|---|
+| Build DS100 V8 FIP | `.github/workflows/build-fip.yml` | V8 FIP + 配套 BL2 |
+| Build DS100 V7 Firmware | `.github/workflows/build-firmware-v7.yml` | 纯 OpenWrt V7 固件（`tuqipei/openwrt@ba0602`） |
+| Build DS100 V8 FanchmWrt Firmware | `.github/workflows/build-firmware-v8.yml` | FanchmWrt V8 固件（`tuqipei/fanchmwrt@fb267`） |
+
+源码：`tuqipei/fanchmwrt`（当前 V8 固件）、`tuqipei/openwrt`（历史 V7）、
+`tuqipei/bl-mt798x-dhcpd`、`tuqipei/luci-app-5gmodem`。
 
 ## DS100 bdinfo 文件
 
@@ -124,8 +131,8 @@ GitHub Release（固件/FIP/BL2/bdinfo 下载）：<https://github.com/tuqipei/d
 
 ## 注意
 
-- 以后只更新 U-Boot 源码并提交到 `tuqipei/bl-mt798x-dhcpd` 的
-  `ds100-fip` 分支，再把新的 commit 写入 `build-fip.yml` 的 `BL_REF`，
-  手动运行 FIP workflow。
-- 不要恢复固件 workflow，除非再次明确需要重新编译固件。
+- 三个 workflow 均为手动触发，按上表运行对应构建；V7 / V8 固件共用 V8 FIP
+  和配套 BL2（FIP 偏移 0x3c0000，UBI 起点 0x5c0000）。
+- 更新 U-Boot/ATF 源码时，提交到 `tuqipei/bl-mt798x-dhcpd` 的
+  `ds100-fip` 分支，再把新 commit 写入 `build-fip.yml` 的 `BL_REF`。
 - 旧 BL2/FIP 不要继续使用。

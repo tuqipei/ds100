@@ -80,3 +80,9 @@ GitHub Release 下载页：<https://github.com/tuqipei/ds100-openwrt/releases/ta
 
 - 纯 OpenWrt V7 固件（run 52111491948）及旧包仍保留在 `outputs` 目录，可
   作回退；其 UBI 起点同样是 `0x5c0000`，使用相同 V8 FIP。
+
+## 保留的自动化 workflow
+
+- `Build DS100 V8 FIP`：`.github/workflows/build-fip.yml`
+- `Build DS100 V7 Firmware`：`.github/workflows/build-firmware-v7.yml`
+- `Build DS100 V8 FanchmWrt Firmware`：`.github/workflows/build-firmware-v8.yml`
