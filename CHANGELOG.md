@@ -69,3 +69,6 @@
 - `Build DS100 V1 FanchmWrt Firmware`：`.github/workflows/build-firmware-v1-fanchmwrt.yml`
 
 均为手动触发；旧版本 workflow 均已删除。
+
+V1 源码快照和构建所需文件集中在本仓库 `files/` 目录，三个 workflow 都在
+本仓库 `.github/workflows/`；清单见 `files/README.md`。

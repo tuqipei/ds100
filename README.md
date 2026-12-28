@@ -37,6 +37,17 @@ V1 之前的旧版本资料已删除。
 
 V1 之前的旧 workflow 已移除。构建产物文件名以 `DS100_V1_` 开头。
 
+### 本仓库内的构建文件
+
+- `.github/workflows/build-fip-v1.yml`
+- `.github/workflows/build-firmware-v1-openwrt.yml`
+- `.github/workflows/build-firmware-v1-fanchmwrt.yml`
+- `files/bl-mt798x-dhcpd/`：当前 U-Boot/ATF 构建改动快照
+- `files/openwrt/`、`files/fanchmwrt-ds100/`、`files/luci-app-ds100/`：
+  两种 V1 固件及 LuCI 应用改动快照
+- `files/README.md`：各快照对应的源码提交
+- `bdinfo/`：bdinfo 文件、说明和生成脚本
+
 ## V1 FIP 与 BL2
 
 - FIP 文件：`DS100_V1_fip-mt7981_ds100_SP2-Yuzhii-dhcpd-fixed-parts-multi-layout_md5-931f7642e952f2031d283c1a9fa6641f.bin`
