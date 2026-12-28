@@ -1,10 +1,10 @@
-name: Build DS100 V8 FanchmWrt Firmware
+name: Build DS100 V8 FanchmWrt
 
 on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents已读
 
 env:
   DS100_VERSION: V8
