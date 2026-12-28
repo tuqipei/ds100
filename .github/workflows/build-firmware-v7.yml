@@ -4,10 +4,10 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents已读
 
 env:
-  DS100_VERSION: V7
+  DS100_VERSION: V8
   OPENWRT_REPO: tuqipei/openwrt
   OPENWRT_REF: ba0602bb82bd3fbaad6458b5b2cc94d2cbdc834f
   MODEM_REPO: tuqipei/luci-app-5gmodem
