@@ -25,6 +25,9 @@ V2 使用独立的两个 firmware workflow；**不新建 FIP workflow，不重�
 - V2 使用同一 LuCI `8215bbcb3d6238f491239e8bb71ece779f6b83c1` 和 QModem `cf4185da37e4b4c55d91508b359baaccb0ed8a86`。
 - V2 源码快照：[files-v2/README.md](files-v2/README.md)
 
+V2 固件发布页：<https://github.com/tuqipei/ds100-openwrt/releases/tag/ds100-v2-20261229>
+V2 只含固件（不含 FIP）；FIP/BL2 继续使用 V1 Release。
+
 ### V2 构建结果（已成功）
 
 - Build DS100 V2 OpenWrt Firmware：run `52319788471`（成功）

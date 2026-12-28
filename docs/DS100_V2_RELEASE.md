@@ -37,6 +37,13 @@ V2 只编译固件，不编译 FIP。V1 的全部配置和 V1 FIP/BL2 保持不�
 两种 V2 固件都内置 QModem 3.4.0_rc3（`qmodem` + `luci-app-qmodem-next`），
 不含旧 `luci-app-5gmodem`。镜像内 `/etc/ds100-release` 为 `DS100_FIRMWARE_VERSION=V2`。
 
+## V2 固件完整包（不含 FIP）
+
+- `DS100_V2_Firmware_20261229.zip`，59,177,206 字节；SHA-256
+  `af0b57b51cb908d88c0098dd0bf3f5d0561d3c8f4b2dcda7a48c7320fc866eac`
+- 包内包含两种 V2 固件（sysupgrade/initramfs/manifest/packages）、bdinfo 和
+  README-刷机说明；**不含 FIP/BL2**，请从 V1 Release 获取 V1 FIP/BL2。
+
 ## 刷写
 
 - V2 只有 256m profile，内核 UBI 230MiB，请使用 V1 FIP 的 `230m` 布局。
