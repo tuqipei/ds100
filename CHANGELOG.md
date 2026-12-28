@@ -1,10 +1,24 @@
 # Dinstar DS100 更新记录
 
-更新日期：2026-12-27（Asia/Shanghai）
+更新日期：2026-12-28（Asia/Shanghai）
 
 当前 FIP：**V8**；当前固件：**OpenWrt V7 + FanchmWrt V8（两种并行固件）**
 
 发布页：<https://github.com/tuqipei/ds100-openwrt/releases/tag/ds100-v8-20261228>
+
+## V8 FIP/BL2 修正：BL2 改用 NMBM raw FIP 加载（2026-12-28）
+
+- 问题：此前 V8 BL2 用了 `_NAND_UBI=y`，启动时扫描 UBI 找 `fip` 卷并报
+  `UBI error: No volume named fip could be found`，无法加载 FIP。
+- 修复：ATF 配置改为 `_NAND_NMBM=y`（不再用 UBI 卷查找），保留
+  `OVERRIDE_FIP_BASE=0x3c0000`、`OVERRIDE_FIP_SIZE=0x200000`。
+- U-Boot/ATF 新提交 `d9e1bf7e1586578806400ed441fe8f83116759dc`；
+  run `52244199287`（成功）。
+- 新 V8 FIP：989,128 字节，MD5 `5eb58074b7719cd6e5ef11e53e1fdc17`，
+  SHA-256 `30e81f3bbfb2e1f1b502b1a133fd5e164c65175e2ed9ef9bdf7834e40e3cc020`。
+- 新 BL2：172,544 字节，MD5 `65f93e1ab0fe56fd77941c5cfadc9f3b`，
+  SHA-256 `11042a26554dcd964e82e9d16ff4df348d19a2a5c7893085dfddb0cc6244ba36`。
+- 旧的 V8 FIP/BL2（MD5 `c4388d6a...` / `6c05485b...`）已作废。
 
 ## V7 FIP 旧文件归档（2026-12-28）
 
@@ -64,18 +78,18 @@
     `26f4bdda58ffdce4bbadf3c762821eb537ac0cb0543bc4a47cb7a91cee258ce3`
   - 256m 文件名（配 230m 布局）：
     `0fbdddff963a0e923acc861a1e5241d9c381e084957522ab8f7bdd7879c5fb67`
-- V8 FIP 和 BL2 不需要再次构建；继续使用 V8 FIP（run `52111487187`）及其
+- V8 FIP 和 BL2 不需要再次构建；继续使用 V8 FIP（run `52244199287`）及其
   配套 BL2，布局仍为 64m / 120m / 230m。
 - 旧的纯 OpenWrt V7 固件（run `52111491948`）保留作回退。
 
 ## FIP V8 + 固件 V7 — Factory 2MiB + bdinfo 0x380000 + FIP 0x3c0000 + 120m 布局 + WiFi/bdinfo/LuCI
 
 - FIP：989,128 字节，SHA-256
-  `e2a30bb95bfd7ec4889fdbb8c6ec19a2f497c7dab316bc7b5198546498d758d5`，
-  MD5 `c4388d6a14326efe14b18cfa2b600d10`，run `52111487187`
-- BL2：168,448 字节，MD5 `6c05485ba5a913cb10f95cb206da4b1a`，
-  SHA-256 `0e265a332426ede5a42dbcdba7cea9b28aaf81299e8fcf2896d1da2e5fe621ca`
-- U-Boot 源码提交 `d250b8b2df6bacf100629c09b49c5c3f28552449`
+  `30e81f3bbfb2e1f1b502b1a133fd5e164c65175e2ed9ef9bdf7834e40e3cc020`，
+  MD5 `5eb58074b7719cd6e5ef11e53e1fdc17`，run `52244199287`
+- BL2：172,544 字节，MD5 `65f93e1ab0fe56fd77941c5cfadc9f3b`，
+  SHA-256 `11042a26554dcd964e82e9d16ff4df348d19a2a5c7893085dfddb0cc6244ba36`
+- U-Boot 源码提交 `d9e1bf7e1586578806400ed441fe8f83116759dc`
 - OpenWrt 源码提交 `ba0602bb82bd3fbaad6458b5b2cc94d2cbdc834f`
 - LuCI 源码提交 `f0ef4b4662ab7017d796907876c3f6748f987b98`
 - luci-app-5gmodem 源码提交 `60b758c310501654afc03f811483fdae7fb9ab2e`

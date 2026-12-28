@@ -1,7 +1,7 @@
 From 61528a7e7d6114331a4e9c7742c2dafcaa4d1a92 Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Wed, 23 Dec 2026 19:40:29 +0800
-Subject: [PATCH 01/34] Add files via upload
+Subject: [PATCH 01/35] Add files via upload
 
 ---
  .../arch/arm/dts/mt7981b-nradio-c8-660.dts    | 854 ++++++++++++++++++
@@ -872,7 +872,7 @@ index 000000000..cc00b8d2c
 From 09e61bc68340bfda173cb8a186e8a73d812e1970 Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Wed, 23 Dec 2026 20:25:00 +0800
-Subject: [PATCH 02/34] Add files via upload
+Subject: [PATCH 02/35] Add files via upload
 
 ---
  .../arch/arm/dts/mt7981-nradio-c8-660.dts     | 854 ++++++++++++++++++
@@ -1743,7 +1743,7 @@ index 000000000..cc00b8d2c
 From ad052616001b7e515aca4ee4ef45961868411250 Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Wed, 23 Dec 2026 20:25:54 +0800
-Subject: [PATCH 03/34] Add files via upload
+Subject: [PATCH 03/35] Add files via upload
 
 ---
  .../src/arm/arm/mt7981-nradio-c8-660.dts      | 854 ++++++++++++++++++
@@ -2614,7 +2614,7 @@ index 000000000..cc00b8d2c
 From 8d2f1f3c24c49772b4437208ee0d6dafa6d3ac48 Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Thu, 24 Dec 2026 13:55:18 +0800
-Subject: [PATCH 04/34] Add files via upload
+Subject: [PATCH 04/35] Add files via upload
 
 ---
  .../arch/arm/dts/mt7981b-nradio-c8-660.dts    | 897 ++++--------------
@@ -3629,7 +3629,7 @@ index cc00b8d2c..dd7ff91ea 100644
 From ef3023b92114d7482bbe99d854671d04783384af Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Thu, 24 Dec 2026 13:57:03 +0800
-Subject: [PATCH 05/34] Add files via upload
+Subject: [PATCH 05/35] Add files via upload
 
 ---
  .../src/arm/arm/mt7981b-nradio-c8-660.dts     | 309 ++++++++++++++++++
@@ -3956,7 +3956,7 @@ index 000000000..dd7ff91ea
 From fbde15700414e6cadfc05632fc7fbddbe1f95315 Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Thu, 24 Dec 2026 14:02:48 +0800
-Subject: [PATCH 06/34] Add files via upload
+Subject: [PATCH 06/35] Add files via upload
 
 ---
  .../configs/mt7981_c8-660_defconfig.txt       | 107 ++++++++++++++++++
@@ -4081,7 +4081,7 @@ index 000000000..60e8200bd
 From 31617efe624c8754e8ee525cd5d65b40e2aa2a16 Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Thu, 24 Dec 2026 14:08:44 +0800
-Subject: [PATCH 07/34] Add files via upload
+Subject: [PATCH 07/35] Add files via upload
 
 ---
  atf-20250711/configs-ubi/mt7981_c8-660_defconfig.txt | 9 +++++++++
@@ -4107,7 +4107,7 @@ index 000000000..0ca1713fd
 From 35ecd6afa4ea0ba6f696b24cee014527a27eccf3 Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Thu, 24 Dec 2026 14:13:16 +0800
-Subject: [PATCH 08/34] Add files via upload
+Subject: [PATCH 08/35] Add files via upload
 
 ---
  .github/workflows/Build C8-660 FIP.yaml | 42 +++++++++++++++
@@ -4246,7 +4246,7 @@ index 000000000..46085bee7
 From af64bc01ccf4f8efae833780aeef5a56db408ba5 Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Thu, 24 Dec 2026 14:14:54 +0800
-Subject: [PATCH 09/34] Delete .github/workflows/Build C8-660 FIP.yaml
+Subject: [PATCH 09/35] Delete .github/workflows/Build C8-660 FIP.yaml
 
 ---
  .github/workflows/Build C8-660 FIP.yaml | 42 -------------------------
@@ -4306,7 +4306,7 @@ index dfade0dba..000000000
 From ef0ab00967c05a9b44df7908256fb9dedfad3f9c Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Thu, 24 Dec 2026 14:23:25 +0800
-Subject: [PATCH 10/34] Rename mt7981_c8-660_defconfig.txt to
+Subject: [PATCH 10/35] Rename mt7981_c8-660_defconfig.txt to
  mt7981_c8-660_defconfig
 
 ---
@@ -4322,7 +4322,7 @@ rename to atf-20250711/configs-ubi/mt7981_c8-660_defconfig
 From b381f5e731c7df48fa1bbb92e6c9c54565be96e3 Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Thu, 24 Dec 2026 14:24:17 +0800
-Subject: [PATCH 11/34] Rename mt7981_c8-660_defconfig.txt to
+Subject: [PATCH 11/35] Rename mt7981_c8-660_defconfig.txt to
  mt7981_c8-660_defconfig
 
 ---
@@ -4348,7 +4348,7 @@ index 60e8200bd..d903badf8 100644
 From fe039beb8053c7531fb9ecdabde5d78a5df50220 Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Thu, 24 Dec 2026 14:29:06 +0800
-Subject: [PATCH 12/34] Update qemu-user-static installation in workflow
+Subject: [PATCH 12/35] Update qemu-user-static installation in workflow
 
 ---
  .github/workflows/build-c8-660-fip.yaml | 4 ++--
@@ -4378,7 +4378,7 @@ index 46085bee7..0506d293a 100644
 From 501615ba771c9e0a989e40498e21e8960f237ecf Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Thu, 24 Dec 2026 14:39:06 +0800
-Subject: [PATCH 13/34] Update build-c8-660-fip.yaml
+Subject: [PATCH 13/35] Update build-c8-660-fip.yaml
 
 ---
  .github/workflows/build-c8-660-fip.yaml | 2 +-
@@ -4401,7 +4401,7 @@ index 0506d293a..4cfff714d 100644
 From 9b58222fb3b3b17d61e5c3e6c29add56279cb3bd Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Thu, 24 Dec 2026 15:02:01 +0800
-Subject: [PATCH 14/34] Rename mt7981-nradio-c8-660.dts to mt7981-c8-660.dts
+Subject: [PATCH 14/35] Rename mt7981-nradio-c8-660.dts to mt7981-c8-660.dts
 
 ---
  .../arch/arm/dts/{mt7981-nradio-c8-660.dts => mt7981-c8-660.dts}  | 0
@@ -4416,7 +4416,7 @@ rename to uboot-mtk-20250711/arch/arm/dts/mt7981-c8-660.dts
 From 36937155d630e74b539bb83637e471171bfef63f Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Thu, 24 Dec 2026 15:07:35 +0800
-Subject: [PATCH 15/34] Rename mt7981-nradio-c8-660.dts to mt7981-c8-660.dts
+Subject: [PATCH 15/35] Rename mt7981-nradio-c8-660.dts to mt7981-c8-660.dts
 
 ---
  .../src/arm/arm/{mt7981-nradio-c8-660.dts => mt7981-c8-660.dts}   | 0
@@ -4431,7 +4431,7 @@ rename to uboot-mtk-20250711/dts/upstream/src/arm/arm/mt7981-c8-660.dts
 From e026a9f528f590956a4483d51b7212415563ea4f Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Thu, 24 Dec 2026 15:15:46 +0800
-Subject: [PATCH 16/34] Delete
+Subject: [PATCH 16/35] Delete
  uboot-mtk-20250711/arch/arm/dts/mt7981b-nradio-c8-660.dts
 
 ---
@@ -4759,7 +4759,7 @@ index dd7ff91ea..000000000
 From fc3bb5d900018034fb1b96bbf5d4cbb31a9fe5e3 Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Thu, 24 Dec 2026 15:16:39 +0800
-Subject: [PATCH 17/34] Delete
+Subject: [PATCH 17/35] Delete
  uboot-mtk-20250711/dts/upstream/src/arm/arm/mt7981b-nradio-c8-660.dts
 
 ---
@@ -5087,7 +5087,7 @@ index dd7ff91ea..000000000
 From c57389f9b15ff1d1fa54e6a06d86e4d87c8ffca4 Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Thu, 24 Dec 2026 15:31:59 +0800
-Subject: [PATCH 18/34] Update build-c8-660-fip.yaml
+Subject: [PATCH 18/35] Update build-c8-660-fip.yaml
 
 ---
  .github/workflows/build-c8-660-fip.yaml | 242 ++++++++++++++++++------
@@ -5360,13 +5360,13 @@ index 4cfff714d..9176ce0d5 100644
 From c52a5801258e85cbd64d0bc6dcc3b1894762964a Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Thu, 24 Dec 2026 15:42:31 +0800
-Subject: [PATCH 19/34] Add files via upload
+Subject: [PATCH 19/35] Add files via upload
 
 
 From a744146aa002719992216b9d16af8255faf9e46b Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Thu, 24 Dec 2026 15:43:09 +0800
-Subject: [PATCH 20/34] Add files via upload
+Subject: [PATCH 20/35] Add files via upload
 
 ---
  .github/workflows/c8-660.yaml | 204 ++++++++++++++++++++++++++++++++++
@@ -5588,7 +5588,7 @@ index 000000000..da1c1178b
 From b9d04a4f7cc76904d99d38862594d2781f15a8b6 Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Thu, 24 Dec 2026 15:45:43 +0800
-Subject: [PATCH 21/34] Add files via upload
+Subject: [PATCH 21/35] Add files via upload
 
 ---
  .github/workflows/c8-660-1.yaml | 214 ++++++++++++++++++++++++++++++++
@@ -5820,7 +5820,7 @@ index 000000000..d442791a9
 From df4211052e07bedc37a01a3cc9395298fd220b3c Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Thu, 24 Dec 2026 15:46:01 +0800
-Subject: [PATCH 22/34] Delete .github/workflows/build-c8-660-fip.yaml
+Subject: [PATCH 22/35] Delete .github/workflows/build-c8-660-fip.yaml
 
 ---
  .github/workflows/build-c8-660-fip.yaml | 204 ------------------------
@@ -6041,7 +6041,7 @@ index 9176ce0d5..000000000
 From fba23cc0684fabfdc375c9b4fadde58111d31bbd Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Thu, 24 Dec 2026 15:46:13 +0800
-Subject: [PATCH 23/34] Delete .github/workflows/c8-660.yaml
+Subject: [PATCH 23/35] Delete .github/workflows/c8-660.yaml
 
 ---
  .github/workflows/c8-660.yaml | 204 ----------------------------------
@@ -6263,7 +6263,7 @@ index da1c1178b..000000000
 From 4645676a0e7518981c03cbda29ee3254d657ba96 Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Thu, 24 Dec 2026 15:52:42 +0800
-Subject: [PATCH 24/34] Update c8-660-1.yaml
+Subject: [PATCH 24/35] Update c8-660-1.yaml
 
 ---
  .github/workflows/c8-660-1.yaml | 38 +++++++++++++++++++++++++++------
@@ -6365,7 +6365,7 @@ index d442791a9..a6c7eca1e 100644
 From 126a84193e557e791eaf22a70f8e8c92d5663f95 Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Thu, 24 Dec 2026 15:56:25 +0800
-Subject: [PATCH 25/34] Update c8-660-1.yaml
+Subject: [PATCH 25/35] Update c8-660-1.yaml
 
 ---
  .github/workflows/c8-660-1.yaml | 20 ++++++++++++--------
@@ -6411,7 +6411,7 @@ index a6c7eca1e..001173420 100644
 From cbd86b88d3197ec8145aa08c77078b4d010484d7 Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Fri, 25 Dec 2026 10:08:32 +0800
-Subject: [PATCH 26/34] Delete .github/workflows/c8-660-1.yaml
+Subject: [PATCH 26/35] Delete .github/workflows/c8-660-1.yaml
 
 ---
  .github/workflows/c8-660-1.yaml | 242 --------------------------------
@@ -6670,7 +6670,7 @@ index 001173420..000000000
 From 4f0542b44d00805c4623e28ec722701800ff7e48 Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Sat, 26 Dec 2026 21:07:04 +0800
-Subject: [PATCH 27/34] ds100: fix U-Boot serial and SPI clock providers
+Subject: [PATCH 27/35] ds100: fix U-Boot serial and SPI clock providers
 
 ---
  .../configs/mt7981_ds100_defconfig            |   9 +
@@ -7746,7 +7746,7 @@ index 000000000..7947740dc
 From 74371aab98fea472993de956278ee6cace8a35c4 Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Sat, 26 Dec 2026 22:01:57 +0800
-Subject: [PATCH 28/34] ds100: use 2500base-x GMAC0 link for MT7531 switch
+Subject: [PATCH 28/35] ds100: use 2500base-x GMAC0 link for MT7531 switch
 
 ---
  uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts             | 4 ++--
@@ -7795,7 +7795,7 @@ index 7947740dc..a0f95c4e6 100644
 From daee08262d85f4b1f77af4dc037c6f931d9b3e5e Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Sat, 26 Dec 2026 22:19:08 +0800
-Subject: [PATCH 29/34] ds100: V4: fit mtd-layout ubi sizes to NMBM upper
+Subject: [PATCH 29/35] ds100: V4: fit mtd-layout ubi sizes to NMBM upper
  device
 
 ---
@@ -7865,7 +7865,7 @@ index a0f95c4e6..3535c3f16 100644
 From df54c77378d1994d0d8db6da51c45e4125b68d9f Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Sat, 26 Dec 2026 22:50:09 +0800
-Subject: [PATCH 30/34] ds100: auto reboot after upgrade and keep mtdparts env
+Subject: [PATCH 30/35] ds100: auto reboot after upgrade and keep mtdparts env
 
 ---
  uboot-mtk-20250711/failsafe/modules/upgrade.c | 28 ++++++++-----------
@@ -7921,7 +7921,7 @@ index 6d928ea43..00ba6c382 100644
 From 0b4f655842f04a484d2fdb3442b05f94ad8b1137 Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Sun, 27 Dec 2026 13:12:52 +0800
-Subject: [PATCH 31/34] ds100: FIP V6 three layouts no autoreboot and mtd
+Subject: [PATCH 31/35] ds100: FIP V6 three layouts no autoreboot and mtd
  layout fallback
 
 ---
@@ -8084,7 +8084,7 @@ index 00ba6c382..9763480fe 100644
 From 5685263a653c52ce98a677e3ea57df3aa79c98a4 Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Sun, 27 Dec 2026 15:00:46 +0800
-Subject: [PATCH 32/34] ds100: V6 plus 256K bdinfo partition
+Subject: [PATCH 32/35] ds100: V6 plus 256K bdinfo partition
 
 ---
  uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts            | 6 +++---
@@ -8177,7 +8177,7 @@ index fda53a4c0..e0af08200 100644
 From 3770969b4a01c6046aa33760f9abee46e4aca445 Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Sun, 27 Dec 2026 15:14:13 +0800
-Subject: [PATCH 33/34] ds100: layouts 64m 122m 230m with 256K bdinfo
+Subject: [PATCH 33/35] ds100: layouts 64m 122m 230m with 256K bdinfo
 
 ---
  uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts          | 8 ++++----
@@ -8236,7 +8236,7 @@ index e0af08200..b27b3e5eb 100644
 From d250b8b2df6bacf100629c09b49c5c3f28552449 Mon Sep 17 00:00:00 2001
 From: tuqipei <tuqipei@qq.com>
 Date: Sun, 27 Dec 2026 20:52:12 +0800
-Subject: [PATCH 34/34] ds100: V8 layout Factory2M bdinfo256K FIP at 3c0000 UBI
+Subject: [PATCH 34/35] ds100: V8 layout Factory2M bdinfo256K FIP at 3c0000 UBI
  5c0000
 
 ---
@@ -8354,3 +8354,31 @@ index b27b3e5eb..0bb10687d 100644
  		};
  	};
  
+
+From d9e1bf7e1586578806400ed441fe8f83116759dc Mon Sep 17 00:00:00 2001
+From: tuqipei <tuqipei@qq.com>
+Date: Mon, 28 Dec 2026 15:00:45 +0800
+Subject: [PATCH 35/35] ds100: BL2 use NMBM raw FIP at 3c0000 instead of UBI
+ volume lookup
+
+---
+ atf-20240117-bacca82a8/configs/mt7981_ds100_defconfig | 4 +---
+ 1 file changed, 1 insertion(+), 3 deletions(-)
+
+diff --git a/atf-20240117-bacca82a8/configs/mt7981_ds100_defconfig b/atf-20240117-bacca82a8/configs/mt7981_ds100_defconfig
+index 07ebe7514..5605948dd 100644
+--- a/atf-20240117-bacca82a8/configs/mt7981_ds100_defconfig
++++ b/atf-20240117-bacca82a8/configs/mt7981_ds100_defconfig
+@@ -1,11 +1,9 @@
+ _PLAT_MT7981=y
+ _MT7981_BOARD_BGA=y
+ _LOG_LEVEL_INFO=y
+-_NAND_UBI=y
++_NAND_NMBM=y
+ _BOOT_DEVICE_SPIM_NAND=y
+ _NAND_TYPE_2K_64=y
+-_ENABLE_OVERRIDE_UBI_START_ADDR=y
+-OVERRIDE_UBI_START_ADDR=0x100000
+ _DUAL_FIP=n
+ _ENABLE_OVERRIDE_FIP_BASE=y
+ OVERRIDE_FIP_BASE=0x3c0000

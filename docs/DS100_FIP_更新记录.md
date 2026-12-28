@@ -26,8 +26,15 @@
 | V6 | 12-27 | 修 `MTD partition 'fip' not found`（code 19）：布局 label 缺失时回退第一个节点 | 989,080 | 9ea7a6d426ef24ba0324644b517647aa |
 | V7 | 12-27 | 添加 256KiB `bdinfo` 分区：factory 缩为 1.75MiB；布局 64m/122m/230m | 989,128 | 81e0cc3c69339a8a82b934c03bf619f0 |
 | V8 | 12-27 | Factory 恢复 2MiB，bdinfo 移到 0x380000，FIP 移到 0x3c0000，UBI 起点 0x5c0000；布局 64m/120m/230m | 989,128 | c4388d6a14326efe14b18cfa2b600d10 |
+| V8-fix | 12-28 | BL2 改回 NMBM raw FIP（FIP 0x3c0000），修复 `No volume named fip could be found`；run 52244199287 | 989,128 | 5eb58074b7719cd6e5ef11e53e1fdc17 |
 
 BL2 随 ATF 版本变化：V1–V2 为 ATF 20250711 的 bl2（238,440 字节）；V3 起为 ATF 20260123 的 bl2（168,448 字节），V6 重编后 MD5 `b95ff3106f4396005e2c076f1c7a67c5`。
+
+> 2026-12-28 修正：V8 初版 BL2 误用了 UBI FIP 卷查找，导致
+> `UBI error: No volume named fip could be found`。修正版使用
+> `_NAND_NMBM=y`，新 BL2 172,544 字节（MD5 `65f93e1ab0fe56fd77941c5cfadc9f3b`），
+> 新 FIP MD5 `5eb58074b7719cd6e5ef11e53e1fdc17`。旧 V8 的
+> c4388d6a / 6c05485b 版本已作废。
 
 ## 3. 各版改动说明
 

@@ -25,7 +25,7 @@
     "version": "V8",
     "repo": "tuqipei/bl-mt798x-dhcpd",
     "branch": "ds100-fip",
-    "ref": "d250b8b2df6bacf100629c09b49c5c3f28552449",
+    "ref": "d9e1bf7e1586578806400ed441fe8f83116759dc",
     "artifact": "ds100-V8-fip",
     "workflow": ".github/workflows/build-fip.yml"
   },

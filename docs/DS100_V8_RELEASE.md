@@ -4,11 +4,15 @@
 
 GitHub Release 下载页：<https://github.com/tuqipei/ds100-openwrt/releases/tag/ds100-v8-20261228>
 
+> 2026-12-28 BL2 修正：V8 BL2 之前使用 UBI FIP 卷查找，会报
+> `No volume named fip could be found`；现改为 NMBM raw FIP 加载（FIP 0x3c0000）。
+> 下面为修正后的新 FIP/BL2，旧 `c4388d6a...` / `6c05485b...` 已作废。
+
 ## 配套关系
 
 | 组件 | 版本 | Actions | 源码 |
 |---|---|---|---|
-| FIP | V8 | [52111487187](https://github.com/tuqipei/ds100-openwrt/actions/runs/52111487187) | `tuqipei/bl-mt798x-dhcpd@d250b8b2df6bacf100629c09b49c5c3f28552449` |
+| FIP | V8 | [52244199287](https://github.com/tuqipei/ds100-openwrt/actions/runs/52244199287) | `tuqipei/bl-mt798x-dhcpd@d9e1bf7e1586578806400ed441fe8f83116759dc` |
 | 固件 | V8 FanchmWrt | [52124689144](https://github.com/tuqipei/ds100-openwrt/actions/runs/52124689144) | `tuqipei/fanchmwrt@fb267df9a36a4673f686bdd7f26027212591ce8e` |
 | 5G Modem | 4.2.35 | 同上 | `tuqipei/luci-app-5gmodem@60b758c310501654afc03f811483fdae7fb9ab2e` |
 
@@ -16,17 +20,17 @@ GitHub Release 下载页：<https://github.com/tuqipei/ds100-openwrt/releases/ta
 
 ### FIP V8
 
-- `fip-mt7981_ds100_SP2-Yuzhii-dhcpd-fixed-parts-multi-layout_md5-c4388d6a14326efe14b18cfa2b600d10.bin`
+- `fip-mt7981_ds100_SP2-Yuzhii-dhcpd-fixed-parts-multi-layout_md5-5eb58074b7719cd6e5ef11e53e1fdc17.bin`
 - 989,128 字节
-- MD5 `c4388d6a14326efe14b18cfa2b600d10`
-- SHA-256 `e2a30bb95bfd7ec4889fdbb8c6ec19a2f497c7dab316bc7b5198546498d758d5`
+- MD5 `5eb58074b7719cd6e5ef11e53e1fdc17`
+- SHA-256 `30e81f3bbfb2e1f1b502b1a133fd5e164c65175e2ed9ef9bdf7834e40e3cc020`
 
 ### 配套 BL2
 
 - `bl2-mt7981_ds100_SP2.bin`
-- 168,448 字节
-- MD5 `6c05485ba5a913cb10f95cb206da4b1a`
-- SHA-256 `0e265a332426ede5a42dbcdba7cea9b28aaf81299e8fcf2896d1da2e5fe621ca`
+- 172,544 字节
+- MD5 `65f93e1ab0fe56fd77941c5cfadc9f3b`
+- SHA-256 `11042a26554dcd964e82e9d16ff4df348d19a2a5c7893085dfddb0cc6244ba36`
 - FIP 在 `0x3c0000`，旧 BL2 找 `0x380000`；必须和 V8 FIP 一起用 UART
   /bootROM 工具刷入。
 

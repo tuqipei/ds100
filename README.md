@@ -39,17 +39,23 @@ WiFi、5G、bdinfo 等）都必须同步更新两种固件，并分别运行对�
   [bdinfo/README.md](bdinfo/README.md)，生成脚本
   [bdinfo/make_bdinfo.py](bdinfo/make_bdinfo.py)
 
-## 当前 FIP：V8
+## 当前 FIP：V8（2026-12-28 BL2 修正版）
 
-- 文件：`fip-mt7981_ds100_SP2-Yuzhii-dhcpd-fixed-parts-multi-layout_md5-c4388d6a14326efe14b18cfa2b600d10.bin`
+> 2026-12-28 重新构建：BL2 此前误用了 UBI FIP 卷查找，会在启动时出现
+> `UBI error: No volume named fip could be found`。现在 ATF 配置改为
+> `_NAND_NMBM=y`，BL2 从 NMBM 管理的 raw NAND 直接读取 FIP（0x3c0000）。
+> 旧版 V8 FIP/BL2（MD5 `c4388d6a...` / `6c05485b...`）已作废，必须换用下面的
+> 新 FIP 和新 BL2。
+
+- 文件：`fip-mt7981_ds100_SP2-Yuzhii-dhcpd-fixed-parts-multi-layout_md5-5eb58074b7719cd6e5ef11e53e1fdc17.bin`
 - 大小：989,128 字节
-- MD5：`c4388d6a14326efe14b18cfa2b600d10`
-- SHA-256：`e2a30bb95bfd7ec4889fdbb8c6ec19a2f497c7dab316bc7b5198546498d758d5`
-- GitHub Actions：https://github.com/tuqipei/ds100-openwrt/actions/runs/52111487187
-- U-Boot 源码提交：`d250b8b2df6bacf100629c09b49c5c3f28552449`
+- MD5：`5eb58074b7719cd6e5ef11e53e1fdc17`
+- SHA-256：`30e81f3bbfb2e1f1b502b1a133fd5e164c65175e2ed9ef9bdf7834e40e3cc020`
+- GitHub Actions：https://github.com/tuqipei/ds100-openwrt/actions/runs/52244199287
+- U-Boot 源码提交：`d9e1bf7e1586578806400ed441fe8f83116759dc`
 - 配套 BL2（**必须一起刷**）：`bl2-mt7981_ds100_SP2.bin`
-  - 大小 168,448 字节，MD5 `6c05485ba5a913cb10f95cb206da4b1a`
-  - SHA-256 `0e265a332426ede5a42dbcdba7cea9b28aaf81299e8fcf2896d1da2e5fe621ca`
+  - 大小 172,544 字节，MD5 `65f93e1ab0fe56fd77941c5cfadc9f3b`
+  - SHA-256 `11042a26554dcd964e82e9d16ff4df348d19a2a5c7893085dfddb0cc6244ba36`
 - 构建配方：`BOARD=ds100 VERSION=SP2 VARIANT=default MULTI_LAYOUT=1 FIXED_MTDPARTS=1 COPY_BL2=0 SILENT=Y TELNETD=1`
 
 ### 分区表（内核标签）
@@ -145,7 +151,7 @@ ubi 0x5c0000 的内核分区；bdinfo MAC 优先，无效回退 Factory 0x4；
 ## 固定源码
 
 - U-Boot/ATF：`tuqipei/bl-mt798x-dhcpd`，分支 `ds100-fip`，commit
-  `d250b8b2df6bacf100629c09b49c5c3f28552449`
+  `d9e1bf7e1586578806400ed441fe8f83116759dc`
 - FanchmWrt：`tuqipei/fanchmwrt`，分支 `ds100-firmware`，commit
   `fb267df9a36a4673f686bdd7f26027212591ce8e`
 - OpenWrt V7 源码：`tuqipei/openwrt`，分支 `ds100-firmware`，commit
