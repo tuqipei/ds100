@@ -9,7 +9,7 @@ permissions:
 env:
   DS100_VERSION: V8
   BL_REPO: tuqipei/bl-mt798x-dhcpd
-  BL_REF: d250b8b2df6bacf100629c09b49c5c3f28552449
+  BL_REF: d9e1bf7e1586578806400ed441fe8f83116759dc
 
 jobs:
   fip:
@@ -43,8 +43,13 @@ jobs:
           grep -q '0x7800000(ubi)' src/bl-mt798x-dhcpd/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
           grep -q '0xe600000(ubi)' src/bl-mt798x-dhcpd/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
           grep -q '2048k(factory),256k(bdinfo),2048k(fip),0x' src/bl-mt798x-dhcpd/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
-          grep -q 'OVERRIDE_FIP_BASE=0x3c0000' src/bl-mt798x-dhcpd/atf-20250711/configs-ubi/mt7981_ds100_defconfig
-          grep -q 'OVERRIDE_FIP_SIZE=0x200000' src/bl-mt798x-dhcpd/atf-20250711/configs-ubi/mt7981_ds100_defconfig
+          grep -q '^_NAND_NMBM=y$' src/bl-mt798x-dhcpd/atf-20240117-bacca82a8/configs/mt7981_ds100_defconfig
+          ! grep -q '^_NAND_UBI=y$' src/bl-mt798x-dhcpd/atf-20240117-bacca82a8/configs/mt7981_ds100_defconfig
+          grep -q 'OVERRIDE_FIP_BASE=0x3c0000' src/bl-mt798x-dhcpd/atf-20240117-bacca82a8/configs/mt7981_ds100_defconfig
+          grep -q 'OVERRIDE_FIP_SIZE=0x200000' src/bl-mt798x-dhcpd/atf-20240117-bacca82a8/configs/mt7981_ds100_defconfig
+          grep -q '^_NAND_NMBM=y$' src/bl-mt798x-dhcpd/atf-20250711/configs/mt7981_ds100_defconfig
+          grep -q 'OVERRIDE_FIP_BASE=0x3c0000' src/bl-mt798x-dhcpd/atf-20250711/configs/mt7981_ds100_defconfig
+          grep -q 'OVERRIDE_FIP_SIZE=0x200000' src/bl-mt798x-dhcpd/atf-20250711/configs/mt7981_ds100_defconfig
           grep -q 'bdinfo' src/bl-mt798x-dhcpd/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
           grep -q 'falling back to' src/bl-mt798x-dhcpd/uboot-mtk-20250711/board/mediatek/common/mtd_layout.c
           grep -q 'reboot.auto.skipped' src/bl-mt798x-dhcpd/uboot-mtk-20250711/failsafe/core.c
