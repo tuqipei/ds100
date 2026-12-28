@@ -29,6 +29,16 @@
     "artifact": "ds100-V8-fip",
     "workflow": ".github/workflows/build-fip.yml"
   },
+  "legacy_fips": [
+    {
+      "version": "V7",
+      "layout": "legacy (FIP at 0x380000, factory 1.75MiB, ubi at 0x580000)",
+      "path": "legacy/v7-fip/fip-mt7981_ds100_SP2-Yuzhii-dhcpd-fixed-parts-multi-layout_md5-81e0cc3c69339a8a82b934c03bf619f0.bin",
+      "md5": "81e0cc3c69339a8a82b934c03bf619f0",
+      "sha256": "57b535f5a9412d4f5d852c084b56d1107b59607564bd41fbf39d06b0596f4474",
+      "note": "Historical archive only. Not compatible with current V7 OpenWrt or V8 FanchmWrt firmware; both use V8 FIP."
+    }
+  ],
   "luci_app_5gmodem_repo": "tuqipei/luci-app-5gmodem",
   "luci_app_5gmodem_ref": "60b758c310501654afc03f811483fdae7fb9ab2e",
   "artifacts": {

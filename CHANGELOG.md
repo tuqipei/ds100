@@ -6,6 +6,17 @@
 
 发布页：<https://github.com/tuqipei/ds100-openwrt/releases/tag/ds100-v8-20261228>
 
+## V7 FIP 旧文件归档（2026-12-28）
+
+- 恢复并整理旧 V7 FIP：
+  `legacy/v7-fip/fip-mt7981_ds100_SP2-Yuzhii-dhcpd-fixed-parts-multi-layout_md5-81e0cc3c69339a8a82b934c03bf619f0.bin`
+- 989,128 字节，MD5 `81e0cc3c69339a8a82b934c03bf619f0`，
+  SHA-256 `57b535f5a9412d4f5d852c084b56d1107b59607564bd41fbf39d06b0596f4474`。
+- 旧 V7 布局：factory 1.75MiB、bdinfo 0x340000、FIP 0x380000、ubi 0x580000；
+  布局 64m/122m/230m。
+- **仅历史归档，不能配当前 V7 OpenWrt 固件或 V8 FanchmWrt 固件**；当前两种
+  固件均使用 V8 FIP。旧 V7 FIP 需要旧 BL2（FIP base=0x380000），本归档不含旧 BL2。
+
 ## 两种固件同步维护（2026-12-28）
 
 - OpenWrt（V7 固件）和 FanchmWrt（V8 固件）是两种并行的固件，不是新旧替代。

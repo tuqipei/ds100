@@ -92,6 +92,22 @@ WiFi、5G、bdinfo 等）都必须同步更新两种固件，并分别运行对�
 > 120m / 230m 布局只适用于 256MiB NAND（nmbm0 240MiB）；本包没有 64m
 > 布局对应的固件 profile。
 
+## 历史 V7 FIP（旧布局，仅归档）
+
+- 文件：[legacy/v7-fip/...md5-81e0cc3c69339a8a82b934c03bf619f0.bin](legacy/v7-fip/fip-mt7981_ds100_SP2-Yuzhii-dhcpd-fixed-parts-multi-layout_md5-81e0cc3c69339a8a82b934c03bf619f0.bin)
+- 989,128 字节；MD5 `81e0cc3c69339a8a82b934c03bf619f0`；
+  SHA-256 `57b535f5a9412d4f5d852c084b56d1107b59607564bd41fbf39d06b0596f4474`
+- 构建 run `52073729337`；U-Boot/ATF commit
+  `3770969b4a01c6046aa33760f9abee46e4aca445`
+- 旧布局：factory 0x180000/1792KiB，bdinfo 0x340000/256KiB，
+  FIP 0x380000/2MiB，ubi 0x580000 起；布局 64m/122m/230m。
+
+> **这是旧的 V7 FIP，不是当前 V7 OpenWrt 固件或 V8 FanchmWrt 固件用的 FIP。**
+> 当前两种固件都使用 V8 FIP（FIP 0x3c0000、UBI 0x5c0000）。
+> 旧 V7 FIP 只适用于旧布局固件（如旧 V5 固件），并需要 FIP base=0x380000
+> 的旧 BL2；当前 V8 BL2 不能引导它。本归档只含 FIP，不含旧 BL2。详见
+> [legacy/v7-fip/README.txt](legacy/v7-fip/README.txt)。
+
 ## 两种固件
 
 OpenWrt 和 FanchmWrt 并行维护，以后更新两种固件。两者共用 V8 FIP、BL2 和
@@ -149,4 +165,5 @@ ubi 0x5c0000 的内核分区；bdinfo MAC 优先，无效回退 Factory 0x4；
   `ds100-firmware` 分支，并分别触发两个 firmware workflow）。**
 - 更新 U-Boot/ATF 源码时，提交到 `tuqipei/bl-mt798x-dhcpd` 的
   `ds100-fip` 分支，再把新 commit 写入 `build-fip.yml` 的 `BL_REF`。
-- 旧 BL2/FIP 不要继续使用。
+- 旧 BL2/FIP 不要用于当前固件；V7 FIP 旧文件仅作历史归档保留在
+  `legacy/v7-fip/`。
