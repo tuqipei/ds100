@@ -10,7 +10,7 @@ env:
   DS100_VERSION: V1
   OPENWRT_REPO: tuqipei/fanchmwrt
   # V1 source commit
-  OPENWRT_REF: a87a6b4770a1a730082ad488ec95882450034952
+  OPENWRT_REF: 10b1d5bf8c269a921896b8dc9eabfaa32f797f4b
   MODEM_REPO: tuqipei/luci-app-5gmodem
   MODEM_REF: 60b758c310501654afc03f811483fdae7fb9ab2e
 

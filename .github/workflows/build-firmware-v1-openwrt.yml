@@ -10,11 +10,11 @@ env:
   DS100_VERSION: V1
   OPENWRT_REPO: tuqipei/openwrt
   # V1 source commit
-  OPENWRT_REF: 2ced152565659052ad95ab77a42677d3f491fd1f
+  OPENWRT_REF: 811a18784dd9a193c89a05cc7f1e6d6d0864ba88
   MODEM_REPO: tuqipei/luci-app-5gmodem
   MODEM_REF: 60b758c310501654afc03f811483fdae7fb9ab2e
   LUCI_REPO: tuqipei/luci
-  LUCI_REF: 0d7c069d091deafee1956f58a87346bfd0f59922
+  LUCI_REF: 1ad0c5e9c63c05e745faee9e79c378d172425c4f
 
 jobs:
   firmware:
