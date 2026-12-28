@@ -172,12 +172,15 @@ OpenWrt 和 FanchmWrt 都只有 256m profile，文件名分别为：
 
 ## DS100 bdinfo 文件
 
-- [bdinfo/DS100_bdinfo_256KiB.bin](bdinfo/DS100_bdinfo_256KiB.bin)
+- 实际 TR3000 mtd3 原始文件：[bdinfo/TR3000.mtd3.bdinfo.bin](bdinfo/TR3000.mtd3.bdinfo.bin)
+- 同内容兼容名称：[bdinfo/DS100_bdinfo_256KiB.bin](bdinfo/DS100_bdinfo_256KiB.bin)
 - 262,144 字节（0x40000）；`0xde00` 的 MAC 为 `d4:0d:ab:2f:bc:08`（TR3000）
-- MD5 `9fded7465b77adf510513fd6699b8ea9`
-- SHA-256 `9d9597edbd395da0e7c4d98d8c2da2dbc075d30c4a1bf2c792f4c361b985b261`
+- MD5 `46361fa4e78d8c0846d047f4b017fda2`
+- SHA-256 `24424c1d92aa7f4ef9fa2d36063ecc13982060bdaa7c758ae82f2e1e67b1e690`
+- 这是实际 mtd3 bdinfo 备份，包含 TR3000 的其它原始数据（不是全 `0xFF`）；
+  V1 固件只使用 `0xde00` 的基地址，不把其它字段当作 MAC。
 - 写入 bdinfo 分区 `0x380000` / 256 KiB；不需要重刷 FIP/BL2 或固件
-- 生成脚本与说明：[bdinfo/README.md](bdinfo/README.md)、
+- 说明与最小生成脚本：[bdinfo/README.md](bdinfo/README.md)、
   [bdinfo/make_bdinfo.py](bdinfo/make_bdinfo.py)
 
 ## 注意

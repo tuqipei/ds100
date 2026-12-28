@@ -98,5 +98,17 @@
     "change": "5G module replaced by QModem (data and build configuration only)",
     "rebuilt": false,
     "note": "Existing V1 firmware artifacts were not rebuilt and still contain luci-app-5gmodem 4.2.35; the next firmware build will use QModem."
+  },
+  "bdinfo": {
+    "files": [
+      "TR3000.mtd3.bdinfo.bin",
+      "DS100_bdinfo_256KiB.bin"
+    ],
+    "size": 262144,
+    "md5": "46361fa4e78d8c0846d047f4b017fda2",
+    "sha256": "24424c1d92aa7f4ef9fa2d36063ecc13982060bdaa7c758ae82f2e1e67b1e690",
+    "mac_offset": "0xde00",
+    "mac": "d4:0d:ab:2f:bc:08",
+    "note": "Actual TR3000 mtd3 bdinfo backup supplied by user; DS100 V1 uses only 0xde00 for MAC derivation."
   }
 }

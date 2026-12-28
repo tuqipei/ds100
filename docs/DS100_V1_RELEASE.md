@@ -59,8 +59,8 @@ GitHub Release 下载页：<https://github.com/tuqipei/ds100-openwrt/releases/ta
 
 ### 完整刷机包
 
-- `DS100_V1_FIP_Firmware_20261228.zip`，73,246,702 字节；SHA-256
-  `5f8b6198cc20083158bc16323ec65d7044d5e37bc8b4ba6edd54ce918d0f1253`
+- `DS100_V1_FIP_Firmware_20261228.zip`，73,361,927 字节；SHA-256
+  `1ae9d7c362b79cd112b385177bab80d3f87386f2cf62848f2539fa7b0a505383`
 - 包含 FIP、BL2、两种 V1 固件、bdinfo、`README-刷机说明.txt`、`SHA256SUMS.txt`。
 
 ## MAC 全部来自 bdinfo
@@ -94,6 +94,16 @@ bdinfo 基地址为 NAND `0xde00`（6 字节）；所有地址都从它派生：
 V1 固件只有 256m profile（UBI 0x5c0000 + 0xe600000 = 230MiB），请选择 230m。
 `120m` 没有可配对的 V1 固件；`128m` 固件不存在。120m/230m 只适用于 256MiB
 NAND；不要在 128MiB NAND 上使用本包。
+
+## bdinfo（替换为实际 TR3000 mtd3 文件）
+
+- `bdinfo/TR3000.mtd3.bdinfo.bin`：用户提供的实际 TR3000 mtd3 bdinfo，262,144 字节；
+  MD5 `46361fa4e78d8c0846d047f4b017fda2`；
+  SHA-256 `24424c1d92aa7f4ef9fa2d36063ecc13982060bdaa7c758ae82f2e1e67b1e690`。
+- `bdinfo/DS100_bdinfo_256KiB.bin` 为同内容兼容副本。
+- `0xde00` 的 MAC 为 `d4:0d:ab:2f:bc:08`；文件包含 TR3000 其它原始数据，
+  不是全 `0xFF` 的合成文件。V1 固件只用 `0xde00` 的 6 字节派生全部 MAC。
+- 只更新仓库 bdinfo 数据，没有重新构建固件。
 
 ## V1 自动化 workflow
 

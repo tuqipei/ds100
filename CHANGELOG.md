@@ -9,6 +9,17 @@
 > 本仓库已重新编号为 V1，只保留当前版本；V1 以前的旧参数、旧文档、
 > 旧 workflow 已删除。
 
+## bdinfo 替换为实际 TR3000 mtd3 文件（2026-12-28）
+
+- 仓库 `bdinfo/TR3000.mtd3.bdinfo.bin` 已替换为用户提供的实际 TR3000
+  `mtd3.bdinfo.bin`（256 KiB）；`bdinfo/DS100_bdinfo_256KiB.bin` 改为同内容
+  兼容副本。
+- 大小 262,144 字节；MD5 `46361fa4e78d8c0846d047f4b017fda2`；
+  SHA-256 `24424c1d92aa7f4ef9fa2d36063ecc13982060bdaa7c758ae82f2e1e67b1e690`。
+- `0xde00` 的基地址仍为 `d4:0d:ab:2f:bc:08`；文件含 TR3000 其它原始数据，
+  不再是全 `0xFF` 的最小 bdinfo。V1 固件只取 `0xde00` 的 6 字节派生 MAC。
+- 只替换 bdinfo 数据，没有重新构建固件。
+
 ## 5G 模块切换为 QModem（数据更新，未重新构建）（2026-12-28）
 
 - 两个 V1 firmware workflow 的 5G 模块由 `tuqipei/luci-app-5gmodem@60b758c3`
@@ -76,7 +87,7 @@
 - LAN = base+2，WAN = base+3（`02_network`，不再读取 Factory MAC）。
 - WiFi 2.4G = base+4，WiFi 5G = base+5（`11_fix_wifi_mac` hotplug，phy0/phy1）。
 - `ds100-info` 和 DS100 页面显示 bdinfo 及派生的全部 MAC。
-- 适用 256MiB NAND；`bdinfo/DS100_bdinfo_256KiB.bin` 仍是 TR3000 MAC 示例。
+- 适用 256MiB NAND；`bdinfo/TR3000.mtd3.bdinfo.bin` 已替换为实际 TR3000 mtd3 bdinfo 备份。
 
 ### 自动化 workflow（V1）
 
