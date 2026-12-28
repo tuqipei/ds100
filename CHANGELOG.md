@@ -9,6 +9,25 @@
 > 本仓库已重新编号为 V1，只保留当前版本；V1 以前的旧参数、旧文档、
 > 旧 workflow 已删除。
 
+## V2 — 新建仅固件构建，跳过 FIP（2026-12-29）
+
+- 保留 V1 的 workflow、固定源码、参数、`files/` 快照和 V1 FIP 不变，V1 仍可手动编译。
+- 新增两个 V2 firmware-only workflow（没有 FIP workflow，也没有 FIP 构建步骤）：
+  - `.github/workflows/build-firmware-v2-openwrt.yml` → `ds100-V2-openwrt-firmware`
+  - `.github/workflows/build-firmware-v2-fanchmwrt.yml` → `ds100-V2-fanchmwrt-firmware`
+- V2 只把固件版本标识从 V1 改为 V2；继续使用 QModem 3.4.0_rc3、相同 MAC 规则、
+  相同 256m profile 和 V1 FIP/BL2。
+- V2 OpenWrt 源码：`tuqipei/openwrt@f2d7cd1d92bd16910a14266d4a0973d7780bca83`；
+  FanchmWrt 源码：`tuqipei/fanchmwrt@e9dd8a37f3d36b3979b00a1239cbf86509c6ec57`。
+- Actions（成功）：OpenWrt run `52319788471`；FanchmWrt run `52319793363`。
+  - OpenWrt sysupgrade：13,046,030 字节，SHA-256
+    `e311c924506cbfcc9b2d969b9ec6b673409ffa7399bd544de0829f97c5c05da5`
+  - FanchmWrt sysupgrade：17,377,556 字节，SHA-256
+    `5d78617ff9b121b0090f1d90c00d92eb6bf0b08cc3917a37b34a75e17d008bb2`
+- V2 两种固件均确认内置 QModem，不再包含 `luci-app-5gmodem`；
+  `/etc/ds100-release=V2`，DTS model 为 `Dinstar DS100 V2`。
+- V2 源码快照：`files-v2/`；详细清单：[docs/DS100_V2_RELEASE.md](docs/DS100_V2_RELEASE.md)。
+
 ## bdinfo 替换为实际 TR3000 mtd3 文件（2026-12-28）
 
 - 仓库 `bdinfo/TR3000.mtd3.bdinfo.bin` 已替换为用户提供的实际 TR3000

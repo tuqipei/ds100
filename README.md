@@ -1,4 +1,4 @@
-# Dinstar DS100 自动化编译仓库（V1）
+# Dinstar DS100 自动化编译仓库（V1 FIP / V1 + V2 Firmware）
 
 仓库地址：<https://github.com/tuqipei/ds100-openwrt>
 
@@ -8,7 +8,37 @@ V1 发布清单：[docs/DS100_V1_RELEASE.md](docs/DS100_V1_RELEASE.md)
 
 GitHub Release（固件/FIP/BL2/bdinfo 下载）：<https://github.com/tuqipei/ds100-openwrt/releases/tag/ds100-v1-20261228>
 
-## 当前版本：V1（2026-12-28）
+## V2 构建：仅编译固件（不编译 FIP）
+
+V2 使用独立的两个 firmware workflow；**不新建 FIP workflow，不重新编译 FIP**，
+继续使用 V1 FIP / BL2。V1 的 workflow、固定源码、配置参数和 `files/` 快照
+保持不动，仍可手动触发 V1 编译。
+
+| workflow | 文件 | 产物 |
+|---|---|---|
+| Build DS100 V2 OpenWrt Firmware | `.github/workflows/build-firmware-v2-openwrt.yml` | `ds100-V2-openwrt-firmware` |
+| Build DS100 V2 FanchmWrt Firmware | `.github/workflows/build-firmware-v2-fanchmwrt.yml` | `ds100-V2-fanchmwrt-firmware` |
+
+- V2 相对 V1 只改固件版本标识（DTS model、`DEVICE_MODEL`、`/etc/ds100-release`：V1 → V2）；其余配置、QModem、MAC 规则和布局不变。
+- V2 没有 `build-fip-v2.yml`，也没有 FIP 构建步骤。
+- V2 源码：`tuqipei/openwrt@f2d7cd1d92bd16910a14266d4a0973d7780bca83`、`tuqipei/fanchmwrt@e9dd8a37f3d36b3979b00a1239cbf86509c6ec57`
+- V2 使用同一 LuCI `8215bbcb3d6238f491239e8bb71ece779f6b83c1` 和 QModem `cf4185da37e4b4c55d91508b359baaccb0ed8a86`。
+- V2 源码快照：[files-v2/README.md](files-v2/README.md)
+
+### V2 构建结果（已成功）
+
+- Build DS100 V2 OpenWrt Firmware：run `52319788471`（成功）
+  - `DS100_V2_OpenWrt_256m_squashfs-sysupgrade.bin`
+  - 13,046,030 字节；SHA-256 `e311c924506cbfcc9b2d969b9ec6b673409ffa7399bd544de0829f97c5c05da5`
+  - initramfs：12,403,408 字节；SHA-256 `9bf8825539ac7b05099986cf59c4bedc67128b89d613268021b85857433cc374`
+- Build DS100 V2 FanchmWrt Firmware：run `52319793363`（成功）
+  - `DS100_V2_FanchmWrt_256m_squashfs-sysupgrade.bin`
+  - 17,377,556 字节；SHA-256 `5d78617ff9b121b0090f1d90c00d92eb6bf0b08cc3917a37b34a75e17d008bb2`
+  - initramfs：16,290,320 字节；SHA-256 `c0d0b3e165d84db847d2af2d2d81063abe887666f5ed384a30cb5511c2ba323f`
+- 两种 V2 固件都已包含 QModem 3.4.0_rc3（`qmodem` + `luci-app-qmodem-next`），不再包含 `luci-app-5gmodem`；镜像内 `/etc/ds100-release=V2`。
+- V2 仍只有 256m profile，配 V1 FIP 的 230m 布局；不重建 FIP。
+
+## V1 配置（保留：2026-12-28）
 
 > **2026-12-28 QModem 数据更新（未重新构建）：** 两个 V1 固件 workflow 的 5G
 > 模块已从 `luci-app-5gmodem` 切换为 QModem `3.4.0_rc3`（`qmodem` +

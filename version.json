@@ -110,5 +110,48 @@
     "mac_offset": "0xde00",
     "mac": "d4:0d:ab:2f:bc:08",
     "note": "Actual TR3000 mtd3 bdinfo backup supplied by user; DS100 V1 uses only 0xde00 for MAC derivation."
+  },
+  "latest_version": "V2",
+  "v2": {
+    "version": "V2",
+    "firmware_only": true,
+    "rebuilt_fip": false,
+    "fip": "Reuse V1 FIP and V1 BL2; no V2 FIP workflow/build.",
+    "firmware_types": [
+      {
+        "name": "OpenWrt",
+        "version": "V2",
+        "repo": "tuqipei/openwrt",
+        "branch": "ds100-firmware",
+        "ref": "f2d7cd1d92bd16910a14266d4a0973d7780bca83",
+        "luci_repo": "tuqipei/luci",
+        "luci_ref": "8215bbcb3d6238f491239e8bb71ece779f6b83c1",
+        "artifact": "ds100-V2-openwrt-firmware",
+        "workflow": ".github/workflows/build-firmware-v2-openwrt.yml",
+        "profile": "256m",
+        "sysupgrade": "DS100_V2_OpenWrt_256m_squashfs-sysupgrade.bin",
+        "sysupgrade_size": 13046030,
+        "sysupgrade_sha256": "e311c924506cbfcc9b2d969b9ec6b673409ffa7399bd544de0829f97c5c05da5",
+        "run": 52319788471,
+        "modem": "qmodem"
+      },
+      {
+        "name": "FanchmWrt",
+        "version": "V2",
+        "repo": "tuqipei/fanchmwrt",
+        "branch": "ds100-firmware",
+        "ref": "e9dd8a37f3d36b3979b00a1239cbf86509c6ec57",
+        "artifact": "ds100-V2-fanchmwrt-firmware",
+        "workflow": ".github/workflows/build-firmware-v2-fanchmwrt.yml",
+        "profile": "256m",
+        "sysupgrade": "DS100_V2_FanchmWrt_256m_squashfs-sysupgrade.bin",
+        "sysupgrade_size": 17377556,
+        "sysupgrade_sha256": "5d78617ff9b121b0090f1d90c00d92eb6bf0b08cc3917a37b34a75e17d008bb2",
+        "run": 52319793363,
+        "modem": "qmodem"
+      }
+    ],
+    "source_snapshots": "files-v2/README.md",
+    "release_notes": "docs/DS100_V2_RELEASE.md"
   }
 }
