@@ -27,6 +27,8 @@ V2 使用独立的两个 firmware workflow；**不新建 FIP workflow，不重�
 
 V2 固件发布页：<https://github.com/tuqipei/ds100-openwrt/releases/tag/ds100-v2-20261229>
 V2 只含固件（不含 FIP）；FIP/BL2 继续使用 V1 Release。
+完整包 `DS100_V2_Firmware_20261229.zip`：59,177,206 字节；SHA-256
+`af0b57b51cb908d88c0098dd0bf3f5d0561d3c8f4b2dcda7a48c7320fc866eac`。
 
 ### V2 构建结果（已成功）
 

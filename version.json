@@ -152,6 +152,13 @@
       }
     ],
     "source_snapshots": "files-v2/README.md",
-    "release_notes": "docs/DS100_V2_RELEASE.md"
+    "release_notes": "docs/DS100_V2_RELEASE.md",
+    "release_url": "https://github.com/tuqipei/ds100-openwrt/releases/tag/ds100-v2-20261229",
+    "bundle": {
+      "name": "DS100_V2_Firmware_20261229.zip",
+      "size": 59177206,
+      "sha256": "af0b57b51cb908d88c0098dd0bf3f5d0561d3c8f4b2dcda7a48c7320fc866eac",
+      "contains_fip": false
+    }
   }
 }
