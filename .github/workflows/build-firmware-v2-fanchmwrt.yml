@@ -108,6 +108,9 @@ jobs:
           CONFIG_BUSYBOX_CONFIG_FLOCK=y
           CONFIG_PACKAGE_luci=y
           CONFIG_PACKAGE_luci-i18n-base-zh-cn=y
+          CONFIG_PACKAGE_luci-i18n-firewall-zh-cn=y
+          CONFIG_PACKAGE_luci-i18n-package-manager-zh-cn=y
+          CONFIG_PACKAGE_luci-i18n-qmodem-next-zh-cn=y
           CONFIG_PACKAGE_qmodem=y
           CONFIG_PACKAGE_luci-app-qmodem-next=y
           CONFIG_PACKAGE_luci-app-ds100=y
@@ -150,6 +153,10 @@ jobs:
           test -f out/DS100_V2_FanchmWrt_256m_squashfs-sysupgrade.bin
           grep -q '^qmodem ' out/DS100_V2_FanchmWrt_256m.manifest
           grep -q '^luci-app-qmodem-next ' out/DS100_V2_FanchmWrt_256m.manifest
+          grep -q '^luci-i18n-base-zh-cn ' out/DS100_V2_FanchmWrt_256m.manifest
+          grep -q '^luci-i18n-firewall-zh-cn ' out/DS100_V2_FanchmWrt_256m.manifest
+          grep -q '^luci-i18n-package-manager-zh-cn ' out/DS100_V2_FanchmWrt_256m.manifest
+          grep -q '^luci-i18n-qmodem-next-zh-cn ' out/DS100_V2_FanchmWrt_256m.manifest
           grep -q '^ds100 ' out/DS100_V2_FanchmWrt_256m.manifest
           grep -q '^luci-app-ds100 ' out/DS100_V2_FanchmWrt_256m.manifest
           grep -q '^luci-theme-fanchmwrt ' out/DS100_V2_FanchmWrt_256m.manifest
