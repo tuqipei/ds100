@@ -91,6 +91,7 @@ jobs:
           mkdir -p feeds/luci/applications/luci-app-ds100/po/zh_Hans
           cp -v "$GITHUB_WORKSPACE/files-v2/luci-app-ds100/po/zh_Hans/ds100.po" feeds/luci/applications/luci-app-ds100/po/zh_Hans/
           test -f feeds/luci/applications/luci-app-ds100/po/zh_Hans/ds100.po
+          touch feeds/luci/applications/luci-app-ds100/Makefile
           ./scripts/feeds update -i -a
           ./scripts/feeds install -a
           test -f feeds/luci/applications/luci-app-ds100/Makefile
