@@ -10,7 +10,7 @@ env:
   DS100_VERSION: V2
   OPENWRT_REPO: tuqipei/fanchmwrt
   # V2 source commit
-  OPENWRT_REF: e9dd8a37f3d36b3979b00a1239cbf86509c6ec57
+  OPENWRT_REF: 56238ccaa8ef6e8e6faa3ee5d565202d3062a2d5
   QMODEM_REPO: tuqipei/QModem
   QMODEM_REF: cf4185da37e4b4c55d91508b359baaccb0ed8a86
 
@@ -61,6 +61,8 @@ jobs:
           grep -q 'reg = <0x5c0000 0xe600000>' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
           grep -q 'luci-theme-fanchmwrt' src/openwrt/include/target.mk
           test -f src/openwrt/package/luci-app-ds100/Makefile
+          test -x src/openwrt/package/luci-app-ds100/root/usr/sbin/ds100-usb
+          grep -q "USB mode" src/openwrt/package/luci-app-ds100/htdocs/luci-static/resources/view/ds100/info.js
       - name: Cache OpenWrt downloads
         uses: actions/cache@v4
         with:
