@@ -1,0 +1,2 @@
+# LuCI gettext catalogs must stay LF: po2lmo is sensitive to CRLF line endings.
+*.po text eol=lf

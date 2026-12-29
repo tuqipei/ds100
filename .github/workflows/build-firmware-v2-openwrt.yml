@@ -88,10 +88,14 @@ jobs:
           ./scripts/feeds update -a
           git -C feeds/luci checkout "$LUCI_REF"
           git -C feeds/qmodem checkout "$QMODEM_REF"
+          mkdir -p feeds/luci/applications/luci-app-ds100/po/zh_Hans
+          cp -v "$GITHUB_WORKSPACE/files-v2/luci-app-ds100/po/zh_Hans/ds100.po" feeds/luci/applications/luci-app-ds100/po/zh_Hans/
+          test -f feeds/luci/applications/luci-app-ds100/po/zh_Hans/ds100.po
           ./scripts/feeds update -i -a
           ./scripts/feeds install -a
           test -f feeds/luci/applications/luci-app-ds100/Makefile
           grep -q 'luci-app-ds100' feeds/luci.index
+          grep -q 'luci-i18n-ds100-zh-cn' feeds/luci.index
           test -f feeds/qmodem/luci/luci-app-qmodem-next/Makefile
           test -f package/feeds/qmodem/luci-app-qmodem-next/Makefile
           grep -q 'luci-app-qmodem-next' feeds/qmodem.index
@@ -113,6 +117,7 @@ jobs:
           CONFIG_PACKAGE_luci-i18n-firewall-zh-cn=y
           CONFIG_PACKAGE_luci-i18n-package-manager-zh-cn=y
           CONFIG_PACKAGE_luci-i18n-qmodem-next-zh-cn=y
+          CONFIG_PACKAGE_luci-i18n-ds100-zh-cn=y
           CONFIG_PACKAGE_qmodem=y
           CONFIG_PACKAGE_luci-app-qmodem-next=y
           CONFIG_PACKAGE_luci-app-ds100=y
@@ -126,6 +131,7 @@ jobs:
           grep -q '^CONFIG_PACKAGE_qmodem=y$' .config
           grep -q '^CONFIG_PACKAGE_luci-app-qmodem-next=y$' .config
           grep -q '^CONFIG_PACKAGE_luci-app-ds100=y$' .config
+          grep -q '^CONFIG_PACKAGE_luci-i18n-ds100-zh-cn=y$' .config
           grep -q '^CONFIG_BUSYBOX_CONFIG_FLOCK=y$' .config
           set -o pipefail
           make -j"$(nproc)" V=s 2>&1 | tee -a build.log
@@ -157,6 +163,7 @@ jobs:
           grep -q '^luci-i18n-firewall-zh-cn ' out/DS100_V2_OpenWrt_256m.manifest
           grep -q '^luci-i18n-package-manager-zh-cn ' out/DS100_V2_OpenWrt_256m.manifest
           grep -q '^luci-i18n-qmodem-next-zh-cn ' out/DS100_V2_OpenWrt_256m.manifest
+          grep -q '^luci-i18n-ds100-zh-cn ' out/DS100_V2_OpenWrt_256m.manifest
           grep -q '^ds100 ' out/DS100_V2_OpenWrt_256m.manifest
           grep -q '^luci-app-ds100 ' out/DS100_V2_OpenWrt_256m.manifest
           mkdir -p out/packages

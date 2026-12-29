@@ -16,6 +16,13 @@ V2 固件与 V1 使用相同的 QModem feed：
 `tuqipei/QModem@cf4185da37e4b4c55d91508b359baaccb0ed8a86`（3.4.0_rc3，
 `qmodem` + `luci-app-qmodem-next`）。
 
-V2 相对 V1 的变化只有固件版本标识：DTS model、`DEVICE_MODEL`、
-`/etc/ds100-release` 由 V1 改为 V2；配置、QModem、MAC 规则、布局全部沿用 V1。
+V2 相对 V1 的变化：固件版本标识（DTS model、`DEVICE_MODEL`、
+`/etc/ds100-release` 由 V1 改为 V2），以及新增简体中文语言包（见下方）；
+QModem、MAC 规则、布局沿用 V1。
 V1 的 workflow、源码提交和文件仍保留不动，可继续单独编译。
+
+## V2 中文语言包
+
+V2 固件内置 5 个简体中文语言包：`luci-i18n-base-zh-cn`、`luci-i18n-firewall-zh-cn`、`luci-i18n-package-manager-zh-cn`、`luci-i18n-qmodem-next-zh-cn`、`luci-i18n-ds100-zh-cn`。
+
+`luci-app-ds100` 没有自己的 `po/` 目录，因此词条单独放在 `files-v2/luci-app-ds100/po/zh_Hans/ds100.po`；两个 V2 workflow 在 feeds 步骤把它拷进 `luci-app-ds100/po/zh_Hans/`，由 `luci.mk` 生成 `luci-i18n-ds100-zh-cn`（安装为 `/usr/lib/lua/luci/i18n/ds100.zh-cn.lmo`）。QModem 中文词条随 `tuqipei/QModem` 自带的 `luci/luci-app-qmodem-next/po/zh_Hans/` 一起编译。

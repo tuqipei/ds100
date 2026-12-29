@@ -152,6 +152,19 @@
       }
     ],
     "source_snapshots": "files-v2/README.md",
+    "i18n": {
+      "zh_cn_packages": [
+        "luci-i18n-base-zh-cn",
+        "luci-i18n-firewall-zh-cn",
+        "luci-i18n-package-manager-zh-cn",
+        "luci-i18n-qmodem-next-zh-cn",
+        "luci-i18n-ds100-zh-cn"
+      ],
+      "qmodem_source": "tuqipei/QModem luci/luci-app-qmodem-next/po/zh_Hans/luci-app-qmodem-next.po",
+      "ds100_po": "files-v2/luci-app-ds100/po/zh_Hans/ds100.po",
+      "ds100_lmo": "/usr/lib/lua/luci/i18n/ds100.zh-cn.lmo",
+      "note": "V2 workflows copy files-v2/luci-app-ds100/po/zh_Hans/ds100.po into luci-app-ds100/po/zh_Hans/ before building; rebuild V2 to include these packages."
+    },
     "release_notes": "docs/DS100_V2_RELEASE.md",
     "release_url": "https://github.com/tuqipei/ds100-openwrt/releases/tag/ds100-v2-20261229",
     "bundle": {

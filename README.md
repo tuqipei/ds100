@@ -19,7 +19,7 @@ V2 使用独立的两个 firmware workflow；**不新建 FIP workflow，不重�
 | Build DS100 V2 OpenWrt Firmware | `.github/workflows/build-firmware-v2-openwrt.yml` | `ds100-V2-openwrt-firmware` |
 | Build DS100 V2 FanchmWrt Firmware | `.github/workflows/build-firmware-v2-fanchmwrt.yml` | `ds100-V2-fanchmwrt-firmware` |
 
-- V2 相对 V1 只改固件版本标识（DTS model、`DEVICE_MODEL`、`/etc/ds100-release`：V1 → V2）；其余配置、QModem、MAC 规则和布局不变。
+- V2 相对 V1 的改动：固件版本标识（DTS model、`DEVICE_MODEL`、`/etc/ds100-release`：V1 → V2），以及新增简体中文语言包（见下方“V2 中文语言包”）；QModem、MAC 规则和布局沿用 V1。
 - V2 没有 `build-fip-v2.yml`，也没有 FIP 构建步骤。
 - V2 源码：`tuqipei/openwrt@f2d7cd1d92bd16910a14266d4a0973d7780bca83`、`tuqipei/fanchmwrt@e9dd8a37f3d36b3979b00a1239cbf86509c6ec57`
 - V2 使用同一 LuCI `8215bbcb3d6238f491239e8bb71ece779f6b83c1` 和 QModem `cf4185da37e4b4c55d91508b359baaccb0ed8a86`。
@@ -42,6 +42,28 @@ V2 只含固件（不含 FIP）；FIP/BL2 继续使用 V1 Release。
   - initramfs：16,290,320 字节；SHA-256 `c0d0b3e165d84db847d2af2d2d81063abe887666f5ed384a30cb5511c2ba323f`
 - 两种 V2 固件都已包含 QModem 3.4.0_rc3（`qmodem` + `luci-app-qmodem-next`），不再包含 `luci-app-5gmodem`；镜像内 `/etc/ds100-release=V2`。
 - V2 仍只有 256m profile，配 V1 FIP 的 230m 布局；不重建 FIP。
+
+### V2 中文语言包
+
+两个 V2 workflow 的 `.config` 都选中以下简体中文语言包，并在 Collect 步骤用
+manifest 断言确认已打进固件：
+
+| 语言包 | 覆盖界面 |
+|---|---|
+| `luci-i18n-base-zh-cn` | LuCI 基础界面 |
+| `luci-i18n-firewall-zh-cn` | 防火墙 |
+| `luci-i18n-package-manager-zh-cn` | 软件包管理 |
+| `luci-i18n-qmodem-next-zh-cn` | QModem（`luci-app-qmodem-next`） |
+| `luci-i18n-ds100-zh-cn` | DS100 信息页（`luci-app-ds100`） |
+
+- `luci-i18n-qmodem-next-zh-cn` 来自 QModem 源码自带的
+  `luci/luci-app-qmodem-next/po/zh_Hans/`，由 `luci.mk` 生成。
+- `tuqipei/luci@8215bbcb` 里的 `luci-app-ds100` 没有 `po/` 目录，因此中文词条
+  存放在本仓库 `files-v2/luci-app-ds100/po/zh_Hans/ds100.po`；两个 V2 workflow
+  在 feeds 步骤把它拷进对应包的 `po/zh_Hans/`，再由 `luci.mk` 生成
+  `luci-i18n-ds100-zh-cn`（安装为 `/usr/lib/lua/luci/i18n/ds100.zh-cn.lmo`）。
+- 语言包名后缀是 `zh-cn`（`luci.mk` 中 `LUCI_LC_ALIAS.zh_Hans=zh-cn`），
+  `po` 目录名是 `zh_Hans`。
 
 ## V1 配置（保留：2026-12-28）
 

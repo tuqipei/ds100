@@ -9,6 +9,23 @@
 > 本仓库已重新编号为 V1，只保留当前版本；V1 以前的旧参数、旧文档、
 > 旧 workflow 已删除。
 
+## V2 — 中文化补齐：QModem + DS100 信息页（2026-12-29）
+
+- 两个 V2 workflow 的 `.config` 选中 5 个简体中文语言包，并在 Collect 步骤用
+  manifest 断言校验：`luci-i18n-base-zh-cn`、`luci-i18n-firewall-zh-cn`、
+  `luci-i18n-package-manager-zh-cn`、`luci-i18n-qmodem-next-zh-cn`、
+  `luci-i18n-ds100-zh-cn`。
+- QModem 中文：`luci-i18n-qmodem-next-zh-cn` 来自
+  `tuqipei/QModem@cf4185da37e4b4c55d91508b359baaccb0ed8a86` 自带的
+  `luci/luci-app-qmodem-next/po/zh_Hans/luci-app-qmodem-next.po`（669 条已全部翻译）。
+- DS100 信息页中文：`tuqipei/luci@8215bbcb` 的 `luci-app-ds100` 没有 `po/`，
+  新增 `files-v2/luci-app-ds100/po/zh_Hans/ds100.po`（13 条），并在两个 V2
+  workflow 的 feeds 步骤把它拷进 `luci-app-ds100/po/zh_Hans/`；由 `luci.mk`
+  生成 `luci-i18n-ds100-zh-cn`，安装为
+  `/usr/lib/lua/luci/i18n/ds100.zh-cn.lmo`。
+- 只改 V2 workflow 与快照/文档，V1 未动；需在 Actions 重新手动触发两个 V2
+  workflow 才能生成带中文的固件。
+
 ## V2 — 新建仅固件构建，跳过 FIP（2026-12-29）
 
 - 保留 V1 的 workflow、固定源码、参数、`files/` 快照和 V1 FIP 不变，V1 仍可手动编译。

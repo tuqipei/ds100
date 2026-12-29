@@ -13,7 +13,7 @@ V2 只编译固件，不编译 FIP。V1 的全部配置和 V1 FIP/BL2 保持不�
 
 - LuCI（不变）：`8215bbcb3d6238f491239e8bb71ece779f6b83c1`
 - QModem（不变）：`cf4185da37e4b4c55d91508b359baaccb0ed8a86`，版本 `3.4.0_rc3`
-- V2 对 V1 的改动：仅固件版本标识 V1 → V2（DTS model、DEVICE_MODEL、/etc/ds100-release）
+- V2 对 V1 的改动：固件版本标识 V1 → V2（DTS model、DEVICE_MODEL、/etc/ds100-release），并新增 5 个简体中文语言包（见“中文语言包”）
 - 不编译 FIP；继续使用 V1 FIP/BL2（`DS100_V1_fip...931f7642...bin` + `DS100_V1_bl2...bin`）。
 
 ## 文件与校验
@@ -36,6 +36,30 @@ V2 只编译固件，不编译 FIP。V1 的全部配置和 V1 FIP/BL2 保持不�
 
 两种 V2 固件都内置 QModem 3.4.0_rc3（`qmodem` + `luci-app-qmodem-next`），
 不含旧 `luci-app-5gmodem`。镜像内 `/etc/ds100-release` 为 `DS100_FIRMWARE_VERSION=V2`。
+
+## 中文语言包
+
+两种 V2 固件都内置 5 个简体中文语言包：
+
+| 语言包 | 覆盖界面 |
+|---|---|
+| `luci-i18n-base-zh-cn` | LuCI 基础界面 |
+| `luci-i18n-firewall-zh-cn` | 防火墙 |
+| `luci-i18n-package-manager-zh-cn` | 软件包管理 |
+| `luci-i18n-qmodem-next-zh-cn` | QModem（`luci-app-qmodem-next`） |
+| `luci-i18n-ds100-zh-cn` | DS100 信息页（`luci-app-ds100`） |
+
+- QModem 中文来自 `tuqipei/QModem` 自带的
+  `luci/luci-app-qmodem-next/po/zh_Hans/luci-app-qmodem-next.po`。
+- `luci-app-ds100` 在 `tuqipei/luci@8215bbcb` 中没有 `po/` 目录，中文词条由
+  本仓库 `files-v2/luci-app-ds100/po/zh_Hans/ds100.po` 提供，两个 V2 workflow
+  在 feeds 步骤拷入包目录的 `po/zh_Hans/` 后由 `luci.mk` 生成
+  `luci-i18n-ds100-zh-cn`。
+- 语言包名后缀为 `zh-cn`（`luci.mk` 的 `LUCI_LC_ALIAS.zh_Hans=zh-cn`），
+  `po` 目录名使用 `zh_Hans`。
+
+> 上述中文语言包已写入两个 V2 workflow；需重新触发 V2 构建后，新固件的
+> manifest 才会包含它们。下表的 SHA-256 仍对应补中文之前那次成功构建。
 
 ## V2 固件完整包（不含 FIP）
 
