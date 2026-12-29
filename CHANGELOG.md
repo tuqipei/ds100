@@ -4,71 +4,53 @@
 
 当前版本：**V2（仅固件；V1 FIP 与 V1 配置保留）**
 
-发布页：<https://github.com/tuqipei/ds100-openwrt/releases/tag/ds100-v1-20261228>
+V1 发布页：<https://github.com/tuqipei/ds100-openwrt/releases/tag/ds100-v1-20261228>
 
-> 本仓库已重新编号为 V1，只保留当前版本；V1 以前的旧参数、旧文档、
-> 旧 workflow 已删除。
+V2 发布页：<https://github.com/tuqipei/ds100-openwrt/releases/tag/ds100-v2-20261229>
 
-## V2 — 中文语言包构建成功（2026-12-29）
+> V1 配置与 V1 Release 保留；V2 已按 V1 配置重新生成（ImmortalWrt + FanchmWrt），
+> 旧 V2 固件、旧 Release/tag 与旧 V2 artifacts 已清理删除。
 
-- 两个 V2 firmware workflow 已重新触发并成功：
-  - OpenWrt：run `52435833597`
-  - FanchmWrt：run `52435836527`
-- 两种固件 manifest 均确认已安装 5 个中文包：`luci-i18n-base-zh-cn`、
-  `luci-i18n-firewall-zh-cn`、`luci-i18n-package-manager-zh-cn`、
-  `luci-i18n-qmodem-next-zh-cn`、`luci-i18n-ds100-zh-cn`；rootfs 已确认包含
-  `luci-app-qmodem-next.zh-cn.lmo` 和 `ds100.zh-cn.lmo`。
-- 修复中文化构建：V2 workflow `.config` 必须设置 `CONFIG_LUCI_LANG_zh_Hans=y`，
-  否则显式中文包配置会被 defconfig 丢弃；加入 `ds100.po` 后需 touch DS100
-  Makefile 再 `feeds update -i -a`，强制 feeds 重扫包索引。
-- 中文化后的固件：
-  - OpenWrt sysupgrade：13,066,510 字节，SHA-256
-    `3dc9fbd380b6c5a4d1af545bd338b4594aa7e00dffb2d75c15260efc02750daf`；
-    initramfs：12,420,952 字节，SHA-256
-    `03298919e30c4c631ef65fee64e905ff52384a70d22b9d43042345f4a5d12f7e`
-  - FanchmWrt sysupgrade：17,377,556 字节，SHA-256
-    `6693584f5142d04efa8e0f9ccca1fa46ca4890930279afb41045063b05ceeb4c`；
-    initramfs：16,292,424 字节，SHA-256
-    `ec807759c9fd573f17f0e1ebce4a36301036e62a5e8085812086e975956c73ff`
-  - V2 完整包 `DS100_V2_Firmware_20261229.zip`：59,215,008 字节，SHA-256
-    `e98a2cbd420295a5305a6a0a2677d72c08fd70b80aeb360af11b77bce41d5b3a`。
-- 仍只编译固件；V2 没有 FIP 构建，继续使用 V1 FIP/BL2。
-- V1 workflow、V1 源码提交和 V1 构建产物保持不动。
+## V2 — 基于 V1 配置重新生成：ImmortalWrt + QModem + 中文 + USB 切换（2026-12-29）
 
-## V2 — 中文化补齐：QModem + DS100 信息页（2026-12-29）
-
-- 两个 V2 workflow 的 `.config` 选中 5 个简体中文语言包，并在 Collect 步骤用
-  manifest 断言校验：`luci-i18n-base-zh-cn`、`luci-i18n-firewall-zh-cn`、
-  `luci-i18n-package-manager-zh-cn`、`luci-i18n-qmodem-next-zh-cn`、
-  `luci-i18n-ds100-zh-cn`。
-- QModem 中文：`luci-i18n-qmodem-next-zh-cn` 来自
-  `tuqipei/QModem@cf4185da37e4b4c55d91508b359baaccb0ed8a86` 自带的
-  `luci/luci-app-qmodem-next/po/zh_Hans/luci-app-qmodem-next.po`（669 条已全部翻译）。
-- DS100 信息页中文：`tuqipei/luci@8215bbcb` 的 `luci-app-ds100` 没有 `po/`，
-  新增 `files-v2/luci-app-ds100/po/zh_Hans/ds100.po`（13 条），并在两个 V2
-  workflow 的 feeds 步骤把它拷进 `luci-app-ds100/po/zh_Hans/`；由 `luci.mk`
-  生成 `luci-i18n-ds100-zh-cn`，安装为
-  `/usr/lib/lua/luci/i18n/ds100.zh-cn.lmo`。
-- 只改 V2 workflow 与快照/文档，V1 未动；已重新触发两个 V2 workflow 并成功（见上节）。
-
-## V2 — 新建仅固件构建，跳过 FIP（2026-12-29）
-
-- 保留 V1 的 workflow、固定源码、参数、`files/` 快照和 V1 FIP 不变，V1 仍可手动编译。
-- 新增两个 V2 firmware-only workflow（没有 FIP workflow，也没有 FIP 构建步骤）：
-  - `.github/workflows/build-firmware-v2-openwrt.yml` → `ds100-V2-openwrt-firmware`
+- 按用户要求以 V1 配置为基础重新生成 V2，并清理旧 V2 固件：
+  - 删除旧 V2 Release、tag 和旧 V2 Actions artifacts；
+  - 删除 outputs 与 F 盘中的旧 V2 固件包/目录；
+  - 只保留新的 V2 固件（ImmortalWrt + FanchmWrt）。
+- OpenWrt 构建源更换为 ImmortalWrt：`tuqipei/immortalwrt` 新分支 `ds100-firmware`
+  @ `62e85f661a37482d67ae06f1d8fee2621de6b669`。DS100 板级支持、MAC 规则、QModem
+  配置和自定义的 DS100 LuCI 应用已移植到该分支。
+- V2 workflows（都只有 firmware、没有 FIP 构建）：
+  - `.github/workflows/build-firmware-v2-immortalwrt.yml` → `ds100-V2-immortalwrt-firmware`
   - `.github/workflows/build-firmware-v2-fanchmwrt.yml` → `ds100-V2-fanchmwrt-firmware`
-- V2 只把固件版本标识从 V1 改为 V2；继续使用 QModem 3.4.0_rc3、相同 MAC 规则、
-  相同 256m profile 和 V1 FIP/BL2。
-- V2 OpenWrt 源码：`tuqipei/openwrt@f2d7cd1d92bd16910a14266d4a0973d7780bca83`；
-  FanchmWrt 源码：`tuqipei/fanchmwrt@e9dd8a37f3d36b3979b00a1239cbf86509c6ec57`。
-- Actions（成功）：OpenWrt run `52319788471`；FanchmWrt run `52319793363`。
-  - OpenWrt sysupgrade：13,046,030 字节，SHA-256
-    `e311c924506cbfcc9b2d969b9ec6b673409ffa7399bd544de0829f97c5c05da5`
-  - FanchmWrt sysupgrade：17,377,556 字节，SHA-256
-    `5d78617ff9b121b0090f1d90c00d92eb6bf0b08cc3917a37b34a75e17d008bb2`
-- V2 两种固件均确认内置 QModem，不再包含 `luci-app-5gmodem`；
-  `/etc/ds100-release=V2`，DTS model 为 `Dinstar DS100 V2`。
-- V2 源码快照：`files-v2/`；详细清单：[docs/DS100_V2_RELEASE.md](docs/DS100_V2_RELEASE.md)。
+- FanchmWrt V2 源更新为 `tuqipei/fanchmwrt@56238ccaa8ef6e8e6faa3ee5d565202d3062a2d5`。
+- ImmortalWrt 构建固定 `immortalwrt/luci@d350e7c51abb1a82488bc9c90ba65e4c5604e8b9`
+  和 `immortalwrt/packages@2ae29a3b91592a597af54299b48e99dd47d888fd`。
+- **5G 模块管理** 继续使用 QModem：`tuqipei/QModem@cf4185da37e4b4c55d91508b359baaccb0ed8a86`
+  （`qmodem` + `luci-app-qmodem-next`，v3.4.0_rc3），没有旧 `luci-app-5gmodem`。
+- **简体中文**：V2 设置 `CONFIG_LUCI_LANG_zh_Hans=y`，包含 5 个中文包：
+  `luci-i18n-base-zh-cn`、`luci-i18n-firewall-zh-cn`、`luci-i18n-package-manager-zh-cn`、
+  `luci-i18n-qmodem-next-zh-cn`、`luci-i18n-ds100-zh-cn`；QModem 和 DS100 信息页都有中文。
+- **USB 3.0 ↔ 2.0 切换**：DS100 信息页新增“USB 模式”区，可将 SuperSpeed root-hub
+  端口切为仅 USB 2.0（减轻对 2.4G WiFi 的干扰），或切回 USB 3.0。设置写入
+  `/etc/config/ds100` 的 `usb.usb2_only`，由 `/usr/sbin/ds100-usb`、
+  `/etc/init.d/ds100-usb` 和 USB hotplug 保存/恢复；对应的中文 UI 词条已加入
+  `files-v2/luci-app-ds100/po/zh_Hans/ds100.po`。
+- 构建成功：
+  - ImmortalWrt V2：run `52501386046`
+    - sysupgrade：15,933,714 字节，SHA-256
+      `41ab03ba24767de27cf26ce232e53c81ceae7a4208dc054a4950873be3f929c1`
+    - initramfs：15,097,712 字节，SHA-256
+      `838ce0956fdd5181561bc2a88934b2209a4bc3f11338c3921ec910003781e867`
+  - FanchmWrt V2：run `52501390839`
+    - sysupgrade：17,377,556 字节，SHA-256
+      `8830c5b6b00b607c04c0295cc63311b25a814763328153c6e044f3ad1ec7e6eb`
+    - initramfs：16,293,040 字节，SHA-256
+      `1470a19f327f82d646f83008aba0db0968e9375c8c14979d542b7606a8fc8b45`
+  - 完整包 `DS100_V2_Firmware_20261229.zip`：64,766,040 字节，SHA-256
+    `436d905f08992af31161073a19c8f06acc76f15be62e3440ec569ed53cecdf00`。
+- 两种 V2 固件均为 256m profile，使用 V1 FIP/BL2 的 230m 布局；V2 仍没有 FIP workflow，
+  也没有重新编译 FIP。V1 workflow、固定源码、参数、V1 Release 和产物保持不动。
 
 ## bdinfo 替换为实际 TR3000 mtd3 文件（2026-12-28）
 

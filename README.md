@@ -8,51 +8,46 @@ V1 发布清单：[docs/DS100_V1_RELEASE.md](docs/DS100_V1_RELEASE.md)
 
 GitHub Release（固件/FIP/BL2/bdinfo 下载）：<https://github.com/tuqipei/ds100-openwrt/releases/tag/ds100-v1-20261228>
 
-## V2 构建：仅编译固件（不编译 FIP）
+## V2 构建：ImmortalWrt + FanchmWrt（仅固件，不编译 FIP）
 
-V2 使用独立的两个 firmware workflow；**不新建 FIP workflow，不重新编译 FIP**，
-继续使用 V1 FIP / BL2。V1 的 workflow、固定源码、配置参数和 `files/` 快照
-保持不动，仍可手动触发 V1 编译。
+V2 按 V1 配置重新生成：**旧 V2 固件、旧 V2 Release/tag 和旧 V2 构建 artifacts 已清理删除**。
+V2 只有两个固件 workflow，没有 FIP workflow，也没有 FIP 构建步骤；继续使用 V1 FIP/BL2。
+V1 的 workflow、固定源码、参数和 `files/` 快照保持不动。
 
-| workflow | 文件 | 产物 |
-|---|---|---|
-| Build DS100 V2 OpenWrt Firmware | `.github/workflows/build-firmware-v2-openwrt.yml` | `ds100-V2-openwrt-firmware` |
-| Build DS100 V2 FanchmWrt Firmware | `.github/workflows/build-firmware-v2-fanchmwrt.yml` | `ds100-V2-fanchmwrt-firmware` |
+| workflow | 文件 | 源码 | 产物 |
+|---|---|---|---|
+| Build DS100 V2 ImmortalWrt Firmware | `.github/workflows/build-firmware-v2-immortalwrt.yml` | `tuqipei/immortalwrt@62e85f661a37482d67ae06f1d8fee2621de6b669` | `ds100-V2-immortalwrt-firmware` |
+| Build DS100 V2 FanchmWrt Firmware | `.github/workflows/build-firmware-v2-fanchmwrt.yml` | `tuqipei/fanchmwrt@56238ccaa8ef6e8e6faa3ee5d565202d3062a2d5` | `ds100-V2-fanchmwrt-firmware` |
 
-- V2 相对 V1 的改动：固件版本标识（DTS model、`DEVICE_MODEL`、`/etc/ds100-release`：V1 → V2），以及新增简体中文语言包（见下方“V2 中文语言包”）；QModem、MAC 规则和布局沿用 V1。
-- V2 没有 `build-fip-v2.yml`，也没有 FIP 构建步骤。
-- V2 源码：`tuqipei/openwrt@f2d7cd1d92bd16910a14266d4a0973d7780bca83`、`tuqipei/fanchmwrt@e9dd8a37f3d36b3979b00a1239cbf86509c6ec57`
-- V2 使用同一 LuCI `8215bbcb3d6238f491239e8bb71ece779f6b83c1` 和 QModem `cf4185da37e4b4c55d91508b359baaccb0ed8a86`。
+- OpenWrt 构建源已从 `tuqipei/openwrt` 换成 **ImmortalWrt**：`tuqipei/immortalwrt` 的新分支 `ds100-firmware`。DS100 的板级支持、MAC 规则和 QModem 配置已移植到该分支。
+- ImmortalWrt 构建使用 `immortalwrt/luci@d350e7c51abb1a82488bc9c90ba65e4c5604e8b9` 和 `immortalwrt/packages@2ae29a3b91592a597af54299b48e99dd47d888fd`。
+- **5G 模块管理：QModem** `3.4.0_rc3`，`tuqipei/QModem@cf4185da37e4b4c55d91508b359baaccb0ed8a86`；包为 `qmodem` + `luci-app-qmodem-next`，不再使用 `luci-app-5gmodem`。
+- V2 相对 V1：固件版本标识 V1 → V2、ImmortalWrt 源码、简体中文语言包、DS100 USB 3.0 ↔ 2.0 切换；MAC 规则、256m profile 和布局沿用 V1。
+- V2 固件均是 `/etc/ds100-release=V2`，DTS model 为 `Dinstar DS100 V2`。
 - V2 源码快照：[files-v2/README.md](files-v2/README.md)
 
 V2 固件发布页：<https://github.com/tuqipei/ds100-openwrt/releases/tag/ds100-v2-20261229>
 V2 只含固件（不含 FIP）；FIP/BL2 继续使用 V1 Release。
-完整包 `DS100_V2_Firmware_20261229.zip`：59,215,008 字节；SHA-256
-`e98a2cbd420295a5305a6a0a2677d72c08fd70b80aeb360af11b77bce41d5b3a`。
+完整包 `DS100_V2_Firmware_20261229.zip`：64,766,040 字节；SHA-256
+`436d905f08992af31161073a19c8f06acc76f15be62e3440ec569ed53cecdf00`。
 
-### V2 构建结果（中文化重建，已成功）
+### V2 构建结果（成功）
 
-- Build DS100 V2 OpenWrt Firmware：run `52435833597`（成功）
-  - `DS100_V2_OpenWrt_256m_squashfs-sysupgrade.bin`
-  - 13,066,510 字节；SHA-256 `3dc9fbd380b6c5a4d1af545bd338b4594aa7e00dffb2d75c15260efc02750daf`
-  - initramfs：12,420,952 字节；SHA-256 `03298919e30c4c631ef65fee64e905ff52384a70d22b9d43042345f4a5d12f7e`
-- Build DS100 V2 FanchmWrt Firmware：run `52435836527`（成功）
+- Build DS100 V2 ImmortalWrt Firmware：run `52501386046`（成功）
+  - `DS100_V2_ImmortalWrt_256m_squashfs-sysupgrade.bin`
+  - 15,933,714 字节；SHA-256 `41ab03ba24767de27cf26ce232e53c81ceae7a4208dc054a4950873be3f929c1`
+  - initramfs：15,097,712 字节；SHA-256 `838ce0956fdd5181561bc2a88934b2209a4bc3f11338c3921ec910003781e867`
+- Build DS100 V2 FanchmWrt Firmware：run `52501390839`（成功）
   - `DS100_V2_FanchmWrt_256m_squashfs-sysupgrade.bin`
-  - 17,377,556 字节；SHA-256 `6693584f5142d04efa8e0f9ccca1fa46ca4890930279afb41045063b05ceeb4c`
-  - initramfs：16,292,424 字节；SHA-256 `ec807759c9fd573f17f0e1ebce4a36301036e62a5e8085812086e975956c73ff`
-- 两种 V2 固件都已包含 QModem 3.4.0_rc3（`qmodem` + `luci-app-qmodem-next`），不再包含 `luci-app-5gmodem`；镜像内 `/etc/ds100-release=V2`。
+  - 17,377,556 字节；SHA-256 `8830c5b6b00b607c04c0295cc63311b25a814763328153c6e044f3ad1ec7e6eb`
+  - initramfs：16,293,040 字节；SHA-256 `1470a19f327f82d646f83008aba0db0968e9375c8c14979d542b7606a8fc8b45`
+- 两种 V2 固件均确认包含 QModem 3.4.0_rc3；ImmortalWrt 镜像的 `/etc/openwrt_release` 为 `ImmortalWrt SNAPSHOT`，`/etc/ds100-release=V2`。
 - V2 仍只有 256m profile，配 V1 FIP 的 230m 布局；不重建 FIP。
-- 中文化构建已确认：两种镜像都包含 5 个 `zh-cn` 语言包及对应 `.lmo`（`base`、`firewall`、`package-manager`、`luci-app-qmodem-next`、`ds100`）；`luci-app-qmodem-next.zh-cn.lmo` 和 `ds100.zh-cn.lmo` 已实际存在于 rootfs。
 
 ### V2 中文语言包
 
-两个 V2 workflow 的 `.config` 都选中以下简体中文语言包，并在 Collect 步骤用
-manifest 断言确认已打进固件：
-
-两个 workflow 同时设置 `CONFIG_LUCI_LANG_zh_Hans=y`；没有该总开关，`luci.mk` 的
-各应用中文包在 `make defconfig` 后会被丢弃。新增 `ds100.po` 后还要
-`touch luci-app-ds100/Makefile` 再执行 `feeds update -i -a`，强制重扫 feeds 包索引，
-否则 `feeds/luci.index` 不会出现新生成的 `luci-i18n-ds100-zh-cn`。
+两个 V2 workflow 都设置 `CONFIG_LUCI_LANG_zh_Hans=y` 并选择以下 5 个中文包；Collect 步骤
+用 manifest 断言校验，构建后也确认 rootfs 中有对应 `.lmo`：
 
 | 语言包 | 覆盖界面 |
 |---|---|
@@ -62,14 +57,15 @@ manifest 断言确认已打进固件：
 | `luci-i18n-qmodem-next-zh-cn` | QModem（`luci-app-qmodem-next`） |
 | `luci-i18n-ds100-zh-cn` | DS100 信息页（`luci-app-ds100`） |
 
-- `luci-i18n-qmodem-next-zh-cn` 来自 QModem 源码自带的
-  `luci/luci-app-qmodem-next/po/zh_Hans/`，由 `luci.mk` 生成。
-- `tuqipei/luci@8215bbcb` 里的 `luci-app-ds100` 没有 `po/` 目录，因此中文词条
-  存放在本仓库 `files-v2/luci-app-ds100/po/zh_Hans/ds100.po`；两个 V2 workflow
-  在 feeds 步骤把它拷进对应包的 `po/zh_Hans/`，再由 `luci.mk` 生成
-  `luci-i18n-ds100-zh-cn`（安装为 `/usr/lib/lua/luci/i18n/ds100.zh-cn.lmo`）。
-- 语言包名后缀是 `zh-cn`（`luci.mk` 中 `LUCI_LC_ALIAS.zh_Hans=zh-cn`），
-  `po` 目录名是 `zh_Hans`。
+- QModem 中文由 QModem 自带的 `luci/luci-app-qmodem-next/po/zh_Hans/` 生成，安装为 `luci-app-qmodem-next.zh-cn.lmo`。
+- DS100 信息页中文在 `files-v2/luci-app-ds100/po/zh_Hans/ds100.po`，同时已加入 ImmortalWrt/FanchmWrt 两个 V2 源码分支；安装为 `ds100.zh-cn.lmo`。DS100 信息页也已加入 USB 模式的中文词条。
+
+### V2 USB 3.0 ↔ 2.0 切换
+
+- LuCI → 系统 → DS100 信息 → “USB 模式” 中可选择 **仅 USB 2.0** 或 **USB 3.0**。
+- 使用 Linux USB core 的 SuperSpeed root hub 端口 `disable` 属性切换：USB 2.0-only 时关闭 USB3 SuperSpeed 端口，设备改用 USB2 线缆连接，可减轻对 2.4G WiFi 的干扰；切回 USB 3.0 后可能需要重新插拔设备。
+- 设置保存在 `/etc/config/ds100` 的 `ds100.usb.usb2_only`（0=USB 3.0，1=USB 2.0-only）；`/etc/init.d/ds100-usb` 和 `/etc/hotplug.d/usb/38-ds100-usb` 在重启/热插拔时自动恢复。
+- 命令行工具：`/usr/sbin/ds100-usb status | mode usb2 | mode usb3 | apply`。
 
 ## V1 配置（保留：2026-12-28）
 

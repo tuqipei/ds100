@@ -6,6 +6,6 @@ LUCI_DEPENDS:=+luci-base
 PKG_LICENSE:=GPL-2.0-only
 PKG_MAINTAINER:=tuqipei
 
-include ../../luci.mk
+include $(TOPDIR)/feeds/luci/luci.mk
 
 # call BuildPackage - OpenWrt buildroot signature

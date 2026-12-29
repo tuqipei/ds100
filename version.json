@@ -114,57 +114,65 @@
   "latest_version": "V2",
   "v2": {
     "version": "V2",
+    "base_config": "V1",
     "firmware_only": true,
     "rebuilt_fip": false,
     "fip": "Reuse V1 FIP and V1 BL2; no V2 FIP workflow/build.",
+    "previous_v2_cleaned": true,
+    "source_note": "OpenWrt source replaced by ImmortalWrt (tuqipei/immortalwrt); V1 config/workflows kept unchanged.",
     "firmware_types": [
       {
-        "name": "OpenWrt",
+        "name": "ImmortalWrt",
         "version": "V2",
-        "repo": "tuqipei/openwrt",
+        "repo": "tuqipei/immortalwrt",
         "branch": "ds100-firmware",
-        "ref": "f2d7cd1d92bd16910a14266d4a0973d7780bca83",
-        "luci_repo": "tuqipei/luci",
-        "luci_ref": "8215bbcb3d6238f491239e8bb71ece779f6b83c1",
-        "artifact": "ds100-V2-openwrt-firmware",
-        "workflow": ".github/workflows/build-firmware-v2-openwrt.yml",
+        "ref": "62e85f661a37482d67ae06f1d8fee2621de6b669",
+        "luci_repo": "immortalwrt/luci",
+        "luci_ref": "d350e7c51abb1a82488bc9c90ba65e4c5604e8b9",
+        "packages_repo": "immortalwrt/packages",
+        "packages_ref": "2ae29a3b91592a597af54299b48e99dd47d888fd",
+        "artifact": "ds100-V2-immortalwrt-firmware",
+        "workflow": ".github/workflows/build-firmware-v2-immortalwrt.yml",
         "profile": "256m",
-        "sysupgrade": "DS100_V2_OpenWrt_256m_squashfs-sysupgrade.bin",
-        "sysupgrade_size": 13066510,
-        "sysupgrade_sha256": "3dc9fbd380b6c5a4d1af545bd338b4594aa7e00dffb2d75c15260efc02750daf",
-        "run": 52435833597,
+        "sysupgrade": "DS100_V2_ImmortalWrt_256m_squashfs-sysupgrade.bin",
+        "sysupgrade_size": 15933714,
+        "sysupgrade_sha256": "41ab03ba24767de27cf26ce232e53c81ceae7a4208dc054a4950873be3f929c1",
+        "run": 52501386046,
         "modem": "qmodem",
-        "initramfs": "DS100_V2_OpenWrt_256m_initramfs-kernel.bin",
-        "initramfs_size": 12420952,
-        "initramfs_sha256": "03298919e30c4c631ef65fee64e905ff52384a70d22b9d43042345f4a5d12f7e",
-        "manifest": "DS100_V2_OpenWrt_256m.manifest",
-        "manifest_size": 8334,
-        "manifest_sha256": "6e34970fa5d8c56661a2b738198d05392a73562014d8447a98c2731c91f9b7b0"
+        "initramfs": "DS100_V2_ImmortalWrt_256m_initramfs-kernel.bin",
+        "initramfs_size": 15097712,
+        "initramfs_sha256": "838ce0956fdd5181561bc2a88934b2209a4bc3f11338c3921ec910003781e867",
+        "manifest": "DS100_V2_ImmortalWrt_256m.manifest",
+        "manifest_size": 8678,
+        "manifest_sha256": "803b33267fb9fd4743a390d84cfd2b82e804d047385e684a947460d8f73df2f2",
+        "distribution": "ImmortalWrt SNAPSHOT"
       },
       {
         "name": "FanchmWrt",
         "version": "V2",
         "repo": "tuqipei/fanchmwrt",
         "branch": "ds100-firmware",
-        "ref": "e9dd8a37f3d36b3979b00a1239cbf86509c6ec57",
+        "ref": "56238ccaa8ef6e8e6faa3ee5d565202d3062a2d5",
         "artifact": "ds100-V2-fanchmwrt-firmware",
         "workflow": ".github/workflows/build-firmware-v2-fanchmwrt.yml",
         "profile": "256m",
         "sysupgrade": "DS100_V2_FanchmWrt_256m_squashfs-sysupgrade.bin",
         "sysupgrade_size": 17377556,
-        "sysupgrade_sha256": "6693584f5142d04efa8e0f9ccca1fa46ca4890930279afb41045063b05ceeb4c",
-        "run": 52435836527,
+        "sysupgrade_sha256": "8830c5b6b00b607c04c0295cc63311b25a814763328153c6e044f3ad1ec7e6eb",
+        "run": 52501390839,
         "modem": "qmodem",
         "initramfs": "DS100_V2_FanchmWrt_256m_initramfs-kernel.bin",
-        "initramfs_size": 16292424,
-        "initramfs_sha256": "ec807759c9fd573f17f0e1ebce4a36301036e62a5e8085812086e975956c73ff",
+        "initramfs_size": 16293040,
+        "initramfs_sha256": "1470a19f327f82d646f83008aba0db0968e9375c8c14979d542b7606a8fc8b45",
         "manifest": "DS100_V2_FanchmWrt_256m.manifest",
         "manifest_size": 13439,
-        "manifest_sha256": "bdb5a0bc5bbc7671c4d895dc10a7ff153060bd3224d7e4866df62e494b9b3533"
+        "manifest_sha256": "bdb5a0bc5bbc7671c4d895dc10a7ff153060bd3224d7e4866df62e494b9b3533",
+        "distribution": "FanchmWrt"
       }
     ],
     "source_snapshots": "files-v2/README.md",
     "i18n": {
+      "language_config": "CONFIG_LUCI_LANG_zh_Hans=y",
       "zh_cn_packages": [
         "luci-i18n-base-zh-cn",
         "luci-i18n-firewall-zh-cn",
@@ -175,21 +183,33 @@
       "qmodem_source": "tuqipei/QModem luci/luci-app-qmodem-next/po/zh_Hans/luci-app-qmodem-next.po",
       "ds100_po": "files-v2/luci-app-ds100/po/zh_Hans/ds100.po",
       "ds100_lmo": "/usr/lib/lua/luci/i18n/ds100.zh-cn.lmo",
-      "note": "Final V2 Chinese-enabled builds succeeded; both manifests include all 5 zh-cn language packages and their lmo files exist in rootfs.",
-      "language_config": "CONFIG_LUCI_LANG_zh_Hans=y",
       "built": true,
       "verified": true,
       "build_runs": {
-        "OpenWrt": 52435833597,
-        "FanchmWrt": 52435836527
+        "ImmortalWrt": 52501386046,
+        "FanchmWrt": 52501390839
       }
+    },
+    "usb_mode": {
+      "feature": "USB 3.0 / USB 2.0-only switch on DS100 information page",
+      "config": "ds100.usb.usb2_only",
+      "values": {
+        "0": "USB 3.0",
+        "1": "USB 2.0 only"
+      },
+      "script": "/usr/sbin/ds100-usb",
+      "init": "/etc/init.d/ds100-usb",
+      "hotplug": "/etc/hotplug.d/usb/38-ds100-usb",
+      "default": "USB 3.0",
+      "mechanism": "Write 1/0 to standard Linux USB core disable attribute of SuperSpeed root-hub ports; no kernel module unload is needed.",
+      "note": "Switch resets USB devices; replug may be required when returning to USB 3.0. State persists across reboot."
     },
     "release_notes": "docs/DS100_V2_RELEASE.md",
     "release_url": "https://github.com/tuqipei/ds100-openwrt/releases/tag/ds100-v2-20261229",
     "bundle": {
       "name": "DS100_V2_Firmware_20261229.zip",
-      "size": 59215008,
-      "sha256": "e98a2cbd420295a5305a6a0a2677d72c08fd70b80aeb360af11b77bce41d5b3a",
+      "size": 64766040,
+      "sha256": "436d905f08992af31161073a19c8f06acc76f15be62e3440ec569ed53cecdf00",
       "contains_fip": false
     }
   }

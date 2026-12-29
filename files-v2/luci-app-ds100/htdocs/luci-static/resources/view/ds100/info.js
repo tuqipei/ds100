@@ -2,6 +2,7 @@
 
 'require view';
 'require fs';
+'require ui';
 
 function parseInfo(stdout) {
 	var d = {};
@@ -30,11 +31,15 @@ function row(label, value) {
 
 return view.extend({
 	load: function() {
-		return fs.exec('/usr/sbin/ds100-info');
+		return Promise.all([
+			L.resolveDefault(fs.exec('/usr/sbin/ds100-info'), {}),
+			L.resolveDefault(fs.exec('/usr/sbin/ds100-usb', ['status']), {})
+		]);
 	},
 
-	render: function(res) {
-		var d = parseInfo(res && res.stdout);
+	render: function(results) {
+		var d = parseInfo(results && results[0] && results[0].stdout);
+		var u = parseInfo(results && results[1] && results[1].stdout);
 		var rows = [
 			row(_('Model'), d.MODEL),
 			row(_('Firmware'), d.FIRMWARE),
@@ -46,6 +51,39 @@ return view.extend({
 			row(_('WiFi 2.4G MAC (base+4)'), macOrDash(d.WIFI2G_MAC)),
 			row(_('WiFi 5G MAC (base+5)'), macOrDash(d.WIFI5G_MAC))
 		];
+		var usbMode = u.USB_MODE === 'usb2' ? 'usb2' : 'usb3';
+		var usbPorts = parseInt(u.USB3_PORTS || '0', 10) || 0;
+		var usbText = usbMode === 'usb2'
+			? _('Current USB mode: USB 2.0 only')
+			: _('Current USB mode: USB 3.0');
+		var usbButton = E('button', {
+			'class': 'btn cbi-button cbi-button-action',
+			'type': 'button'
+		}, usbMode === 'usb2' ? _('Switch to USB 3.0') : _('Switch to USB 2.0 only'));
+
+		if (usbPorts > 0) {
+			usbButton.addEventListener('click', function() {
+				usbButton.disabled = true;
+				fs.exec('/usr/sbin/ds100-usb', ['mode', usbMode === 'usb2' ? 'usb3' : 'usb2']).then(function(r) {
+					if (r && r.code === 0) {
+						ui.addNotification(null, E('p', {}, _('USB mode changed. Reconnect USB devices if needed.')), 'info');
+						window.location.reload();
+					} else {
+						var msg = ((r && (r.stderr || r.stdout)) || '').trim() || 'error';
+						ui.addNotification(null, E('p', {}, _('Unable to switch USB mode: %s').format(msg)), 'error');
+						usbButton.disabled = false;
+					}
+				}).catch(function(err) {
+					var msg = (err && err.message) ? err.message : String(err);
+					ui.addNotification(null, E('p', {}, _('Unable to switch USB mode: %s').format(msg)), 'error');
+					usbButton.disabled = false;
+				});
+			});
+		} else {
+			usbButton.disabled = true;
+			usbText += ' — ' + _('USB 3.0 port not found.');
+		}
+
 		return E('div', { 'class': 'cbi-map' }, [
 			E('h2', {}, _('DS100 board information')),
 			E('div', { 'class': 'cbi-map-descr' },
@@ -59,6 +97,13 @@ return view.extend({
 					' | ',
 					E('a', { 'href': L.url('admin/modem/qmodem') }, _('QModem page'))
 				])
+			]),
+			E('fieldset', { 'class': 'cbi-section' }, [
+				E('h3', {}, _('USB mode')),
+				E('div', { 'class': 'cbi-section-descr' },
+					_('USB 3.0 is faster. USB 2.0 can reduce 2.4 GHz Wi-Fi interference. Switching resets USB devices; reconnect them if needed.')),
+				E('p', {}, usbText),
+				E('p', {}, [ usbButton ])
 			])
 		]);
 	},

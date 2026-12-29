@@ -50,3 +50,30 @@ msgstr "无线设置"
 
 msgid "QModem page"
 msgstr "QModem 页面"
+
+msgid "USB mode"
+msgstr "USB 模式"
+
+msgid "USB 3.0 is faster. USB 2.0 can reduce 2.4 GHz Wi-Fi interference. Switching resets USB devices; reconnect them if needed."
+msgstr "USB 3.0 速度更快；USB 2.0 可减少对 2.4G WiFi 的干扰。切换会重置 USB 设备，必要时请重新插拔。"
+
+msgid "Current USB mode: USB 2.0 only"
+msgstr "当前 USB 模式：仅 USB 2.0"
+
+msgid "Current USB mode: USB 3.0"
+msgstr "当前 USB 模式：USB 3.0"
+
+msgid "Switch to USB 3.0"
+msgstr "切换到 USB 3.0"
+
+msgid "Switch to USB 2.0 only"
+msgstr "切换到仅 USB 2.0"
+
+msgid "USB mode changed. Reconnect USB devices if needed."
+msgstr "USB 模式已切换，必要时请重新插拔 USB 设备。"
+
+msgid "Unable to switch USB mode: %s"
+msgstr "无法切换 USB 模式：%s"
+
+msgid "USB 3.0 port not found."
+msgstr "未找到 USB 3.0 端口。"
