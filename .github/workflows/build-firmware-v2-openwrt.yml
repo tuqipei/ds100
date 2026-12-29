@@ -113,6 +113,7 @@ jobs:
           CONFIG_BUSYBOX_CONFIG_MICROCOM=y
           CONFIG_BUSYBOX_CONFIG_FLOCK=y
           CONFIG_PACKAGE_luci=y
+          CONFIG_LUCI_LANG_zh_Hans=y
           CONFIG_PACKAGE_luci-i18n-base-zh-cn=y
           CONFIG_PACKAGE_luci-i18n-firewall-zh-cn=y
           CONFIG_PACKAGE_luci-i18n-package-manager-zh-cn=y
@@ -130,6 +131,7 @@ jobs:
           grep -q '^CONFIG_PACKAGE_ds100=y$' .config
           grep -q '^CONFIG_PACKAGE_qmodem=y$' .config
           grep -q '^CONFIG_PACKAGE_luci-app-qmodem-next=y$' .config
+          grep -q '^CONFIG_LUCI_LANG_zh_Hans=y$' .config
           grep -q '^CONFIG_PACKAGE_luci-app-ds100=y$' .config
           grep -q '^CONFIG_PACKAGE_luci-i18n-ds100-zh-cn=y$' .config
           grep -q '^CONFIG_BUSYBOX_CONFIG_FLOCK=y$' .config
