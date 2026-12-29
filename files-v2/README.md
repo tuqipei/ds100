@@ -26,3 +26,12 @@ V1 的 workflow、源码提交和文件仍保留不动，可继续单独编译�
 V2 固件内置 5 个简体中文语言包：`luci-i18n-base-zh-cn`、`luci-i18n-firewall-zh-cn`、`luci-i18n-package-manager-zh-cn`、`luci-i18n-qmodem-next-zh-cn`、`luci-i18n-ds100-zh-cn`。
 
 `luci-app-ds100` 没有自己的 `po/` 目录，因此词条单独放在 `files-v2/luci-app-ds100/po/zh_Hans/ds100.po`；两个 V2 workflow 在 feeds 步骤把它拷进 `luci-app-ds100/po/zh_Hans/`，由 `luci.mk` 生成 `luci-i18n-ds100-zh-cn`（安装为 `/usr/lib/lua/luci/i18n/ds100.zh-cn.lmo`）。QModem 中文词条随 `tuqipei/QModem` 自带的 `luci/luci-app-qmodem-next/po/zh_Hans/` 一起编译。
+
+## 中文化构建状态
+
+已在 Actions 成功重编两种 V2 固件：OpenWrt run `52435833597`、FanchmWrt run
+`52435836527`。两种镜像均包含 `luci-i18n-base-zh-cn`、`luci-i18n-firewall-zh-cn`、
+`luci-i18n-package-manager-zh-cn`、`luci-i18n-qmodem-next-zh-cn`、
+`luci-i18n-ds100-zh-cn`，并确认 rootfs 中存在 `luci-app-qmodem-next.zh-cn.lmo`
+和 `ds100.zh-cn.lmo`。workflow 设置 `CONFIG_LUCI_LANG_zh_Hans=y`，并在加入
+`ds100.po` 后 touch DS100 Makefile 以强制 feeds 重扫 i18n 包。

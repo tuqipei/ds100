@@ -8,8 +8,8 @@ V2 只编译固件，不编译 FIP。V1 的全部配置和 V1 FIP/BL2 保持不�
 
 | 固件 | Actions | 源码 |
 |---|---|---|
-| OpenWrt V2 | [52319788471](https://github.com/tuqipei/ds100-openwrt/actions/runs/52319788471) | `tuqipei/openwrt@f2d7cd1d92bd16910a14266d4a0973d7780bca83` |
-| FanchmWrt V2 | [52319793363](https://github.com/tuqipei/ds100-openwrt/actions/runs/52319793363) | `tuqipei/fanchmwrt@e9dd8a37f3d36b3979b00a1239cbf86509c6ec57` |
+| OpenWrt V2 | [52435833597](https://github.com/tuqipei/ds100-openwrt/actions/runs/52435833597) | `tuqipei/openwrt@f2d7cd1d92bd16910a14266d4a0973d7780bca83` |
+| FanchmWrt V2 | [52435836527](https://github.com/tuqipei/ds100-openwrt/actions/runs/52435836527) | `tuqipei/fanchmwrt@e9dd8a37f3d36b3979b00a1239cbf86509c6ec57` |
 
 - LuCI（不变）：`8215bbcb3d6238f491239e8bb71ece779f6b83c1`
 - QModem（不变）：`cf4185da37e4b4c55d91508b359baaccb0ed8a86`，版本 `3.4.0_rc3`
@@ -22,16 +22,16 @@ V2 只编译固件，不编译 FIP。V1 的全部配置和 V1 FIP/BL2 保持不�
 
 | 文件 | 大小 | SHA-256 |
 |---|---|---|
-| `DS100_V2_OpenWrt_256m_squashfs-sysupgrade.bin` | 13,046,030 | `e311c924506cbfcc9b2d969b9ec6b673409ffa7399bd544de0829f97c5c05da5` |
-| `DS100_V2_OpenWrt_256m_initramfs-kernel.bin` | 12,403,408 | `9bf8825539ac7b05099986cf59c4bedc67128b89d613268021b85857433cc374` |
+| `DS100_V2_OpenWrt_256m_squashfs-sysupgrade.bin` | 13,066,510 | `3dc9fbd380b6c5a4d1af545bd338b4594aa7e00dffb2d75c15260efc02750daf` |
+| `DS100_V2_OpenWrt_256m_initramfs-kernel.bin` | 12,420,952 | `03298919e30c4c631ef65fee64e905ff52384a70d22b9d43042345f4a5d12f7e` |
 | `DS100_V2_OpenWrt_256m.manifest` | 8,154 | `74877379ae8dddcb6ebedf54e2e391363e30bd17eb0de1abd7507aa9b18c1d54` |
 
 ### FanchmWrt V2
 
 | 文件 | 大小 | SHA-256 |
 |---|---|---|
-| `DS100_V2_FanchmWrt_256m_squashfs-sysupgrade.bin` | 17,377,556 | `5d78617ff9b121b0090f1d90c00d92eb6bf0b08cc3917a37b34a75e17d008bb2` |
-| `DS100_V2_FanchmWrt_256m_initramfs-kernel.bin` | 16,290,320 | `c0d0b3e165d84db847d2af2d2d81063abe887666f5ed384a30cb5511c2ba323f` |
+| `DS100_V2_FanchmWrt_256m_squashfs-sysupgrade.bin` | 17,377,556 | `6693584f5142d04efa8e0f9ccca1fa46ca4890930279afb41045063b05ceeb4c` |
+| `DS100_V2_FanchmWrt_256m_initramfs-kernel.bin` | 16,292,424 | `ec807759c9fd573f17f0e1ebce4a36301036e62a5e8085812086e975956c73ff` |
 | `DS100_V2_FanchmWrt_256m.manifest` | 13,413 | `1554254ec6a4bc8f637318e16b1c58f98a31affa9a81a500d0afd2d174164da6` |
 
 两种 V2 固件都内置 QModem 3.4.0_rc3（`qmodem` + `luci-app-qmodem-next`），
@@ -58,13 +58,18 @@ V2 只编译固件，不编译 FIP。V1 的全部配置和 V1 FIP/BL2 保持不�
 - 语言包名后缀为 `zh-cn`（`luci.mk` 的 `LUCI_LC_ALIAS.zh_Hans=zh-cn`），
   `po` 目录名使用 `zh_Hans`。
 
-> 上述中文语言包已写入两个 V2 workflow；需重新触发 V2 构建后，新固件的
-> manifest 才会包含它们。下表的 SHA-256 仍对应补中文之前那次成功构建。
+> 2026-12-29 已用中文化后的 V2 workflow 重新构建并成功：OpenWrt run
+> `52435833597`、FanchmWrt run `52435836527`。以下构建和 SHA-256 都是含全部
+> 5 个中文语言包的固件。
+> 
+> 构建要点：workflow 必须设置 `CONFIG_LUCI_LANG_zh_Hans=y`（否则显式中文包
+> 配置会被 defconfig 丢弃）；新增 `ds100.po` 后需 `touch` 对应 `luci-app-ds100/Makefile`
+> 再 `./scripts/feeds update -i -a`，否则 `feeds/luci.index` 找不到新 i18n 包。
 
 ## V2 固件完整包（不含 FIP）
 
-- `DS100_V2_Firmware_20261229.zip`，59,177,206 字节；SHA-256
-  `af0b57b51cb908d88c0098dd0bf3f5d0561d3c8f4b2dcda7a48c7320fc866eac`
+- `DS100_V2_Firmware_20261229.zip`，59,215,008 字节；SHA-256
+  `e98a2cbd420295a5305a6a0a2677d72c08fd70b80aeb360af11b77bce41d5b3a`
 - 包内包含两种 V2 固件（sysupgrade/initramfs/manifest/packages）、bdinfo 和
   README-刷机说明；**不含 FIP/BL2**，请从 V1 Release 获取 V1 FIP/BL2。
 

@@ -27,26 +27,32 @@ V2 使用独立的两个 firmware workflow；**不新建 FIP workflow，不重�
 
 V2 固件发布页：<https://github.com/tuqipei/ds100-openwrt/releases/tag/ds100-v2-20261229>
 V2 只含固件（不含 FIP）；FIP/BL2 继续使用 V1 Release。
-完整包 `DS100_V2_Firmware_20261229.zip`：59,177,206 字节；SHA-256
-`af0b57b51cb908d88c0098dd0bf3f5d0561d3c8f4b2dcda7a48c7320fc866eac`。
+完整包 `DS100_V2_Firmware_20261229.zip`：59,215,008 字节；SHA-256
+`e98a2cbd420295a5305a6a0a2677d72c08fd70b80aeb360af11b77bce41d5b3a`。
 
-### V2 构建结果（已成功）
+### V2 构建结果（中文化重建，已成功）
 
-- Build DS100 V2 OpenWrt Firmware：run `52319788471`（成功）
+- Build DS100 V2 OpenWrt Firmware：run `52435833597`（成功）
   - `DS100_V2_OpenWrt_256m_squashfs-sysupgrade.bin`
-  - 13,046,030 字节；SHA-256 `e311c924506cbfcc9b2d969b9ec6b673409ffa7399bd544de0829f97c5c05da5`
-  - initramfs：12,403,408 字节；SHA-256 `9bf8825539ac7b05099986cf59c4bedc67128b89d613268021b85857433cc374`
-- Build DS100 V2 FanchmWrt Firmware：run `52319793363`（成功）
+  - 13,066,510 字节；SHA-256 `3dc9fbd380b6c5a4d1af545bd338b4594aa7e00dffb2d75c15260efc02750daf`
+  - initramfs：12,420,952 字节；SHA-256 `03298919e30c4c631ef65fee64e905ff52384a70d22b9d43042345f4a5d12f7e`
+- Build DS100 V2 FanchmWrt Firmware：run `52435836527`（成功）
   - `DS100_V2_FanchmWrt_256m_squashfs-sysupgrade.bin`
-  - 17,377,556 字节；SHA-256 `5d78617ff9b121b0090f1d90c00d92eb6bf0b08cc3917a37b34a75e17d008bb2`
-  - initramfs：16,290,320 字节；SHA-256 `c0d0b3e165d84db847d2af2d2d81063abe887666f5ed384a30cb5511c2ba323f`
+  - 17,377,556 字节；SHA-256 `6693584f5142d04efa8e0f9ccca1fa46ca4890930279afb41045063b05ceeb4c`
+  - initramfs：16,292,424 字节；SHA-256 `ec807759c9fd573f17f0e1ebce4a36301036e62a5e8085812086e975956c73ff`
 - 两种 V2 固件都已包含 QModem 3.4.0_rc3（`qmodem` + `luci-app-qmodem-next`），不再包含 `luci-app-5gmodem`；镜像内 `/etc/ds100-release=V2`。
 - V2 仍只有 256m profile，配 V1 FIP 的 230m 布局；不重建 FIP。
+- 中文化构建已确认：两种镜像都包含 5 个 `zh-cn` 语言包及对应 `.lmo`（`base`、`firewall`、`package-manager`、`luci-app-qmodem-next`、`ds100`）；`luci-app-qmodem-next.zh-cn.lmo` 和 `ds100.zh-cn.lmo` 已实际存在于 rootfs。
 
 ### V2 中文语言包
 
 两个 V2 workflow 的 `.config` 都选中以下简体中文语言包，并在 Collect 步骤用
 manifest 断言确认已打进固件：
+
+两个 workflow 同时设置 `CONFIG_LUCI_LANG_zh_Hans=y`；没有该总开关，`luci.mk` 的
+各应用中文包在 `make defconfig` 后会被丢弃。新增 `ds100.po` 后还要
+`touch luci-app-ds100/Makefile` 再执行 `feeds update -i -a`，强制重扫 feeds 包索引，
+否则 `feeds/luci.index` 不会出现新生成的 `luci-i18n-ds100-zh-cn`。
 
 | 语言包 | 覆盖界面 |
 |---|---|

@@ -1,13 +1,39 @@
 # Dinstar DS100 更新记录
 
-更新日期：2026-12-28（Asia/Shanghai）
+更新日期：2026-12-29（Asia/Shanghai）
 
-当前版本：**V1（FIP V1 + OpenWrt V1 + FanchmWrt V1）**
+当前版本：**V2（仅固件；V1 FIP 与 V1 配置保留）**
 
 发布页：<https://github.com/tuqipei/ds100-openwrt/releases/tag/ds100-v1-20261228>
 
 > 本仓库已重新编号为 V1，只保留当前版本；V1 以前的旧参数、旧文档、
 > 旧 workflow 已删除。
+
+## V2 — 中文语言包构建成功（2026-12-29）
+
+- 两个 V2 firmware workflow 已重新触发并成功：
+  - OpenWrt：run `52435833597`
+  - FanchmWrt：run `52435836527`
+- 两种固件 manifest 均确认已安装 5 个中文包：`luci-i18n-base-zh-cn`、
+  `luci-i18n-firewall-zh-cn`、`luci-i18n-package-manager-zh-cn`、
+  `luci-i18n-qmodem-next-zh-cn`、`luci-i18n-ds100-zh-cn`；rootfs 已确认包含
+  `luci-app-qmodem-next.zh-cn.lmo` 和 `ds100.zh-cn.lmo`。
+- 修复中文化构建：V2 workflow `.config` 必须设置 `CONFIG_LUCI_LANG_zh_Hans=y`，
+  否则显式中文包配置会被 defconfig 丢弃；加入 `ds100.po` 后需 touch DS100
+  Makefile 再 `feeds update -i -a`，强制 feeds 重扫包索引。
+- 中文化后的固件：
+  - OpenWrt sysupgrade：13,066,510 字节，SHA-256
+    `3dc9fbd380b6c5a4d1af545bd338b4594aa7e00dffb2d75c15260efc02750daf`；
+    initramfs：12,420,952 字节，SHA-256
+    `03298919e30c4c631ef65fee64e905ff52384a70d22b9d43042345f4a5d12f7e`
+  - FanchmWrt sysupgrade：17,377,556 字节，SHA-256
+    `6693584f5142d04efa8e0f9ccca1fa46ca4890930279afb41045063b05ceeb4c`；
+    initramfs：16,292,424 字节，SHA-256
+    `ec807759c9fd573f17f0e1ebce4a36301036e62a5e8085812086e975956c73ff`
+  - V2 完整包 `DS100_V2_Firmware_20261229.zip`：59,215,008 字节，SHA-256
+    `e98a2cbd420295a5305a6a0a2677d72c08fd70b80aeb360af11b77bce41d5b3a`。
+- 仍只编译固件；V2 没有 FIP 构建，继续使用 V1 FIP/BL2。
+- V1 workflow、V1 源码提交和 V1 构建产物保持不动。
 
 ## V2 — 中文化补齐：QModem + DS100 信息页（2026-12-29）
 
@@ -23,8 +49,7 @@
   workflow 的 feeds 步骤把它拷进 `luci-app-ds100/po/zh_Hans/`；由 `luci.mk`
   生成 `luci-i18n-ds100-zh-cn`，安装为
   `/usr/lib/lua/luci/i18n/ds100.zh-cn.lmo`。
-- 只改 V2 workflow 与快照/文档，V1 未动；需在 Actions 重新手动触发两个 V2
-  workflow 才能生成带中文的固件。
+- 只改 V2 workflow 与快照/文档，V1 未动；已重新触发两个 V2 workflow 并成功（见上节）。
 
 ## V2 — 新建仅固件构建，跳过 FIP（2026-12-29）
 

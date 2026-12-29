@@ -130,10 +130,16 @@
         "workflow": ".github/workflows/build-firmware-v2-openwrt.yml",
         "profile": "256m",
         "sysupgrade": "DS100_V2_OpenWrt_256m_squashfs-sysupgrade.bin",
-        "sysupgrade_size": 13046030,
-        "sysupgrade_sha256": "e311c924506cbfcc9b2d969b9ec6b673409ffa7399bd544de0829f97c5c05da5",
-        "run": 52319788471,
-        "modem": "qmodem"
+        "sysupgrade_size": 13066510,
+        "sysupgrade_sha256": "3dc9fbd380b6c5a4d1af545bd338b4594aa7e00dffb2d75c15260efc02750daf",
+        "run": 52435833597,
+        "modem": "qmodem",
+        "initramfs": "DS100_V2_OpenWrt_256m_initramfs-kernel.bin",
+        "initramfs_size": 12420952,
+        "initramfs_sha256": "03298919e30c4c631ef65fee64e905ff52384a70d22b9d43042345f4a5d12f7e",
+        "manifest": "DS100_V2_OpenWrt_256m.manifest",
+        "manifest_size": 8334,
+        "manifest_sha256": "6e34970fa5d8c56661a2b738198d05392a73562014d8447a98c2731c91f9b7b0"
       },
       {
         "name": "FanchmWrt",
@@ -146,9 +152,15 @@
         "profile": "256m",
         "sysupgrade": "DS100_V2_FanchmWrt_256m_squashfs-sysupgrade.bin",
         "sysupgrade_size": 17377556,
-        "sysupgrade_sha256": "5d78617ff9b121b0090f1d90c00d92eb6bf0b08cc3917a37b34a75e17d008bb2",
-        "run": 52319793363,
-        "modem": "qmodem"
+        "sysupgrade_sha256": "6693584f5142d04efa8e0f9ccca1fa46ca4890930279afb41045063b05ceeb4c",
+        "run": 52435836527,
+        "modem": "qmodem",
+        "initramfs": "DS100_V2_FanchmWrt_256m_initramfs-kernel.bin",
+        "initramfs_size": 16292424,
+        "initramfs_sha256": "ec807759c9fd573f17f0e1ebce4a36301036e62a5e8085812086e975956c73ff",
+        "manifest": "DS100_V2_FanchmWrt_256m.manifest",
+        "manifest_size": 13439,
+        "manifest_sha256": "bdb5a0bc5bbc7671c4d895dc10a7ff153060bd3224d7e4866df62e494b9b3533"
       }
     ],
     "source_snapshots": "files-v2/README.md",
@@ -163,14 +175,21 @@
       "qmodem_source": "tuqipei/QModem luci/luci-app-qmodem-next/po/zh_Hans/luci-app-qmodem-next.po",
       "ds100_po": "files-v2/luci-app-ds100/po/zh_Hans/ds100.po",
       "ds100_lmo": "/usr/lib/lua/luci/i18n/ds100.zh-cn.lmo",
-      "note": "V2 workflows copy files-v2/luci-app-ds100/po/zh_Hans/ds100.po into luci-app-ds100/po/zh_Hans/ before building; rebuild V2 to include these packages."
+      "note": "Final V2 Chinese-enabled builds succeeded; both manifests include all 5 zh-cn language packages and their lmo files exist in rootfs.",
+      "language_config": "CONFIG_LUCI_LANG_zh_Hans=y",
+      "built": true,
+      "verified": true,
+      "build_runs": {
+        "OpenWrt": 52435833597,
+        "FanchmWrt": 52435836527
+      }
     },
     "release_notes": "docs/DS100_V2_RELEASE.md",
     "release_url": "https://github.com/tuqipei/ds100-openwrt/releases/tag/ds100-v2-20261229",
     "bundle": {
       "name": "DS100_V2_Firmware_20261229.zip",
-      "size": 59177206,
-      "sha256": "af0b57b51cb908d88c0098dd0bf3f5d0561d3c8f4b2dcda7a48c7320fc866eac",
+      "size": 59215008,
+      "sha256": "e98a2cbd420295a5305a6a0a2677d72c08fd70b80aeb360af11b77bce41d5b3a",
       "contains_fip": false
     }
   }
