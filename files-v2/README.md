@@ -4,7 +4,7 @@
 
 | 目录 | 对应源码 |
 |---|---|
-| `immortalwrt/` | `tuqipei/immortalwrt` 分支 `ds100-firmware` @ `090a1f930cbdcfd8774f9d891c97e26011cdd8b1` |
+| `immortalwrt/` | `tuqipei/immortalwrt` 分支 `ds100-firmware` @ `52978c90e6d0e4168a5730ff88362919181ef765` |
 | `luci-app-ds100/` | DS100 信息页、USB 3.0 ↔ 2.0 切换、中文词条（同时已在 ImmortalWrt 源码树中） |
 | `bl-mt798x-dhcpd/` | `tuqipei/bl-mt798x-dhcpd` 分支 `ds100-fip` @ `9584f573d0bc98e7fd72876f50f4194dd49fce9e`；`variants/` 含三个单键 DTS |
 
@@ -20,6 +20,7 @@
 - 简体中文：`CONFIG_LUCI_LANG_zh_Hans=y`，5 个中文包（base、firewall、package-manager、qmodem-next、ds100）。
 - USB 模式切换、256m profile、MAC 规则与布局沿用上一版。
 - 2026-12-29 的 V2 发布早于 qfirehose；下一次重编固件按版本规则应为 V3。
+- `target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts` 的 `button-wps` 已按硬件确认改为 `GPIO_ACTIVE_LOW`（qfirehose commit `090a1f93…` 之后的新 commit `52978c90…`）；这是源码修正，未重新编译固件。
 
 ## FIP / U-Boot 改动（V3 reset / V4 wps / V5 mesh）
 

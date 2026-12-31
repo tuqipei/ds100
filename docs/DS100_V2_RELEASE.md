@@ -8,13 +8,13 @@
 
 | 输入 | 固定位置 |
 |---|---|
-| ImmortalWrt | `tuqipei/immortalwrt` 分支 `ds100-firmware`，commit `090a1f930cbdcfd8774f9d891c97e26011cdd8b1` |
+| ImmortalWrt | `tuqipei/immortalwrt` 分支 `ds100-firmware`，commit `52978c90e6d0e4168a5730ff88362919181ef765`（在 qfirehose commit 之后修正 WPS 为低有效） |
 | LuCI feed | `immortalwrt/luci@d350e7c51abb1a82488bc9c90ba65e4c5604e8b9` |
 | Packages feed | `immortalwrt/packages@2ae29a3b91592a597af54299b48e99dd47d888fd` |
 | QModem | `tuqipei/QModem@cf4185da37e4b4c55d91508b359baaccb0ed8a86`，`3.4.0_rc3`，`qmodem` + `luci-app-qmodem-next` |
 | qfirehose | 固定在 ImmortalWrt 源码 `package/qfirehose/` 中，`1.4.17-r1` |
 
-本次 ImmortalWrt 提交相对上一版 `62e85f66…` 只增加了 qfirehose 支持：新增 `package/qfirehose/`（源码快照来自 `tuqipei/qfirehose@81b09648e8a9`，C 源码对应安全版本 `nippynetworks/qfirehose@fbbb4feeea19c265a1ed01d5eedf72e33974bac5`），并在 `target/linux/mediatek/image/filogic.mk` 的 DS100 设备包列表加入 `qfirehose`。其余 DS100 支持、QModem、中文 UI、USB 3.0 ↔ 2.0 切换、MAC 规则和分区布局沿用上一版。
+`090a1f93…` 相对上一版 `62e85f66…` 增加 qfirehose 支持：新增 `package/qfirehose/`（源码快照来自 `tuqipei/qfirehose@81b09648e8a9`，C 源码对应安全版本 `nippynetworks/qfirehose@fbbb4feeea19c265a1ed01d5eedf72e33974bac5`），并在 `target/linux/mediatek/image/filogic.mk` 的 DS100 设备包列表加入 `qfirehose`。其余 DS100 支持、QModem、中文 UI、USB 3.0 ↔ 2.0 切换、MAC 规则和分区布局沿用上一版。之后 `52978c90…` 按硬件确认把所有按键改为低有效，把 Linux DTS 的 `button-wps` 修正为 `GPIO_ACTIVE_LOW`；当前 workflow 已 pin 到该提交。**本次只修正源码和固定引用，未重新编译固件。**
 
 ## workflow 与产物
 
@@ -37,7 +37,7 @@ workflow 会断言：
 
 日志另存为 `ds100-V2-immortalwrt-build-log-<run_number>`。
 
-> 当前 GitHub Release `ds100-v2-20261229` 的 ImmortalWrt 二进制是接入 qfirehose 之前构建的，不含 qfirehose；该 Release 还含有已移除的 FanchmWrt 旧资产。下一次带 qfirehose 的固件重编应按规则升为 **V3**，不能继续用 V2 发布新二进制。
+> 当前 GitHub Release `ds100-v2-20261229` 的 ImmortalWrt 二进制是接入 qfirehose 和按键极性修正之前构建的，不含 qfirehose，且旧 DTS 把 WPS 记为高有效；该 Release 还含有已移除的 FanchmWrt 旧资产。下一次用修正后源码重编的固件应按规则升为 **V3**，不能继续用 V2 发布新二进制。
 
 ## qfirehose 使用与风险
 

@@ -10,7 +10,7 @@ env:
   DS100_VERSION: V2
   OPENWRT_REPO: tuqipei/immortalwrt
   # V2 source commit (includes DS100 qfirehose support)
-  OPENWRT_REF: 090a1f930cbdcfd8774f9d891c97e26011cdd8b1
+  OPENWRT_REF: 52978c90e6d0e4168a5730ff88362919181ef765
   QMODEM_REPO: tuqipei/QModem
   QMODEM_REF: cf4185da37e4b4c55d91508b359baaccb0ed8a86
   LUCI_REPO: immortalwrt/luci

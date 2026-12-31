@@ -11,6 +11,7 @@
 - **FIP 版本按顺序递增**：旧 V1 → V2（已撤回）→ 本次 **V3 reset**、**V4 wps**、**V5 mesh**。下一次重新编译 FIP 必须从 **V6** 开始。
 - **固件独立编号**：当前已发布 V2 不变；下一次重编固件应升为 **V3**（不可再用 V2 发布新二进制）。
 - 基础 U-Boot 源分支 `tuqipei/bl-mt798x-dhcpd:ds100-fip` 新 commit：`9584f573d0bc98e7fd72876f50f4194dd49fce9e`（父 `ce7abae9cd87d241da0fa81eaf45dda930dee234`），修正两份 `mt7981-ds100.dts` 的 WPS 键为 PIO0 `GPIO_ACTIVE_LOW`（`0x0b 0x00 0x01`）。
+- 同步修正 Linux DTS：`tuqipei/immortalwrt:ds100-firmware` 新 commit `52978c90e6d0e4168a5730ff88362919181ef765`（父 `090a1f93…`）把 `mt7981b-dinstar-ds100-256m.dts` 的 `button-wps` 改为 `GPIO_ACTIVE_LOW`；workflow 的 `OPENWRT_REF` 已更新。本次只改源码/固定引用，**未重新编译或发布固件二进制**；下一次固件重编按规则为 V3。
 - 原始固件/Linux DTS 只定义 reset（PIO1）与 wps（PIO0，原记录高有效）；无独立 mesh GPIO 资料。按最新确认全部低有效，故 `mesh` 变体将同一 WPS/MESH 物理键（PIO0，低有效）标为 `mesh`、键码 `BTN_9=0x109`；若存在独立 mesh GPIO 需另行提供引脚。
 
 ### 三个单键变体（每个 FIP 只含一个 `gpio-keys` 子节点）

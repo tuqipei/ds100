@@ -32,7 +32,7 @@
 
 | 输入 | 固定位置 |
 |---|---|
-| ImmortalWrt 基础源码 | `tuqipei/immortalwrt` 分支 `ds100-firmware`，commit `090a1f930cbdcfd8774f9d891c97e26011cdd8b1` |
+| ImmortalWrt 基础源码 | `tuqipei/immortalwrt` 分支 `ds100-firmware`，commit `52978c90e6d0e4168a5730ff88362919181ef765`（已修正 WPS 为低有效） |
 | LuCI feed | `immortalwrt/luci@d350e7c51abb1a82488bc9c90ba65e4c5604e8b9` |
 | Packages feed | `immortalwrt/packages@2ae29a3b91592a597af54299b48e99dd47d888fd` |
 | 5G/QModem | `tuqipei/QModem@cf4185da37e4b4c55d91508b359baaccb0ed8a86`，`3.4.0_rc3`，选择 `qmodem` + `luci-app-qmodem-next` |
@@ -76,7 +76,7 @@ qfirehose -f /tmp/qfirehose-fw/
 - 上游 v1.4.11 存在变砖风险，本包固定为 1.4.17 源码。
 - qfirehose 是第三方专有工具；源码和注意事项见 `files-v2/immortalwrt/package/qfirehose/`。
 
-2026-12-29 的 V2 release 早于 qfirehose 接入，不含 qfirehose；下一次重编固件按规则应升为 V3。
+2026-12-29 的 V2 release 早于 qfirehose 接入和本次按键极性修正，不含 qfirehose，旧 DTS 仍记录 WPS 高有效；下一次用当前固定源码重编固件按规则应升为 V3，不能再用 V2 命名。
 
 ## 2. FIP V3 reset / V4 wps / V5 mesh（按键进入 U-Boot Web）
 
@@ -125,7 +125,7 @@ qfirehose -f /tmp/qfirehose-fw/
 
 | 组件 | 仓库 | 分支 | commit |
 |---|---|---|---|
-| ImmortalWrt（V2 固件） | `tuqipei/immortalwrt` | `ds100-firmware` | `090a1f930cbdcfd8774f9d891c97e26011cdd8b1` |
+| ImmortalWrt（下一次重编用） | `tuqipei/immortalwrt` | `ds100-firmware` | `52978c90e6d0e4168a5730ff88362919181ef765` |
 | QModem | `tuqipei/QModem` | `main` | `cf4185da37e4b4c55d91508b359baaccb0ed8a86` |
 | LuCI feed | `immortalwrt/luci` | — | `d350e7c51abb1a82488bc9c90ba65e4c5604e8b9` |
 | Packages feed | `immortalwrt/packages` | — | `2ae29a3b91592a597af54299b48e99dd47d888fd` |

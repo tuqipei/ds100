@@ -20,7 +20,7 @@
       "next_rebuild_version": "V3",
       "repo": "tuqipei/immortalwrt",
       "branch": "ds100-firmware",
-      "ref": "090a1f930cbdcfd8774f9d891c97e26011cdd8b1",
+      "ref": "52978c90e6d0e4168a5730ff88362919181ef765",
       "base_commit_before_qfirehose": "62e85f661a37482d67ae06f1d8fee2621de6b669",
       "luci_repo": "immortalwrt/luci",
       "luci_ref": "d350e7c51abb1a82488bc9c90ba65e4c5604e8b9",
@@ -79,7 +79,8 @@
         "contains_qfirehose": false,
         "historical": true,
         "note": "Published before qfirehose support was added. The next rebuilt firmware must be versioned V3 (do not publish new binaries as V2)."
-      }
+      },
+      "previous_ref_before_polarity_fix": "090a1f930cbdcfd8774f9d891c97e26011cdd8b1"
     }
   ],
   "version_policy": {
