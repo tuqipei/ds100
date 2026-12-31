@@ -5,7 +5,7 @@
 	interrupt-parent = <0x01>;
 	#address-cells = <0x01>;
 	#size-cells = <0x01>;
-	model = "Dinstar DS100 V4 (128/256MiB SPI-NAND)";
+	model = "Dinstar DS100 V4 (128/256MiB SPI-NAND) FIP V13";
 
 	cpus {
 		#address-cells = <0x01>;
@@ -63,13 +63,13 @@
 		reset {
 			label = "reset";
 			linux,code = <0x198>; /* KEY_RESTART */
-			gpios = <0x0b 0x01 0x01>; /* &pio 1 GPIO_ACTIVE_LOW; Linux phandle 0x0d -> U-Boot 0x0b */
+			gpios = <0x0d 0x01 0x01>;
 		};
 
 		wps {
 			label = "wps";
 			linux,code = <0x211>; /* KEY_WPS_BUTTON */
-			gpios = <0x0b 0x00 0x00>; /* &pio 0 GPIO_ACTIVE_HIGH; Linux phandle 0x0d -> U-Boot 0x0b */
+			gpios = <0x0d 0x00 0x00>;
 		};
 	};
 
@@ -159,7 +159,7 @@
 		gpio-controller {
 			gpio-controller;
 			#gpio-cells = <0x02>;
-			phandle = <0x0b>;
+			phandle = <0x0d>;
 		};
 
 		spi0-pins-func-1 {
@@ -311,7 +311,7 @@
 		mediatek,gmac-id = <0x00>;
 		phy-mode = "2500base-x";
 		mediatek,switch = "mt7531";
-		reset-gpios = <0x0b 0x27 0x00>;
+		reset-gpios = <0x0d 0x27 0x00>;
 
 		fixed-link {
 			speed = <0x9c4>;

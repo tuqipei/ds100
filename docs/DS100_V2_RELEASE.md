@@ -58,9 +58,9 @@ qfirehose -f /tmp/qfirehose-fw/
 
 ## 设备与刷写约束
 
-- 仅适用于 **256 MiB NAND** 的 DS100；V2 只有 `256m` profile，配合当前单个 FIP **V12**（用户指定原厂 reset/wps 节点 + glbtn 无条件 reset/wps 兜底，同包 BL2）的 **`230m` 布局**（布局定义沿用 FIP V1）。
+- 仅适用于 **256 MiB NAND** 的 DS100；V2 只有 `256m` profile，配合当前单个 FIP **V13**（用户 reset/wps 片段原样、phandle 0x0d；glbtn 无条件 reset/wps 兜底；型号显示 FIP V13；同包 BL2）的 **`230m` 布局**（布局定义沿用 FIP V1）。
 - 不使用 `120m` 布局的固件（不存在匹配的 V2 固件），不在 128 MiB NAND 上使用 V2 固件。
-- V2 固件不构建 FIP/BL2；按键 FIP/BL2 由 `build-fip.yml` 单独维护，当前为一个 FIP **V12**：含用户指定的原厂 `reset`（PIO1 低有效）与 `wps`（PIO0 高有效）两节点；`cmd/glbtn.c` 无条件预置 reset+wps 硬件检查项，旧 env 不再能屏蔽恢复键。
-- 固件与 FIP 版本独立、逐次递增：已发布固件 V2，下一次重新编译发布新固件时应升为 **V3**；FIP 当前 V12，下一次重编从 **V13** 开始（V2、V3–V5、V9、V11 已撤回，V6–V8/V10 未发布，旧号不复用）。
+- V2 固件不构建 FIP/BL2；按键 FIP/BL2 由 `build-fip.yml` 单独维护，当前为一个 FIP **V13**：含用户片段原样的 `reset`（PIO1 低有效、gpios 0x0d 01 01）与 `wps`（PIO0 高有效、gpios 0x0d 00 00）两节点；U-Boot gpio-controller phandle 改为 0x0d；`cmd/glbtn.c` 无条件预置 reset+wps 硬件检查项，旧 env 不再能屏蔽恢复键。型号显示 `FIP V13`，以后随版本同步改。
+- 固件与 FIP 版本独立、逐次递增：已发布固件 V2，下一次重新编译发布新固件时应升为 **V3**；FIP 当前 V13，下一次重编从 **V14** 开始（V2、V3–V5、V9、V11、V12 已撤回，V6–V8/V10 未发布，旧号不复用）。
 - 首次启动后默认 root 密码为 `root`，请立即修改。
 - 当前仓库不发布或重新构建 FanchmWrt/OpenWrt；旧 Release 中的相应资产仅归档，不再支持。

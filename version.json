@@ -7,7 +7,7 @@
   "latest_version": "V2",
   "maintained": [
     "ImmortalWrt V2 firmware with QModem and qfirehose",
-    "FIP V12: one FIP containing original DS100 reset (active-low) and wps (active-high) nodes, with unconditional glbtn reset/wps fallback"
+    "FIP V13: one FIP embedding user reset/wps snippet verbatim (phandle 0x0d, reset active-low, wps active-high), glbtn unconditional reset/wps fallback, model displays FIP V13"
   ],
   "removed_targets": [
     "FanchmWrt",
@@ -98,47 +98,52 @@
     ],
     "fip_sequence": [
       "V1 (old FIP)",
-      "V2/V3/V4/V5/V9 (withdrawn, failed real-hardware attempts)",
-      "V6/V7/V8 (separately built, unreleased)",
-      "V10 (unreleased intermediate without synced glbtn)",
-      "V11 (withdrawn: reference 360T7 reset-button/mesh-button active-low nodes, replaced by user-requested original reset/wps nodes)",
-      "V12 (current: original reset/wps nodes + unconditional reset/wps glbtn fallback)",
-      "V13 (next rebuild)"
+      "V2/V3/V4/V5/V9/V11/V12 (withdrawn)",
+      "V6/V7/V8 (built separately, unreleased)",
+      "V10 (unreleased intermediate)",
+      "V13 (current: verbatim user reset/wps nodes at phandle 0x0d + glbtn fallback + FIP V13 in model)",
+      "V14 (next rebuild)"
     ]
   },
   "fip": {
-    "version": "V12",
+    "version": "V13",
     "single_file": true,
-    "next_version": "V13",
+    "next_version": "V14",
     "supports_physical_buttons": [
       "reset",
       "wps/mesh (software label wps)"
     ],
     "repo": "tuqipei/bl-mt798x-dhcpd",
     "branch": "ds100-fip",
-    "ref": "a205ef630f1f6038e3b739a8fe847a6775e5d02f",
-    "previous_ref": "37e810a07177096fdafc8d49160d8cec73c6028c",
+    "ref": "9454e01efbd22f3fbbbf64ed9d66776ee626ba2c",
+    "previous_ref": "a205ef630f1f6038e3b739a8fe847a6775e5d02f",
     "workflow": ".github/workflows/build-fip.yml",
-    "artifact": "ds100-V12-fip",
-    "file": "DS100_V12_fip-mt7981_ds100_SP2-Yuzhii-dhcpd-fixed-parts-multi-layout_md5-73ab4f8b012c6c6077b31c5505b99589.bin",
-    "size": 986192,
-    "md5": "73ab4f8b012c6c6077b31c5505b99589",
-    "sha256": "6fcdb78b96b6d33afdb3454043f8b41f162c41fc5030e76ca8f67a8190dd4038",
+    "artifact": "ds100-V13-fip",
+    "file": "DS100_V13_fip-mt7981_ds100_SP2-Yuzhii-dhcpd-fixed-parts-multi-layout_md5-5dd1846af2632a6a744662c28d56f9f5.bin",
+    "size": 986208,
+    "md5": "5dd1846af2632a6a744662c28d56f9f5",
+    "sha256": "6510591ef34ad8bce8efec56cc8bcb154b19b26e7803f8737472fc83e10813bb",
     "bl2": {
-      "file": "DS100_V12_bl2-mt7981_ds100_SP2.bin",
+      "file": "DS100_V13_bl2-mt7981_ds100_SP2.bin",
       "size": 172544,
-      "md5": "83bade0e13be64803396874d2a839eae",
-      "sha256": "255f60c9935172a7f51f05f80489cc63544963fa995b85387da4f219a1959eef"
+      "md5": "06b9a65d7c16a6076b591b1d51d443e8",
+      "sha256": "e43ac46ca05715b8d86fcb7c809f8f5804c66e32cd16082bde0d1d35b7912dc7"
     },
-    "u_boot_size": 944352,
-    "u_boot_dtb_size": 11920,
+    "u_boot_size": 944368,
+    "u_boot_dtb_size": 11928,
     "bootph_all": true,
-    "user_requested_original_nodes": {
+    "model": "Dinstar DS100 V4 (128/256MiB SPI-NAND) FIP V13",
+    "visible_version_policy": "The U-Boot model string includes FIP Vxx. Bump it together with the FIP version on every rebuild (next: FIP V14). Keep hardware identity Dinstar DS100 V4, RAM 256 MiB and MTD layout 230m.",
+    "target": {
+      "board": "Dinstar DS100 V4 (128/256MiB SPI-NAND)",
+      "ram_mib": 256,
+      "mtd_layout": "230m"
+    },
+    "user_reset_wps_snippet_verbatim": {
       "reset": {
         "label": "reset",
         "linux_code": "0x198",
-        "gpios_original_linux": "0x0d 0x01 0x01",
-        "gpios_u_boot": "0x0b 0x01 0x01",
+        "gpios": "0x0d 0x01 0x01",
         "pio": 1,
         "flags": 1,
         "active": "low"
@@ -146,13 +151,12 @@
       "wps": {
         "label": "wps",
         "linux_code": "0x211",
-        "gpios_original_linux": "0x0d 0x00 0x00",
-        "gpios_u_boot": "0x0b 0x00 0x00",
+        "gpios": "0x0d 0x00 0x00",
         "pio": 0,
         "flags": 0,
         "active": "high"
       },
-      "phandle_note": "Linux original pio phandle is 0x0d; DS100 U-Boot GPIO controller child phandle is 0x0b. Labels, codes, pins and polarity are unchanged; only the phandle is translated."
+      "note": "The user snippet is embedded verbatim, including phandle 0x0d. U-Boot gpio-controller phandle was reassigned from 0x0b to 0x0d; existing reset-gpios was updated to <0x0d 0x27 0x00>. Compile succeeds and decoded DTB confirms phandle 0x0d is the GPIO controller."
     },
     "glbtn_fallback": {
       "source": "uboot-mtk-20250711/cmd/glbtn.c",
@@ -163,7 +167,7 @@
       "independent_of_saved_glbtn_key": true,
       "env_labels_appended": true,
       "help_string": "DS100 always checks the hardware reset and wps keys as a fallback.",
-      "note": "Ported from the known-working 360T7 FIP reset-always fallback idea and adapted to the original DS100 reset/wps labels; stale glbtn_key (even none) cannot suppress them."
+      "note": "Adapted from known-working 360T7 FIP reset-always fallback to the original DS100 reset/wps labels; stale glbtn_key (even none) cannot suppress them."
     },
     "withdrawn": [
       {
@@ -173,10 +177,11 @@
           "V4",
           "V5",
           "V9",
-          "V11"
+          "V11",
+          "V12"
         ],
         "status": "withdrawn",
-        "reason": "Superseded failed/incorrect key layouts or old env-only glbtn; releases/tags/assets removed; numbers never reused."
+        "reason": "Wrong/old key logic or user asked exact snippet; releases/tags/assets removed; numbers never reused."
       },
       {
         "versions": [
@@ -190,8 +195,7 @@
         "versions": [
           "V10"
         ],
-        "status": "unreleased-intermediate",
-        "reason": "glbtn.c not yet synced to build tree."
+        "status": "unreleased-intermediate"
       }
     ],
     "web_failsafe": {
@@ -220,7 +224,7 @@
       "new_glbtn_fallback_string_present_in_u_boot": true
     },
     "published_release": {
-      "tag": "ds100-fip-v12-20261231",
+      "tag": "ds100-fip-v13-20261231",
       "status": "released"
     }
   },

@@ -1,4 +1,4 @@
-name: Build DS100 FIP (original reset/wps nodes + verified fallback logic)
+name: Build DS100 FIP (verbatim reset/wps nodes, phandle 0x0d, FIP version in model)
 
 on:
   workflow_dispatch:
@@ -8,8 +8,8 @@ permissions:
 
 env:
   BL_REPO: tuqipei/bl-mt798x-dhcpd
-  BL_REF: a205ef630f1f6038e3b739a8fe847a6775e5d02f
-  DS100_VERSION: V12
+  BL_REF: 9454e01efbd22f3fbbbf64ed9d66776ee626ba2c
+  DS100_VERSION: V13
 
 jobs:
   fip:
@@ -58,7 +58,8 @@ jobs:
           grep -q 'reboot.auto.skipped' src/bl-mt798x-dhcpd/uboot-mtk-20250711/failsafe/core.c
 
           # Original DS100 nodes requested by user: reset PIO1 active-low and
-          # wps PIO0 active-high. Linux phandle 0x0d maps to U-Boot phandle 0x0b.
+          # wps PIO0 active-high. User requires the snippet verbatim with phandle
+          # 0x0d, so U-Boot GPIO controller phandle itself is reassigned to 0x0d.
           # The reference FIP's always-checked fallback is seeded for reset+wps.
           KEY="src/bl-mt798x-dhcpd/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts"
           test -f "$KEY"
@@ -67,20 +68,21 @@ jobs:
           grep -Fq 'reset {' "$KEY"
           grep -Fq 'label = "reset";' "$KEY"
           grep -Fq 'linux,code = <0x198>;' "$KEY"
-          grep -Fq 'gpios = <0x0b 0x01 0x01>;' "$KEY"
+          grep -Fq 'gpios = <0x0d 0x01 0x01>;' "$KEY"
           grep -Fq 'wps {' "$KEY"
           grep -Fq 'label = "wps";' "$KEY"
           grep -Fq 'linux,code = <0x211>;' "$KEY"
-          grep -Fq 'gpios = <0x0b 0x00 0x00>;' "$KEY"
-          grep -Fq 'GPIO_ACTIVE_LOW' "$KEY"
-          grep -Fq 'GPIO_ACTIVE_HIGH' "$KEY"
+          grep -Fq 'gpios = <0x0d 0x00 0x00>;' "$KEY"
+          grep -Fq 'phandle = <0x0d>;' "$KEY"
+          grep -Fq 'reset-gpios = <0x0d 0x27 0x00>;' "$KEY"
+          grep -Fq 'model = "Dinstar DS100 V4 (128/256MiB SPI-NAND) FIP V13";' "$KEY"
           ! grep -Fq 'mesh-button {' "$KEY"
           test "$(grep -Ec '^[[:space:]]*(reset|wps) \{' "$KEY")" -eq 2
           GLBTN=src/bl-mt798x-dhcpd/uboot-mtk-20250711/cmd/glbtn.c
           grep -Fq 'DS100 always checks the hardware reset and wps keys as a fallback.' "$GLBTN"
           grep -Fq 'glbtn_add_key(keys, &key_count, "reset", active_low);' "$GLBTN"
           grep -Fq 'glbtn_add_key(keys, &key_count, "wps", active_low);' "$GLBTN"
-          echo "Original keys: reset PIO1 active-low; wps PIO0 active-high; fallback seeded"
+          echo "Verbatim original keys at phandle 0x0d: reset PIO1 active-low; wps PIO0 active-high; model FIP V13"
 
       - name: Build combined Web failsafe FIP
         run: |
@@ -100,11 +102,13 @@ jobs:
           grep -Fq 'reset {' "$DT"
           grep -Fq 'label = "reset";' "$DT"
           grep -Fq 'linux,code = <0x198>;' "$DT"
-          grep -Fq 'gpios = <0x0b 0x01 0x01>;' "$DT"
+          grep -Fq 'gpios = <0x0d 0x01 0x01>;' "$DT"
           grep -Fq 'wps {' "$DT"
           grep -Fq 'label = "wps";' "$DT"
           grep -Fq 'linux,code = <0x211>;' "$DT"
-          grep -Fq 'gpios = <0x0b 0x00 0x00>;' "$DT"
+          grep -Fq 'gpios = <0x0d 0x00 0x00>;' "$DT"
+          grep -Fq 'phandle = <0x0d>;' "$DT"
+          grep -Fq 'model = "Dinstar DS100 V4 (128/256MiB SPI-NAND) FIP V13";' "$DT"
           ! grep -Fq 'mesh-button {' "$DT"
           test "$(grep -Ec '^[[:space:]]*(reset|wps) \{' "$DT")" -eq 2
           sed -n '/gpio-keys {/,/^\t};/p' "$DT"
