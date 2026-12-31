@@ -9,8 +9,8 @@ permissions:
 env:
   DS100_VERSION: V2
   OPENWRT_REPO: tuqipei/immortalwrt
-  # V2 source commit
-  OPENWRT_REF: 62e85f661a37482d67ae06f1d8fee2621de6b669
+  # V2 source commit (includes DS100 qfirehose support)
+  OPENWRT_REF: 090a1f930cbdcfd8774f9d891c97e26011cdd8b1
   QMODEM_REPO: tuqipei/QModem
   QMODEM_REF: cf4185da37e4b4c55d91508b359baaccb0ed8a86
   LUCI_REPO: immortalwrt/luci
@@ -58,6 +58,9 @@ jobs:
           grep -q 'Dinstar DS100 V2' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
           test -f src/openwrt/package/ds100/Makefile
           test -f src/openwrt/package/luci-app-ds100/Makefile
+          test -f src/openwrt/package/qfirehose/Makefile
+          test -f src/openwrt/package/qfirehose/src/qfirehose.c
+          grep -q 'qfirehose' src/openwrt/target/linux/mediatek/image/filogic.mk
           test -x src/openwrt/package/luci-app-ds100/root/usr/sbin/ds100-usb
           grep -q 'mediatek,u3p-dis-msk' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts || true
           grep -q "USB mode" src/openwrt/package/luci-app-ds100/htdocs/luci-static/resources/view/ds100/info.js
@@ -125,6 +128,7 @@ jobs:
           CONFIG_PACKAGE_luci-i18n-ds100-zh-cn=y
           CONFIG_PACKAGE_qmodem=y
           CONFIG_PACKAGE_luci-app-qmodem-next=y
+          CONFIG_PACKAGE_qfirehose=y
           CONFIG_PACKAGE_luci-app-ds100=y
           CONFIG_PACKAGE_ds100=y
           EOF
@@ -134,6 +138,7 @@ jobs:
           grep -q '^CONFIG_TARGET_mediatek_filogic_DEVICE_dinstar_ds100-256m=y$' .config
           grep -q '^CONFIG_PACKAGE_ds100=y$' .config
           grep -q '^CONFIG_PACKAGE_qmodem=y$' .config
+          grep -q '^CONFIG_PACKAGE_qfirehose=y$' .config
           grep -q '^CONFIG_PACKAGE_luci-app-qmodem-next=y$' .config
           grep -q '^CONFIG_LUCI_LANG_zh_Hans=y$' .config
           grep -q '^CONFIG_PACKAGE_luci-app-ds100=y$' .config
@@ -165,6 +170,7 @@ jobs:
           test -f out/DS100_V2_ImmortalWrt_256m_squashfs-sysupgrade.bin
           grep -q '^qmodem ' out/DS100_V2_ImmortalWrt_256m.manifest
           grep -q '^luci-app-qmodem-next ' out/DS100_V2_ImmortalWrt_256m.manifest
+          grep -q '^qfirehose ' out/DS100_V2_ImmortalWrt_256m.manifest
           grep -q '^luci-i18n-base-zh-cn ' out/DS100_V2_ImmortalWrt_256m.manifest
           grep -q '^luci-i18n-firewall-zh-cn ' out/DS100_V2_ImmortalWrt_256m.manifest
           grep -q '^luci-i18n-package-manager-zh-cn ' out/DS100_V2_ImmortalWrt_256m.manifest
@@ -173,7 +179,8 @@ jobs:
           grep -q '^ds100 ' out/DS100_V2_ImmortalWrt_256m.manifest
           grep -q '^luci-app-ds100 ' out/DS100_V2_ImmortalWrt_256m.manifest
           mkdir -p out/packages
-          find bin -type f \( -name '*qmodem*.ipk' -o -name '*qmodem*.apk' \) \
+          find bin -type f \( -name '*qmodem*.ipk' -o -name '*qmodem*.apk' \
+            -o -name '*qfirehose*.ipk' -o -name '*qfirehose*.apk' \) \
             -exec cp -v {} out/packages/ \; || true
           (cd out && find . -maxdepth 1 -type f ! -name sha256sums -printf '%f\n' \
             | sort | xargs -r sha256sum > sha256sums)

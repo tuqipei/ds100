@@ -1,82 +1,65 @@
-# DS100 V2 固件发布清单（ImmortalWrt + FanchmWrt，仅固件）
+# DS100 V2 ImmortalWrt 固件说明（含 qfirehose）
 
-日期：2026-12-29
+更新日期：2026-12-31
 
-V2 按 V1 配置重新生成；旧的 V2 固件、旧 V2 Release/tag 和 Actions V2 artifacts 已清理。
-V2 只编译固件，不编译 FIP；V1 FIP/BL2 和 V1 配置保持不变。
+本仓库的 V2 固件只支持 **ImmortalWrt**。FanchmWrt 和 OpenWrt 支持已于 2026-12-31 移除，对应的 workflow、源码快照和旧 V1 发布说明不再保留。
 
-## 构建
+## 当前构建输入
 
-| 固件 | Actions | 源码 |
-|---|---|---|
-| ImmortalWrt V2 | [52501386046](https://github.com/tuqipei/ds100-openwrt/actions/runs/52501386046) | `tuqipei/immortalwrt@62e85f661a37482d67ae06f1d8fee2621de6b669`（分支 `ds100-firmware`） |
-| FanchmWrt V2 | [52501390839](https://github.com/tuqipei/ds100-openwrt/actions/runs/52501390839) | `tuqipei/fanchmwrt@56238ccaa8ef6e8e6faa3ee5d565202d3062a2d5`（分支 `ds100-firmware`） |
-
-- OpenWrt 构建源已替换为 **ImmortalWrt**（`tuqipei/immortalwrt`）。
-- LuCI feed：`immortalwrt/luci@d350e7c51abb1a82488bc9c90ba65e4c5604e8b9`
-- Packages feed：`immortalwrt/packages@2ae29a3b91592a597af54299b48e99dd47d888fd`
-- QModem：`tuqipei/QModem@cf4185da37e4b4c55d91508b359baaccb0ed8a86`，版本 `3.4.0_rc3`
-- V2 相对 V1：固件版本标识 V1 → V2、ImmortalWrt 源码、简体中文语言包、DS100 USB 3.0 ↔ 2.0 切换；QModem、MAC 规则和布局沿用 V1。
-- 没有 FIP workflow/步骤；继续使用 V1 FIP/BL2（`DS100_V1_fip...931f7642...bin` + `DS100_V1_bl2...bin`）。
-
-## 文件与校验
-
-### ImmortalWrt V2
-
-| 文件 | 大小 | SHA-256 |
-|---|---|---|
-| `DS100_V2_ImmortalWrt_256m_squashfs-sysupgrade.bin` | 15,933,714 | `41ab03ba24767de27cf26ce232e53c81ceae7a4208dc054a4950873be3f929c1` |
-| `DS100_V2_ImmortalWrt_256m_initramfs-kernel.bin` | 15,097,712 | `838ce0956fdd5181561bc2a88934b2209a4bc3f11338c3921ec910003781e867` |
-| `DS100_V2_ImmortalWrt_256m.manifest` | 8,678 | `803b33267fb9fd4743a390d84cfd2b82e804d047385e684a947460d8f73df2f2` |
-
-ImmortalWrt 镜像内 `/etc/openwrt_release` 为 `ImmortalWrt SNAPSHOT`，`/etc/ds100-release` 为 `DS100_FIRMWARE_VERSION=V2`，DTS model 为 `Dinstar DS100 V2`。
-
-### FanchmWrt V2
-
-| 文件 | 大小 | SHA-256 |
-|---|---|---|
-| `DS100_V2_FanchmWrt_256m_squashfs-sysupgrade.bin` | 17,377,556 | `8830c5b6b00b607c04c0295cc63311b25a814763328153c6e044f3ad1ec7e6eb` |
-| `DS100_V2_FanchmWrt_256m_initramfs-kernel.bin` | 16,293,040 | `1470a19f327f82d646f83008aba0db0968e9375c8c14979d542b7606a8fc8b45` |
-| `DS100_V2_FanchmWrt_256m.manifest` | 13,439 | `bdb5a0bc5bbc7671c4d895dc10a7ff153060bd3224d7e4866df62e494b9b3533` |
-
-FanchmWrt 镜像内 `/etc/ds100-release` 为 `DS100_FIRMWARE_VERSION=V2`，DTS model 为 `Dinstar DS100 V2`。
-
-## 中文语言包
-
-两种 V2 固件都内置 5 个简体中文语言包，构建 manifest 与 rootfs 均已确认：
-
-| 语言包 | 覆盖界面 |
+| 输入 | 固定位置 |
 |---|---|
-| `luci-i18n-base-zh-cn` | LuCI 基础界面 |
-| `luci-i18n-firewall-zh-cn` | 防火墙 |
-| `luci-i18n-package-manager-zh-cn` | 软件包管理 |
-| `luci-i18n-qmodem-next-zh-cn` | QModem（`luci-app-qmodem-next`） |
-| `luci-i18n-ds100-zh-cn` | DS100 信息页（`luci-app-ds100`） |
+| ImmortalWrt | `tuqipei/immortalwrt` 分支 `ds100-firmware`，commit `090a1f930cbdcfd8774f9d891c97e26011cdd8b1` |
+| LuCI feed | `immortalwrt/luci@d350e7c51abb1a82488bc9c90ba65e4c5604e8b9` |
+| Packages feed | `immortalwrt/packages@2ae29a3b91592a597af54299b48e99dd47d888fd` |
+| QModem | `tuqipei/QModem@cf4185da37e4b4c55d91508b359baaccb0ed8a86`，`3.4.0_rc3`，`qmodem` + `luci-app-qmodem-next` |
+| qfirehose | 固定在 ImmortalWrt 源码 `package/qfirehose/` 中，`1.4.17-r1` |
 
-- **QModem 中文**来自 `tuqipei/QModem` 自带的 `luci/luci-app-qmodem-next/po/zh_Hans/luci-app-qmodem-next.po`，安装为 `luci-app-qmodem-next.zh-cn.lmo`。
-- **DS100 信息页中文**来自 `files-v2/luci-app-ds100/po/zh_Hans/ds100.po`（含 USB 模式新增词条），安装为 `ds100.zh-cn.lmo`。中文包同时在 ImmortalWrt 和 FanchmWrt 的 V2 `ds100-firmware` 分支中。
-- 两个 V2 workflow 均设置 `CONFIG_LUCI_LANG_zh_Hans=y` 并显式选择这些语言包。
+本次 ImmortalWrt 提交相对上一版 `62e85f66…` 只增加了 qfirehose 支持：新增 `package/qfirehose/`（源码快照来自 `tuqipei/qfirehose@81b09648e8a9`，C 源码对应安全版本 `nippynetworks/qfirehose@fbbb4feeea19c265a1ed01d5eedf72e33974bac5`），并在 `target/linux/mediatek/image/filogic.mk` 的 DS100 设备包列表加入 `qfirehose`。其余 DS100 支持、QModem、中文 UI、USB 3.0 ↔ 2.0 切换、MAC 规则和分区布局沿用上一版。
 
-## USB 3.0 ↔ 2.0 切换
+## workflow 与产物
 
-位置：**LuCI → 系统 → DS100 信息 → USB 模式**。
+`.github/workflows/build-firmware-v2-immortalwrt.yml`，手动 `workflow_dispatch`，runner `ubuntu-latest`，超时 350 分钟。
 
-- **切换到仅 USB 2.0**：通过标准 Linux USB core 的 SuperSpeed root-hub 端口 `disable` 属性关闭 USB 3 端口，设备改走 USB 2.0 线缆；可减少 USB 3.0 对 2.4G WiFi 的干扰，速度会下降。
-- **切换到 USB 3.0**：重新启用 SuperSpeed 端口；已插着的设备可能需要重新插拔一次。
-- 切换会重置 USB 设备；有 USB 存储时应先卸载。
-- 设置保存于 `/etc/config/ds100` 的 `usb.usb2_only`（0=USB 3.0，1=仅 USB 2.0）；`/etc/init.d/ds100-usb` 和 `/etc/hotplug.d/usb/38-ds100-usb` 会在重启/热插拔时恢复。
-- 命令行：`/usr/sbin/ds100-usb status | mode usb2 | mode usb3 | apply`。
-- 两种 V2 固件 rootfs 已确认包含 `/usr/sbin/ds100-usb`、`/etc/init.d/ds100-usb`、hotplug 与 uci-defaults 脚本。
+workflow 会断言：
 
-## V2 固件完整包（不含 FIP）
+- 源码树包含 `package/qfirehose/Makefile` 和 `package/qfirehose/src/qfirehose.c`，且 `filogic.mk` 包含 `qfirehose`；
+- `.config` 为 `CONFIG_PACKAGE_qfirehose=y`、`CONFIG_PACKAGE_qmodem=y`、`CONFIG_PACKAGE_luci-app-qmodem-next=y`、`CONFIG_PACKAGE_luci-app-ds100=y`、`CONFIG_PACKAGE_ds100=y`、`CONFIG_LUCI_LANG_zh_Hans=y`，并选择 5 个中文包；
+- 最终 manifest 包含 `qfirehose`、`qmodem`、`luci-app-qmodem-next`、`ds100`、`luci-app-ds100`、5 个中文包；
+- artifact `ds100-V2-immortalwrt-firmware` 的 `out/` 中收集 qmodem / qfirehose 相关 `.apk` 到 `packages/`，并生成 `sha256sums`。
 
-- `DS100_V2_Firmware_20261229.zip`，64,766,040 字节；SHA-256
-  `436d905f08992af31161073a19c8f06acc76f15be62e3440ec569ed53cecdf00`
-- 包内包含 ImmortalWrt V2、FanchmWrt V2（sysupgrade/initramfs/manifest/packages）、bdinfo 和 README-刷机说明；**不含 FIP/BL2**，请从 V1 Release 获取 V1 FIP/BL2。
+产物文件名：
 
-## 刷写
+- `DS100_V2_ImmortalWrt_256m_squashfs-sysupgrade.bin`
+- `DS100_V2_ImmortalWrt_256m_initramfs-kernel.bin`
+- `DS100_V2_ImmortalWrt_256m.manifest`
+- `packages/`（qmodem、qfirehose 等 apk）
+- `sha256sums`
 
-- V2 只有 256m profile，请选择 V1 FIP 的 230m 布局。
-- 继续使用 V1 FIP/BL2：BL2 → `0x0`，FIP → `0x3c0000`；V2 没有新 FIP。
-- bdinfo：继续用 `bdinfo/TR3000.mtd3.bdinfo.bin`，写 `0x380000`/256KiB。
-- V1 workflow、V1 源码提交和 V1 构建产物均保留，可继续手动编译 V1。
+日志另存为 `ds100-V2-immortalwrt-build-log-<run_number>`。
+
+> 当前 GitHub Release `ds100-v2-20261229` 的 ImmortalWrt 二进制是接入 qfirehose 之前构建的，不含 qfirehose；该 Release 还含有已移除的 FanchmWrt 旧资产。当前 workflow 下一次构建才会产出带 qfirehose 的 V2 固件。
+
+## qfirehose 使用与风险
+
+`qfirehose` 用于通过 EDL/Firehose 协议升级 Quectel 5G 模组固件；**不是刷写 DS100 主固件的工具**。
+
+```sh
+mkdir -p /tmp/qfirehose-fw
+# 将与你模组型号完全匹配的 Quectel 固件包解压到该目录
+qfirehose -f /tmp/qfirehose-fw/
+```
+
+- 固件内路径：`/usr/bin/qfirehose`。
+- 作者只在 Quectel RM520N-GL 上测试过；其他 EM/RM/RG 模组可能可用但未验证。
+- 必须使用与模组型号/版本精确匹配的固件；错误固件、刷写中断或断电可能导致模组变砖。
+- 源码包对应的 `1.4.17` 是安全基线；上游早期 `1.4.11` 有变砖风险，不在此构建中。
+- 该工具为第三方专有工具（`PKG_LICENSE:=Proprietary`），源码及 `NOTICE` 随 ImmortalWrt 源码 `package/qfirehose/` 固定；请自行确认使用权限与合规性。
+- 相关包文件也会收集在 artifact 的 `packages/` 中（典型文件名 `qfirehose-1.4.17-r1.apk`）。
+
+## 设备与刷写约束
+
+- 仅适用于 **256 MiB NAND** 的 DS100；V2 只有 `256m` profile，V1/V2 仍配合 V1 FIP 的 **`230m` 布局**。
+- 不使用 `120m` 布局的固件（不存在匹配的 V2 固件），不在 128 MiB NAND 上使用 V2 固件。
+- V2 固件不构建 FIP/BL2；FIP/BL2 由 `build-fip-v1.yml` 单独维护。
+- 首次启动后默认 root 密码为 `root`，请立即修改。
+- 当前仓库不发布或重新构建 FanchmWrt/OpenWrt；旧 Release 中的相应资产仅归档，不再支持。

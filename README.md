@@ -1,249 +1,141 @@
-# Dinstar DS100 自动化编译仓库（V1 FIP / V1 + V2 Firmware）
+# Dinstar DS100 自动化编译仓库（ImmortalWrt + WPS FIP）
 
-仓库地址：<https://github.com/tuqipei/ds100-openwrt>
+仓库地址：<https://github.com/tuqipei/ds100>（由 `tuqipei/ds100-openwrt` 改名）
+更新记录：[CHANGELOG.md](CHANGELOG.md) · 固件说明：[docs/DS100_V2_RELEASE.md](docs/DS100_V2_RELEASE.md) · FIP 说明：[docs/DS100_FIP_RELEASE.md](docs/DS100_FIP_RELEASE.md)
+本次 FIP 发布页：<https://github.com/tuqipei/ds100/releases/tag/ds100-fip-20261231>
 
-更新记录：[CHANGELOG.md](CHANGELOG.md)
+## 当前维护范围（2026-12-31）
 
-V1 发布清单：[docs/DS100_V1_RELEASE.md](docs/DS100_V1_RELEASE.md)
+本仓库现在只维护两个手动触发的 workflow：
 
-GitHub Release（固件/FIP/BL2/bdinfo 下载）：<https://github.com/tuqipei/ds100-openwrt/releases/tag/ds100-v1-20261228>
-
-## V2 构建：ImmortalWrt + FanchmWrt（仅固件，不编译 FIP）
-
-V2 按 V1 配置重新生成：**旧 V2 固件、旧 V2 Release/tag 和旧 V2 构建 artifacts 已清理删除**。
-V2 只有两个固件 workflow，没有 FIP workflow，也没有 FIP 构建步骤；继续使用 V1 FIP/BL2。
-V1 的 workflow、固定源码、参数和 `files/` 快照保持不动。
-
-| workflow | 文件 | 源码 | 产物 |
+| workflow | 文件 | 产物 | 说明 |
 |---|---|---|---|
-| Build DS100 V2 ImmortalWrt Firmware | `.github/workflows/build-firmware-v2-immortalwrt.yml` | `tuqipei/immortalwrt@62e85f661a37482d67ae06f1d8fee2621de6b669` | `ds100-V2-immortalwrt-firmware` |
-| Build DS100 V2 FanchmWrt Firmware | `.github/workflows/build-firmware-v2-fanchmwrt.yml` | `tuqipei/fanchmwrt@56238ccaa8ef6e8e6faa3ee5d565202d3062a2d5` | `ds100-V2-fanchmwrt-firmware` |
+| **Build DS100 V2 ImmortalWrt Firmware** | `.github/workflows/build-firmware-v2-immortalwrt.yml` | `ds100-V2-immortalwrt-firmware` | ImmortalWrt V2，含 QModem、简体中文、USB 模式切换和 **qfirehose** |
+| **Build DS100 V1 FIP** | `.github/workflows/build-fip-v1.yml` | `ds100-V1-fip` | 多布局 FIP + BL2，**新增开机按住 WPS 键进入 U-Boot Web failsafe** |
 
-- OpenWrt 构建源已从 `tuqipei/openwrt` 换成 **ImmortalWrt**：`tuqipei/immortalwrt` 的新分支 `ds100-firmware`。DS100 的板级支持、MAC 规则和 QModem 配置已移植到该分支。
-- ImmortalWrt 构建使用 `immortalwrt/luci@d350e7c51abb1a82488bc9c90ba65e4c5604e8b9` 和 `immortalwrt/packages@2ae29a3b91592a597af54299b48e99dd47d888fd`。
-- **5G 模块管理：QModem** `3.4.0_rc3`，`tuqipei/QModem@cf4185da37e4b4c55d91508b359baaccb0ed8a86`；包为 `qmodem` + `luci-app-qmodem-next`，不再使用 `luci-app-5gmodem`。
-- V2 相对 V1：固件版本标识 V1 → V2、ImmortalWrt 源码、简体中文语言包、DS100 USB 3.0 ↔ 2.0 切换；MAC 规则、256m profile 和布局沿用 V1。
-- V2 固件均是 `/etc/ds100-release=V2`，DTS model 为 `Dinstar DS100 V2`。
-- V2 源码快照：[files-v2/README.md](files-v2/README.md)
+**FanchmWrt 与 OpenWrt 支持已删除**：对应 workflow、V1 源码快照、FanchmWrt V2 源码快照和旧 V1 发布说明均已从仓库移除。历史 Release 中可能仍保留当时发布的旧固件，仅作历史归档，不再由当前 workflow 构建或维护。
 
-V2 固件发布页：<https://github.com/tuqipei/ds100-openwrt/releases/tag/ds100-v2-20261229>
-V2 只含固件（不含 FIP）；FIP/BL2 继续使用 V1 Release。
-完整包 `DS100_V2_Firmware_20261229.zip`：64,766,040 字节；SHA-256
-`436d905f08992af31161073a19c8f06acc76f15be62e3440ec569ed53cecdf00`。
+所有 workflow 均为 `workflow_dispatch`，**push 不会自动构建**。GitHub Actions 页面：<https://github.com/tuqipei/ds100/actions>。
 
-### V2 构建结果（成功）
+## 1. DS100 V2 ImmortalWrt 固件（含 qfirehose）
 
-- Build DS100 V2 ImmortalWrt Firmware：run `52501386046`（成功）
-  - `DS100_V2_ImmortalWrt_256m_squashfs-sysupgrade.bin`
-  - 15,933,714 字节；SHA-256 `41ab03ba24767de27cf26ce232e53c81ceae7a4208dc054a4950873be3f929c1`
-  - initramfs：15,097,712 字节；SHA-256 `838ce0956fdd5181561bc2a88934b2209a4bc3f11338c3921ec910003781e867`
-- Build DS100 V2 FanchmWrt Firmware：run `52501390839`（成功）
-  - `DS100_V2_FanchmWrt_256m_squashfs-sysupgrade.bin`
-  - 17,377,556 字节；SHA-256 `8830c5b6b00b607c04c0295cc63311b25a814763328153c6e044f3ad1ec7e6eb`
-  - initramfs：16,293,040 字节；SHA-256 `1470a19f327f82d646f83008aba0db0968e9375c8c14979d542b7606a8fc8b45`
-- 两种 V2 固件均确认包含 QModem 3.4.0_rc3；ImmortalWrt 镜像的 `/etc/openwrt_release` 为 `ImmortalWrt SNAPSHOT`，`/etc/ds100-release=V2`。
-- V2 仍只有 256m profile，配 V1 FIP 的 230m 布局；不重建 FIP。
+### 固定源码与 feeds
 
-### V2 中文语言包
-
-两个 V2 workflow 都设置 `CONFIG_LUCI_LANG_zh_Hans=y` 并选择以下 5 个中文包；Collect 步骤
-用 manifest 断言校验，构建后也确认 rootfs 中有对应 `.lmo`：
-
-| 语言包 | 覆盖界面 |
+| 输入 | 固定位置 |
 |---|---|
-| `luci-i18n-base-zh-cn` | LuCI 基础界面 |
-| `luci-i18n-firewall-zh-cn` | 防火墙 |
-| `luci-i18n-package-manager-zh-cn` | 软件包管理 |
-| `luci-i18n-qmodem-next-zh-cn` | QModem（`luci-app-qmodem-next`） |
-| `luci-i18n-ds100-zh-cn` | DS100 信息页（`luci-app-ds100`） |
+| ImmortalWrt 基础源码 | `tuqipei/immortalwrt` 分支 `ds100-firmware`，commit `090a1f930cbdcfd8774f9d891c97e26011cdd8b1` |
+| LuCI feed | `immortalwrt/luci@d350e7c51abb1a82488bc9c90ba65e4c5604e8b9` |
+| Packages feed | `immortalwrt/packages@2ae29a3b91592a597af54299b48e99dd47d888fd` |
+| 5G/QModem | `tuqipei/QModem@cf4185da37e4b4c55d91508b359baaccb0ed8a86`，`3.4.0_rc3`，选择 `qmodem` + `luci-app-qmodem-next` |
+| qfirehose | 源码 vendored 在 ImmortalWrt 的 `package/qfirehose/`，版本 `1.4.17-r1`；C 源码对应 `nippynetworks/qfirehose@fbbb4feeea19c265a1ed01d5eedf72e33974bac5`（经 `tuqipei/qfirehose@81b0964` 固定快照），构建过程不联网克隆源码 |
 
-- QModem 中文由 QModem 自带的 `luci/luci-app-qmodem-next/po/zh_Hans/` 生成，安装为 `luci-app-qmodem-next.zh-cn.lmo`。
-- DS100 信息页中文在 `files-v2/luci-app-ds100/po/zh_Hans/ds100.po`，同时已加入 ImmortalWrt/FanchmWrt 两个 V2 源码分支；安装为 `ds100.zh-cn.lmo`。DS100 信息页也已加入 USB 模式的中文词条。
+源码快照与差异位置：
 
-### V2 USB 3.0 ↔ 2.0 切换
+- `files-v2/immortalwrt/`：DS100 对 ImmortalWrt 的板级改动参考，现包含新增的 `package/qfirehose/` 及已选择 qfirehose 的 `target/linux/mediatek/image/filogic.mk`。
+- `files-v2/luci-app-ds100/`：DS100 信息页、USB 3.0 ↔ 2.0 切换、中文翻译等新增/修改文件。
+- `files-v2/bl-mt798x-dhcpd/`：FIP/U-Boot 改动快照（含 WPS 按键节点）。
+- `files-v2/README.md`：上述快照对应的固定源码提交。
 
-- LuCI → 系统 → DS100 信息 → “USB 模式” 中可选择 **仅 USB 2.0** 或 **USB 3.0**。
-- 使用 Linux USB core 的 SuperSpeed root hub 端口 `disable` 属性切换：USB 2.0-only 时关闭 USB3 SuperSpeed 端口，设备改用 USB2 线缆连接，可减轻对 2.4G WiFi 的干扰；切回 USB 3.0 后可能需要重新插拔设备。
-- 设置保存在 `/etc/config/ds100` 的 `ds100.usb.usb2_only`（0=USB 3.0，1=USB 2.0-only）；`/etc/init.d/ds100-usb` 和 `/etc/hotplug.d/usb/38-ds100-usb` 在重启/热插拔时自动恢复。
-- 命令行工具：`/usr/sbin/ds100-usb status | mode usb2 | mode usb3 | apply`。
+### 构建与产物
 
-## V1 配置（保留：2026-12-28）
+workflow 会：
 
-> **2026-12-28 QModem 数据更新（未重新构建）：** 两个 V1 固件 workflow 的 5G
-> 模块已从 `luci-app-5gmodem` 切换为 QModem `3.4.0_rc3`（`qmodem` +
-> `luci-app-qmodem-next`），QModem feed 固定在
-> `cf4185da37e4b4c55d91508b359baaccb0ed8a86`。按用户要求只更新数据和构建
-> 配置，未触发新构建；下方已列出的 V1 构建 run、固件哈希和 Release 二进制
-> 仍是切换前的 5gmodem 版。
+1. 从 ImmortalWrt `090a1f93…` 下载源码，确认 `package/qfirehose/Makefile`、`package/qfirehose/src/qfirehose.c` 以及 `filogic.mk` 中的 `qfirehose` 选择；
+2. 固定 LuCI、Packages、QModem feeds，安装并生成 `.config`；
+3. 显式选择 `CONFIG_PACKAGE_qfirehose=y`、`CONFIG_PACKAGE_qmodem=y`、`CONFIG_PACKAGE_luci-app-qmodem-next=y`、`CONFIG_PACKAGE_luci-app-ds100=y`、`CONFIG_PACKAGE_ds100=y`、`CONFIG_LUCI_LANG_zh_Hans=y` 和 5 个中文包；
+4. `make defconfig` 后断言 qfirehose 等选项仍然为 `=y`；
+5. 编译后在 manifest 中断言 `qfirehose`，并把 qmodem / qfirehose 相关 `.apk` 一并收集到 artifact 的 `out/packages/`。
 
+主要产物名仍为：
 
-仓库已重新编号为 **V1**，只保留当前版本的文档、参数和 workflow；
-V1 之前的旧版本资料已删除。
+- `DS100_V2_ImmortalWrt_256m_squashfs-sysupgrade.bin`
+- `DS100_V2_ImmortalWrt_256m_initramfs-kernel.bin`
+- `DS100_V2_ImmortalWrt_256m.manifest`
+- `packages/`（含 `qfirehose-1.4.17-r1.apk`、qmodem 包）
+- `sha256sums`、构建日志 artifact
 
-- **FIP V1**：只保留 `120m`、`230m` 两个 `/mtd-layout`，没有 `64m`。
-- **固件 V1**：只保留 `256m` profile；没有 `128m` 固件。
-- **两种固件同步维护**：OpenWrt V1 + FanchmWrt V1，不是新旧替代。
-- 文件、设备树、`/etc/ds100-release` 和 workflow artifact 均带 V1。
-- **所有 MAC 地址从 bdinfo 基地址派生**（offset `0xde00`），不读取 Factory MAC：
-  - GMAC0 = base
-  - GMAC1 = base + 1
-  - LAN = base + 2
-  - WAN = base + 3
-  - WiFi 2.4G（phy0）= base + 4
-  - WiFi 5G（phy1）= base + 5
+**qfirehose 仅用于刷写 Quectel 5G 模组的固件，不是刷写 DS100 主固件的工具。** 它在固件内的安装路径是 `/usr/bin/qfirehose`，用法：
 
-## 自动化编译
+```sh
+mkdir -p /tmp/qfirehose-fw
+# 把与你的模组型号/版本完全匹配的 Quectel 固件包解压到该目录
+qfirehose -f /tmp/qfirehose-fw/
+```
 
-三个手动触发（`workflow_dispatch`）的 V1 workflow：
+注意：
 
-| workflow | 文件 | 产物 |
-|---|---|---|
-| Build DS100 V1 FIP | `.github/workflows/build-fip-v1.yml` | `ds100-V1-fip`（V1 FIP + V1 BL2） |
-| Build DS100 V1 OpenWrt Firmware | `.github/workflows/build-firmware-v1-openwrt.yml` | `ds100-V1-openwrt-firmware` |
-| Build DS100 V1 FanchmWrt Firmware | `.github/workflows/build-firmware-v1-fanchmwrt.yml` | `ds100-V1-fanchmwrt-firmware` |
+- 该工具仅由作者在 Quectel RM520N-GL 上验证过；其他 EM/RM/RG 模组可能可用但未验证。
+- **必须使用与模组型号和当前版本匹配的官方固件**；刷错固件或刷写中断/断电可能使模组变砖。
+- 上游 v1.4.11 存在变砖风险，本包固定为安全的 1.4.17 源码。
+- qfirehose 是第三方专有工具；源码和注意事项见 `files-v2/immortalwrt/package/qfirehose/`。
 
-V1 之前的旧 workflow 已移除。构建产物文件名以 `DS100_V1_` 开头。
+2026-12-29 发布的 V2 ImmortalWrt 固件早于 qfirehose 接入，不含 qfirehose；当前 workflow 下次运行才会生成带 qfirehose 的 V2 固件。
 
-### 本仓库内的构建文件
+## 2. DS100 V1 FIP / BL2（WPS 键进入 U-Boot Web）
 
-- `.github/workflows/build-fip-v1.yml`
-- `.github/workflows/build-firmware-v1-openwrt.yml`
-- `.github/workflows/build-firmware-v1-fanchmwrt.yml`
-- `files/bl-mt798x-dhcpd/`：当前 U-Boot/ATF 构建改动快照
-- `files/openwrt/`、`files/fanchmwrt-ds100/`、`files/luci-app-ds100/`：
-  两种 V1 固件及 LuCI 应用改动快照
-- `files/README.md`：各快照对应的源码提交
-- `bdinfo/`：bdinfo 文件、说明和生成脚本
+### WPS 按键进入 Web failsafe
 
-## 5G 模块：QModem（数据已切换，未重新构建）
+- 硬件按键来自 DS100 的 Linux DTS：`button-wps` 使用 **GPIO/PIO 0，高电平有效**，键码 `KEY_WPS_BUTTON`（`0x211`）。
+- U-Boot 已有 `CONFIG_CMD_GL_BTN=y`、`CONFIG_BUTTON=y`、`CONFIG_BUTTON_GPIO=y` 与 `MTK_WEB_FAILSAFE`。启动主循环在自动启动前运行 `glbtn`，默认按键标签为 `reset,wps,mesh`。
+- 本次在 U-Boot 的 `mt7981-ds100.dts` 增加：
 
-- `QMODEM_REPO` = `tuqipei/QModem`，`QMODEM_REF` = `cf4185da37e4b4c55d91508b359baaccb0ed8a86`
-- version：`3.4.0_rc3`
-- feed：`src-git qmodem https://github.com/tuqipei/QModem.git;main`
-- 两个 V1 firmware workflow 在 `feeds.conf.default` 添加 QModem feed，并在
-  `feeds update` 后 checkout 到固定 commit。
-- 选择包：`qmodem` + `luci-app-qmodem-next`（不再选择 `luci-app-5gmodem`）。
-- `luci-app-ds100` 的 DS100 页面链接改为 `admin/modem/qmodem`；旧的 5gmodem
-  重启脚本按钮和对应的 ACL 权限已移除。
-- 本次只改数据/构建配置，**没有重新构建**。当前 Release 的 V1 固件哈希不变，
-  仍是切换前内置 `luci-app-5gmodem 4.2.35` 的二进制；下次触发 OpenWrt 和
-  FanchmWrt workflow 才会编译 QModem 版。
+```dts
+gpio-keys {
+    compatible = "gpio-keys";
 
-## V1 FIP 与 BL2
+    button-wps {
+        label = "wps";
+        linux,code = <0x211>; /* KEY_WPS_BUTTON */
+        gpios = <0x0b 0x00 0x00>; /* &pio 0 GPIO_ACTIVE_HIGH */
+    };
+};
+```
 
-- FIP 文件：`DS100_V1_fip-mt7981_ds100_SP2-Yuzhii-dhcpd-fixed-parts-multi-layout_md5-931f7642e952f2031d283c1a9fa6641f.bin`
-- FIP 大小：988,968 字节
-- FIP MD5：`931f7642e952f2031d283c1a9fa6641f`
-- FIP SHA-256：`d51ed6a5081c0c56ea7dde60eef68e7f1a8bbb2e5c9c8d03c3792c031919c3ed`
-- FIP Actions：run `52265078590`（成功）
-- 配套 BL2：`DS100_V1_bl2-mt7981_ds100_SP2.bin`
-  - 172,544 字节
-  - MD5 `45425ee5e616aa6851acc0d7de86eb67`
-  - SHA-256 `0ccccfa825c8a18b87b067f5c062708fa5b8e5aa05d2e2a7e3e446e689cb1d64`
-- U-Boot/ATF 源码：`tuqipei/bl-mt798x-dhcpd` 分支 `ds100-fip`，commit
-  `15099371764c6092c4439c0b527383aa89270afc`
-- ATF 配置：`_NAND_NMBM=y`，`OVERRIDE_FIP_BASE=0x3c0000`，
-  `OVERRIDE_FIP_SIZE=0x200000`（NMBM raw FIP，不扫描 UBI fip 卷）。
+- 使用方式：设备断电后**按住 WPS 键并上电，继续保持约 4 秒**。U-Boot 串口会显示 `wps is pressed for: 4 second(s)`，随后启动 `httpd` 和 DHCP；电脑通过网线接到 LAN 口，即可访问 U-Boot Web failsafe（设备地址 `192.168.1.1`，U-Boot DHCP 默认向 `192.168.1.100` 起分配）。
+- Web failsafe 同时保留原有的升级失败自动进入、启动菜单进入方式；本次只新增物理 WPS 键入口。不要在正常启动时按住 WPS 键。
+- 该功能经本地编译和 DTB/FIP 静态验证（见下），尚未在实机上按过 WPS 键；首次刷入后建议先确认能进入 Web 再刷其他内容。
 
-### 分区表
+### FIP 固定源码
+
+- `tuqipei/bl-mt798x-dhcpd`，分支 `ds100-fip`，commit `ce7abae9cd87d241da0fa81eaf45dda930dee234`
+- 构建参数：`BOARD=ds100 VERSION=SP2 VARIANT=default MULTI_LAYOUT=1 FIXED_MTDPARTS=1 COPY_BL2=0 SILENT=Y TELNETD=1`
+- ATF 配置：`_NAND_NMBM=y`（NMBM raw FIP），`OVERRIDE_FIP_BASE=0x3c0000`，`OVERRIDE_FIP_SIZE=0x200000`；U-Boot 使用 `mt7981_ds100_multi_layout_defconfig`，Failsafe Web UI 主题 bootstrap。
+- 分区表（256 MiB NAND）：
 
 | 分区 | 偏移 | 大小 |
 |---|---|---|
-| BL2 | 0x0 | 1 MiB |
-| u-boot-env | 0x100000 | 512 KiB |
-| Factory | 0x180000 | 2 MiB |
-| bdinfo | 0x380000 | 256 KiB（0x40000） |
-| FIP | 0x3c0000 | 2 MiB |
-| ubi | 0x5c0000 | 按布局变化 |
+| BL2 | `0x0` | 1 MiB |
+| u-boot-env | `0x100000` | 512 KiB |
+| Factory | `0x180000` | 2 MiB |
+| bdinfo | `0x380000` | 256 KiB |
+| FIP | `0x3c0000` | 2 MiB |
+| ubi | `0x5c0000` | 按布局 |
 
-### `/mtd-layout`
+- `/mtd-layout` 仍为 `120m`（0x7800000）和 `230m`（0xe600000）。**V2 ImmortalWrt 固件只有 `256m` profile，必须选择 `230m` 布局**；`120m` 没有匹配固件；128 MiB NAND 不支持。
+- 升级底层必须成对使用本次的 V1 FIP + V1 BL2（或确认兼容的旧 BL2）。通过 UART/bootROM 写入：BL2 → `0x0`，FIP → `0x3c0000`。不要将 FIP 写成普通固件，也不要混用旧布局下的 FIP/BL2。
+- 完整哈希、大小和本地校验见 [docs/DS100_FIP_RELEASE.md](docs/DS100_FIP_RELEASE.md)。
 
-| label | UBI 大小 | UBI 起止 |
-|---|---|---|
-| `120m`（默认第一项） | `0x7800000`（120 MiB） | 0x5c0000–0x7dc0000 |
-| `230m` | `0xe600000`（230 MiB） | 0x5c0000–0xebc0000 |
+## 3. 固定源码总表
 
-V1 固件只有 256m profile（内核 UBI 230MiB，0x5c0000–0xebc0000），
-请选择 **`230m` 布局**。`120m` 布局仍在 FIP 中，但没有对应的 V1 固件
-profile；`128m` 固件已删除，不能在 128MiB NAND 上使用 V1 固件。
+| 组件 | 仓库 | 分支 | commit |
+|---|---|---|---|
+| V2 ImmortalWrt | `tuqipei/immortalwrt` | `ds100-firmware` | `090a1f930cbdcfd8774f9d891c97e26011cdd8b1` |
+| QModem | `tuqipei/QModem` | `main` | `cf4185da37e4b4c55d91508b359baaccb0ed8a86` |
+| LuCI feed | `immortalwrt/luci` | — | `d350e7c51abb1a82488bc9c90ba65e4c5604e8b9` |
+| Packages feed | `immortalwrt/packages` | — | `2ae29a3b91592a597af54299b48e99dd47d888fd` |
+| V1 FIP / BL2 | `tuqipei/bl-mt798x-dhcpd` | `ds100-fip` | `ce7abae9cd87d241da0fa81eaf45dda930dee234` |
 
-## V1 两种固件
+不再包含 FanchmWrt 和 OpenWrt 源码、workflow 或构建说明。
 
-OpenWrt 和 FanchmWrt 都只有 256m profile，文件名分别为：
+## 4. MAC 与 bdinfo
 
-- `DS100_V1_OpenWrt_256m_squashfs-sysupgrade.bin`
-- `DS100_V1_FanchmWrt_256m_squashfs-sysupgrade.bin`
+- 所有接口 MAC 仍由 bdinfo 分区偏移 `0xde00` 的 6 字节基地址派生：GMAC0 = base，GMAC1 = base+1，LAN = base+2，WAN = base+3，WiFi 2.4G（phy0）= base+4，WiFi 5G（phy1）= base+5。
+- 仓库 `bdinfo/TR3000.mtd3.bdinfo.bin` 和同内容 `bdinfo/DS100_bdinfo_256KiB.bin` 是实际 TR3000 mtd3 bdinfo 备份（256 KiB，SHA-256 `24424c1d92aa7f4ef9fa2d36063ecc13982060bdaa7c758ae82f2e1e67b1e690`），其 `0xde00` 基地址为 `d4:0d:ab:2f:bc:08`。该文件仅作设备端 bdinfo 写入参考，不会编入固件。
+- 写入 bdinfo 是独立操作：NAND 绝对偏移 `0x380000`，大小 256 KiB；不需要因此重刷 FIP。它是实际设备备份，请只用于兼容的 256 MiB DS100 / TR3000 设备。
+- 固件出厂默认 root 密码仍为 `root`，首次登录后请立即修改。
 
-两者共同包含：WiFi 首次启动启用（CN）；MAC 全部由 bdinfo 派生；
-`luci-app-ds100` 页面（显示 bdinfo 派生出的各 MAC）；已发布的 V1 二进制内置旧 5G 模块 `luci-app-5gmodem 4.2.35`，下次构建起用 QModem 3.4.0_rc3。
+## 5. 本地构建记录（2026-12-31）
 
-### OpenWrt V1
-
-- Actions：run `52266283581`（成功）
-- 源码：`tuqipei/openwrt` 分支 `ds100-firmware`，commit
-  `87f29bbefe248379c53c0e3608adcd10885bfc36`
-- LuCI feed：`tuqipei/luci` 分支 `master`，commit
-  `8215bbcb3d6238f491239e8bb71ece779f6b83c1`
-- sysupgrade：16,507,150 字节；SHA-256
-  `206e51bf6ea7efe052f0f552b8a0227cdb567cba72cb6a0710c765f110e6082f`
-- initramfs：15,461,028 字节；SHA-256
-  `b1ca2ba619df6c7babdc6962f9aeba493b14aaba0f7cad4391ca6e2f7d654e70`
-- manifest：8,120 字节；SHA-256
-  `5148bb7202b0184455c3ae670ef0643692724e21f71a49e77ed83e2508d4717d`
-- 标准 OpenWrt + `luci-app-ds100`，不含 FanchmWrt
-  主题和 fwx 系列软件包。
-
-### FanchmWrt V1
-
-- Actions：run `52266290482`（成功）
-- 源码：`tuqipei/fanchmwrt` 分支 `ds100-firmware`，commit
-  `73513af7697be237f3f741dc148ec41f7fc775fd`
-- sysupgrade：21,115,156 字节；SHA-256
-  `a4db510fc7d4d714d9d27e5a2c48cd0a2d241d9121e88ce87f8b96bf70133c56`
-- initramfs：19,633,584 字节；SHA-256
-  `8bd2b2981e0aa1df341ff5d2f28216b0f54ecfe908574c8316808ae97aacc0d0`
-- manifest：13,243 字节；SHA-256
-  `60cd311adfa6deeddcb225541b169dc2f7c19b6b340d4828f33f3da12f6fffb1`
-- 以 FanchmWrt 25.12.7 为底，包含 FanchmWrt 主题、fwxd 及
-  `luci-app-fwx-*` 等软件包；`luci-app-ds100` 直接放在 FanchmWrt 源码树中。
-
-## MAC 全部来自 bdinfo
-
-- 基地址：bdinfo 分区 offset `0xde00`（6 字节）。
-- DTS：`gmac0` 的 nvmem 为 base，`gmac1` 为 base+1。
-- `02_network`：LAN = base+2、WAN = base+3，不再读取 Factory 0x2a/0x24/0x4。
-- `11_fix_wifi_mac`：WiFi 2.4G = base+4，WiFi 5G = base+5（phy0/phy1）。
-- `ds100-info` 和 DS100 页面同样显示上述所有 bdinfo 派生地址。
-- 因此换 bdinfo 的 `0xde00` 基地址即可统一改变 GMAC、LAN、WAN、2.4G、5G MAC。
-
-## 固定源码（V1）
-
-- U-Boot/ATF：`tuqipei/bl-mt798x-dhcpd`，分支 `ds100-fip`，commit
-  `15099371764c6092c4439c0b527383aa89270afc`
-- OpenWrt：`tuqipei/openwrt`，分支 `ds100-firmware`，commit
-  `87f29bbefe248379c53c0e3608adcd10885bfc36`
-- FanchmWrt：`tuqipei/fanchmwrt`，分支 `ds100-firmware`，commit
-  `73513af7697be237f3f741dc148ec41f7fc775fd`
-- LuCI：`tuqipei/luci`，分支 `master`，commit
-  `8215bbcb3d6238f491239e8bb71ece779f6b83c1`
-- QModem：`tuqipei/QModem`，分支 `main`，commit
-  `cf4185da37e4b4c55d91508b359baaccb0ed8a86`（version `3.4.0_rc3`）
-
-## DS100 bdinfo 文件
-
-- 实际 TR3000 mtd3 原始文件：[bdinfo/TR3000.mtd3.bdinfo.bin](bdinfo/TR3000.mtd3.bdinfo.bin)
-- 同内容兼容名称：[bdinfo/DS100_bdinfo_256KiB.bin](bdinfo/DS100_bdinfo_256KiB.bin)
-- 262,144 字节（0x40000）；`0xde00` 的 MAC 为 `d4:0d:ab:2f:bc:08`（TR3000）
-- MD5 `46361fa4e78d8c0846d047f4b017fda2`
-- SHA-256 `24424c1d92aa7f4ef9fa2d36063ecc13982060bdaa7c758ae82f2e1e67b1e690`
-- 这是实际 mtd3 bdinfo 备份，包含 TR3000 的其它原始数据（不是全 `0xFF`）；
-  V1 固件只使用 `0xde00` 的基地址，不把其它字段当作 MAC。
-- 写入 bdinfo 分区 `0x380000` / 256 KiB；不需要重刷 FIP/BL2 或固件
-- 说明与最小生成脚本：[bdinfo/README.md](bdinfo/README.md)、
-  [bdinfo/make_bdinfo.py](bdinfo/make_bdinfo.py)
-
-## 注意
-
-- 用 UART/bootROM 工具把 V1 BL2 写到 `0x0`，V1 FIP 写到 `0x3c0000`。
-- 旧 U-Boot 网页升级按旧偏移写 0x380000，不能用于迁移到当前布局。
-- 只能使用 V1 配套的 FIP/BL2 和 256m V1 固件；不要与旧版本文件混用。
+- FIP 已在本机 Docker Linux 容器中编译成功：U-Boot 944,016 字节；FIP 985,856 字节（MD5 `aaebfe94fff95485a2aae74d9fe11a5c`，SHA-256 `a11a8e441af49b96e795d3be008a81e21487153fc0b9c1f82a34093c399e2d7b`）；BL2 172,544 字节（MD5 `98389dc89c0c848e64462ac35901a6b8`，SHA-256 `3e99dc77894a03d55d896ed35b6785f5028d722278232392000e3f307f9746a7`）。
+- 已解编译 U-Boot DTB 确认 `button-wps` 节点（`label="wps"`、`linux,code=<0x211>`、`gpios=<0x0b 0x00 0x00>`），并确认 DTB、`u-boot.bin`、最终 FIP 三处都含该节点字符串；`CONFIG_OF_EMBED=y` 表示 DTB 内嵌于 U-Boot。
+- 没有触发 GitHub Actions。workflow 的 pin、输入检查和构建后 DTB 校验已同步为本地产物的源码版本。

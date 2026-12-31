@@ -56,6 +56,16 @@
 		};
 	};
 
+	gpio-keys {
+		compatible = "gpio-keys";
+
+		button-wps {
+			label = "wps";
+			linux,code = <0x211>; /* KEY_WPS_BUTTON */
+			gpios = <0x0b 0x00 0x00>; /* &pio 0 GPIO_ACTIVE_HIGH */
+		};
+	};
+
 	gpt_dummy20m {
 		compatible = "fixed-clock";
 		clock-frequency = <0xc65d40>;

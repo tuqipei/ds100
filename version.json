@@ -1,66 +1,147 @@
 {
-  "version": "V1",
+  "schema_version": 2,
+  "updated_at": "2026-12-31",
+  "repository": "https://github.com/tuqipei/ds100",
+  "previous_repository": "https://github.com/tuqipei/ds100-openwrt",
+  "version": "V2",
+  "latest_version": "V2",
+  "maintained": [
+    "ImmortalWrt V2 firmware with QModem and qfirehose",
+    "V1 FIP/BL2 with WPS-key U-Boot Web failsafe"
+  ],
+  "removed_targets": [
+    "FanchmWrt",
+    "OpenWrt"
+  ],
   "firmware_types": [
     {
-      "name": "OpenWrt",
-      "version": "V1",
-      "repo": "tuqipei/openwrt",
+      "name": "ImmortalWrt",
+      "version": "V2",
+      "repo": "tuqipei/immortalwrt",
       "branch": "ds100-firmware",
-      "ref": "87f29bbefe248379c53c0e3608adcd10885bfc36",
-      "luci_repo": "tuqipei/luci",
-      "luci_ref": "8215bbcb3d6238f491239e8bb71ece779f6b83c1",
-      "artifact": "ds100-V1-openwrt-firmware",
-      "workflow": ".github/workflows/build-firmware-v1-openwrt.yml",
+      "ref": "090a1f930cbdcfd8774f9d891c97e26011cdd8b1",
+      "base_commit_before_qfirehose": "62e85f661a37482d67ae06f1d8fee2621de6b669",
+      "luci_repo": "immortalwrt/luci",
+      "luci_ref": "d350e7c51abb1a82488bc9c90ba65e4c5604e8b9",
+      "packages_repo": "immortalwrt/packages",
+      "packages_ref": "2ae29a3b91592a597af54299b48e99dd47d888fd",
+      "workflow": ".github/workflows/build-firmware-v2-immortalwrt.yml",
+      "artifact": "ds100-V2-immortalwrt-firmware",
       "profile": "256m",
-      "sysupgrade": "DS100_V1_OpenWrt_256m_squashfs-sysupgrade.bin",
-      "sysupgrade_size": 16507150,
-      "sysupgrade_sha256": "206e51bf6ea7efe052f0f552b8a0227cdb567cba72cb6a0710c765f110e6082f",
-      "run": 52266283581,
-      "modem": "qmodem"
-    },
-    {
-      "name": "FanchmWrt",
-      "version": "V1",
-      "repo": "tuqipei/fanchmwrt",
-      "branch": "ds100-firmware",
-      "ref": "73513af7697be237f3f741dc148ec41f7fc775fd",
-      "artifact": "ds100-V1-fanchmwrt-firmware",
-      "workflow": ".github/workflows/build-firmware-v1-fanchmwrt.yml",
-      "profile": "256m",
-      "sysupgrade": "DS100_V1_FanchmWrt_256m_squashfs-sysupgrade.bin",
-      "sysupgrade_size": 21115156,
-      "sysupgrade_sha256": "a4db510fc7d4d714d9d27e5a2c48cd0a2d241d9121e88ce87f8b96bf70133c56",
-      "run": 52266290482,
-      "modem": "qmodem"
+      "target": "mediatek/filogic",
+      "device": "dinstar_ds100-256m",
+      "qmodem": {
+        "repo": "tuqipei/QModem",
+        "branch": "main",
+        "ref": "cf4185da37e4b4c55d91508b359baaccb0ed8a86",
+        "version": "3.4.0_rc3",
+        "packages": [
+          "qmodem",
+          "luci-app-qmodem-next"
+        ]
+      },
+      "qfirehose": {
+        "package": "qfirehose",
+        "recipe_version": "1.4.17-r1",
+        "install_path": "/usr/bin/qfirehose",
+        "source_repo": "tuqipei/qfirehose",
+        "source_ref": "81b09648e8a958416bc0244cf0bd2a7530b34ecb",
+        "c_source_upstream": "nippynetworks/qfirehose",
+        "c_source_ref": "fbbb4feeea19c265a1ed01d5eedf72e33974bac5",
+        "vendored_in": "package/qfirehose/src/",
+        "workflow_selected": true,
+        "manifest_asserted": true
+      },
+      "i18n": {
+        "language_config": "CONFIG_LUCI_LANG_zh_Hans=y",
+        "zh_cn_packages": [
+          "luci-i18n-base-zh-cn",
+          "luci-i18n-firewall-zh-cn",
+          "luci-i18n-package-manager-zh-cn",
+          "luci-i18n-qmodem-next-zh-cn",
+          "luci-i18n-ds100-zh-cn"
+        ]
+      },
+      "usb_mode": {
+        "config": "ds100.usb.usb2_only",
+        "values": {
+          "0": "USB 3.0",
+          "1": "USB 2.0 only"
+        },
+        "script": "/usr/sbin/ds100-usb"
+      },
+      "sysupgrade": "DS100_V2_ImmortalWrt_256m_squashfs-sysupgrade.bin",
+      "initramfs": "DS100_V2_ImmortalWrt_256m_initramfs-kernel.bin",
+      "manifest": "DS100_V2_ImmortalWrt_256m.manifest",
+      "published_release": {
+        "tag": "ds100-v2-20261229",
+        "contains_qfirehose": false,
+        "historical": true,
+        "note": "Published before qfirehose support was added; the updated workflow builds qfirehose on its next run."
+      }
     }
   ],
-  "update_policy": "OpenWrt and FanchmWrt are two parallel firmware types. Every update must update and build both.",
   "fip": {
     "version": "V1",
     "repo": "tuqipei/bl-mt798x-dhcpd",
     "branch": "ds100-fip",
-    "ref": "15099371764c6092c4439c0b527383aa89270afc",
-    "artifact": "ds100-V1-fip",
+    "ref": "ce7abae9cd87d241da0fa81eaf45dda930dee234",
+    "previous_ref": "15099371764c6092c4439c0b527383aa89270afc",
     "workflow": ".github/workflows/build-fip-v1.yml",
-    "file": "DS100_V1_fip-mt7981_ds100_SP2-Yuzhii-dhcpd-fixed-parts-multi-layout_md5-931f7642e952f2031d283c1a9fa6641f.bin",
-    "size": 988968,
-    "md5": "931f7642e952f2031d283c1a9fa6641f",
-    "sha256": "d51ed6a5081c0c56ea7dde60eef68e7f1a8bbb2e5c9c8d03c3792c031919c3ed",
-    "run": 52265078590,
-    "layouts": [
-      "120m",
-      "230m"
-    ],
+    "artifact": "ds100-V1-fip",
+    "file": "DS100_V1_fip-mt7981_ds100_SP2-Yuzhii-dhcpd-fixed-parts-multi-layout_md5-aaebfe94fff95485a2aae74d9fe11a5c.bin",
+    "size": 985856,
+    "md5": "aaebfe94fff95485a2aae74d9fe11a5c",
+    "sha256": "a11a8e441af49b96e795d3be008a81e21487153fc0b9c1f82a34093c399e2d7b",
     "bl2": {
       "file": "DS100_V1_bl2-mt7981_ds100_SP2.bin",
       "size": 172544,
-      "md5": "45425ee5e616aa6851acc0d7de86eb67",
-      "sha256": "0ccccfa825c8a18b87b067f5c062708fa5b8e5aa05d2e2a7e3e446e689cb1d64"
+      "md5": "98389dc89c0c848e64462ac35901a6b8",
+      "sha256": "3e99dc77894a03d55d896ed35b6785f5028d722278232392000e3f307f9746a7"
+    },
+    "wps_web_failsafe": {
+      "enabled": true,
+      "pio": 0,
+      "active": "high",
+      "linux_key_code": "KEY_WPS_BUTTON",
+      "linux_key_code_hex": "0x211",
+      "hold_seconds": 4,
+      "how": "Power off; hold WPS while powering on for about 4 seconds; U-Boot glbtn starts httpd.",
+      "fallback": "Existing boot-failure and boot-menu Web failsafe entries remain enabled.",
+      "verified_in": [
+        "u-boot dt.dtb",
+        "u-boot.bin",
+        "fip.bin"
+      ],
+      "hardware_tested": false
+    },
+    "build": {
+      "date": "2026-12-31",
+      "kind": "local-docker-linux",
+      "actions_triggered": false,
+      "u_boot_size": 944016,
+      "u_boot_dtb_size": 11840,
+      "parameters": "BOARD=ds100 VERSION=SP2 VARIANT=default MULTI_LAYOUT=1 FIXED_MTDPARTS=1 COPY_BL2=0 SILENT=Y TELNETD=1",
+      "atf_config": "atf-20260123/configs/mt7981_ds100_defconfig",
+      "atf_nmbm": true,
+      "fip_base": "0x3c0000",
+      "fip_size": "0x200000"
+    },
+    "published_release": {
+      "tag": "ds100-fip-20261231",
+      "status": "released"
     }
   },
+  "layouts": [
+    "120m",
+    "230m"
+  ],
+  "firmware_layout": "230m",
+  "nand_mib": 256,
   "mac_source": {
     "partition": "bdinfo",
     "offset": "0xde00",
+    "bytes": 6,
     "derive": {
       "gmac0": 0,
       "gmac1": 1,
@@ -70,147 +151,21 @@
       "wifi_5g": 5
     }
   },
-  "artifacts": {
-    "fip": "ds100-V1-fip",
-    "firmware_openwrt_v1": "ds100-V1-openwrt-firmware",
-    "firmware_fanchmwrt_v1": "ds100-V1-fanchmwrt-firmware"
-  },
-  "initial_root_password": "root",
-  "default_wan": "wan",
-  "default_lan": [
-    "lan1",
-    "lan2",
-    "lan3"
-  ],
-  "qmodem": {
-    "repo": "tuqipei/QModem",
-    "branch": "main",
-    "ref": "cf4185da37e4b4c55d91508b359baaccb0ed8a86",
-    "version": "3.4.0_rc3",
-    "packages": [
-      "qmodem",
-      "luci-app-qmodem-next"
-    ],
-    "feed": "src-git qmodem https://github.com/tuqipei/QModem.git;main"
-  },
-  "data_update": {
-    "date": "2026-12-28",
-    "change": "5G module replaced by QModem (data and build configuration only)",
-    "rebuilt": false,
-    "note": "Existing V1 firmware artifacts were not rebuilt and still contain luci-app-5gmodem 4.2.35; the next firmware build will use QModem."
-  },
   "bdinfo": {
     "files": [
-      "TR3000.mtd3.bdinfo.bin",
-      "DS100_bdinfo_256KiB.bin"
+      "bdinfo/TR3000.mtd3.bdinfo.bin",
+      "bdinfo/DS100_bdinfo_256KiB.bin"
     ],
     "size": 262144,
     "md5": "46361fa4e78d8c0846d047f4b017fda2",
     "sha256": "24424c1d92aa7f4ef9fa2d36063ecc13982060bdaa7c758ae82f2e1e67b1e690",
     "mac_offset": "0xde00",
-    "mac": "d4:0d:ab:2f:bc:08",
-    "note": "Actual TR3000 mtd3 bdinfo backup supplied by user; DS100 V1 uses only 0xde00 for MAC derivation."
+    "mac": "d4:0d:ab:2f:bc:08"
   },
-  "latest_version": "V2",
-  "v2": {
-    "version": "V2",
-    "base_config": "V1",
-    "firmware_only": true,
-    "rebuilt_fip": false,
-    "fip": "Reuse V1 FIP and V1 BL2; no V2 FIP workflow/build.",
-    "previous_v2_cleaned": true,
-    "source_note": "OpenWrt source replaced by ImmortalWrt (tuqipei/immortalwrt); V1 config/workflows kept unchanged.",
-    "firmware_types": [
-      {
-        "name": "ImmortalWrt",
-        "version": "V2",
-        "repo": "tuqipei/immortalwrt",
-        "branch": "ds100-firmware",
-        "ref": "62e85f661a37482d67ae06f1d8fee2621de6b669",
-        "luci_repo": "immortalwrt/luci",
-        "luci_ref": "d350e7c51abb1a82488bc9c90ba65e4c5604e8b9",
-        "packages_repo": "immortalwrt/packages",
-        "packages_ref": "2ae29a3b91592a597af54299b48e99dd47d888fd",
-        "artifact": "ds100-V2-immortalwrt-firmware",
-        "workflow": ".github/workflows/build-firmware-v2-immortalwrt.yml",
-        "profile": "256m",
-        "sysupgrade": "DS100_V2_ImmortalWrt_256m_squashfs-sysupgrade.bin",
-        "sysupgrade_size": 15933714,
-        "sysupgrade_sha256": "41ab03ba24767de27cf26ce232e53c81ceae7a4208dc054a4950873be3f929c1",
-        "run": 52501386046,
-        "modem": "qmodem",
-        "initramfs": "DS100_V2_ImmortalWrt_256m_initramfs-kernel.bin",
-        "initramfs_size": 15097712,
-        "initramfs_sha256": "838ce0956fdd5181561bc2a88934b2209a4bc3f11338c3921ec910003781e867",
-        "manifest": "DS100_V2_ImmortalWrt_256m.manifest",
-        "manifest_size": 8678,
-        "manifest_sha256": "803b33267fb9fd4743a390d84cfd2b82e804d047385e684a947460d8f73df2f2",
-        "distribution": "ImmortalWrt SNAPSHOT"
-      },
-      {
-        "name": "FanchmWrt",
-        "version": "V2",
-        "repo": "tuqipei/fanchmwrt",
-        "branch": "ds100-firmware",
-        "ref": "56238ccaa8ef6e8e6faa3ee5d565202d3062a2d5",
-        "artifact": "ds100-V2-fanchmwrt-firmware",
-        "workflow": ".github/workflows/build-firmware-v2-fanchmwrt.yml",
-        "profile": "256m",
-        "sysupgrade": "DS100_V2_FanchmWrt_256m_squashfs-sysupgrade.bin",
-        "sysupgrade_size": 17377556,
-        "sysupgrade_sha256": "8830c5b6b00b607c04c0295cc63311b25a814763328153c6e044f3ad1ec7e6eb",
-        "run": 52501390839,
-        "modem": "qmodem",
-        "initramfs": "DS100_V2_FanchmWrt_256m_initramfs-kernel.bin",
-        "initramfs_size": 16293040,
-        "initramfs_sha256": "1470a19f327f82d646f83008aba0db0968e9375c8c14979d542b7606a8fc8b45",
-        "manifest": "DS100_V2_FanchmWrt_256m.manifest",
-        "manifest_size": 13439,
-        "manifest_sha256": "bdb5a0bc5bbc7671c4d895dc10a7ff153060bd3224d7e4866df62e494b9b3533",
-        "distribution": "FanchmWrt"
-      }
-    ],
-    "source_snapshots": "files-v2/README.md",
-    "i18n": {
-      "language_config": "CONFIG_LUCI_LANG_zh_Hans=y",
-      "zh_cn_packages": [
-        "luci-i18n-base-zh-cn",
-        "luci-i18n-firewall-zh-cn",
-        "luci-i18n-package-manager-zh-cn",
-        "luci-i18n-qmodem-next-zh-cn",
-        "luci-i18n-ds100-zh-cn"
-      ],
-      "qmodem_source": "tuqipei/QModem luci/luci-app-qmodem-next/po/zh_Hans/luci-app-qmodem-next.po",
-      "ds100_po": "files-v2/luci-app-ds100/po/zh_Hans/ds100.po",
-      "ds100_lmo": "/usr/lib/lua/luci/i18n/ds100.zh-cn.lmo",
-      "built": true,
-      "verified": true,
-      "build_runs": {
-        "ImmortalWrt": 52501386046,
-        "FanchmWrt": 52501390839
-      }
-    },
-    "usb_mode": {
-      "feature": "USB 3.0 / USB 2.0-only switch on DS100 information page",
-      "config": "ds100.usb.usb2_only",
-      "values": {
-        "0": "USB 3.0",
-        "1": "USB 2.0 only"
-      },
-      "script": "/usr/sbin/ds100-usb",
-      "init": "/etc/init.d/ds100-usb",
-      "hotplug": "/etc/hotplug.d/usb/38-ds100-usb",
-      "default": "USB 3.0",
-      "mechanism": "Write 1/0 to standard Linux USB core disable attribute of SuperSpeed root-hub ports; no kernel module unload is needed.",
-      "note": "Switch resets USB devices; replug may be required when returning to USB 3.0. State persists across reboot."
-    },
-    "release_notes": "docs/DS100_V2_RELEASE.md",
-    "release_url": "https://github.com/tuqipei/ds100-openwrt/releases/tag/ds100-v2-20261229",
-    "bundle": {
-      "name": "DS100_V2_Firmware_20261229.zip",
-      "size": 64766040,
-      "sha256": "436d905f08992af31161073a19c8f06acc76f15be62e3440ec569ed53cecdf00",
-      "contains_fip": false
-    }
+  "initial_root_password": "root",
+  "source_snapshots": "files-v2/README.md",
+  "release_notes": {
+    "firmware": "docs/DS100_V2_RELEASE.md",
+    "fip": "docs/DS100_FIP_RELEASE.md"
   }
 }

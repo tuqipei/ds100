@@ -1,45 +1,34 @@
-# DS100 V2 构建源码快照（ImmortalWrt + FanchmWrt）
+# DS100 源码改动快照（ImmortalWrt + FIP）
 
-V2 按 V1 配置重新生成；旧的 V2 固件、Release/tag 和旧 V2 artifacts 已清理。
-**V2 没有 FIP workflow，也不重新编译 FIP**；继续使用 V1 FIP/BL2。
+当前仓库只维护 ImmortalWrt 固件和 V1 FIP/BL2；FanchmWrt 与 OpenWrt 支持已删除。
 
 | 目录 | 对应源码 |
 |---|---|
-| `immortalwrt/` | `tuqipei/immortalwrt` 分支 `ds100-firmware` @ `62e85f661a37482d67ae06f1d8fee2621de6b669`（OpenWrt 源已换成 ImmortalWrt） |
-| `fanchmwrt-ds100/` | `tuqipei/fanchmwrt` 分支 `ds100-firmware` @ `56238ccaa8ef6e8e6faa3ee5d565202d3062a2d5` |
-| `luci-app-ds100/` | DS100 信息页/中文/USB 模式 LuCI 应用（两个 V2 源分支的 `package/luci-app-ds100` 都同步为这个版本） |
-| `bl-mt798x-dhcpd/` | V1 相同：`15099371764c6092c4439c0b527383aa89270afc`（V2 不重建 FIP） |
+| `immortalwrt/` | `tuqipei/immortalwrt` 分支 `ds100-firmware` @ `090a1f930cbdcfd8774f9d891c97e26011cdd8b1` |
+| `luci-app-ds100/` | DS100 信息页、USB 3.0 ↔ 2.0 切换、中文词条（同时已在 ImmortalWrt 源码树中） |
+| `bl-mt798x-dhcpd/` | `tuqipei/bl-mt798x-dhcpd` 分支 `ds100-fip` @ `ce7abae9cd87d241da0fa81eaf45dda930dee234` |
 
-ImmortalWrt 构建固定 feeds：
+这些目录是构建输入的改动快照，不是完整源码树；workflow 按上表固定 commit 下载完整源码。
 
-- LuCI：`immortalwrt/luci@d350e7c51abb1a82488bc9c90ba65e4c5604e8b9`
-- Packages：`immortalwrt/packages@2ae29a3b91592a597af54299b48e99dd47d888fd`
-- QModem：`tuqipei/QModem@cf4185da37e4b4c55d91508b359baaccb0ed8a86`（3.4.0_rc3，`qmodem` + `luci-app-qmodem-next`）
+## ImmortalWrt 改动
 
-V2 相对 V1 的变化：固件版本标识 V1 → V2、ImmortalWrt 源码、简体中文语言包、
-DS100 USB 3.0 ↔ 2.0 切换；MAC 规则、布局和其余配置沿用 V1。
-V1 的 workflow、源码提交和文件仍保留不动。
+- `package/ds100/`、`package/luci-app-ds100/`、DTS、网络/LED/MAC、升级脚本：DS100 板级支持。
+- `package/qfirehose/`（新增，14 个文件）：`qfirehose` `1.4.17-r1`，源码 vendored 自 `tuqipei/qfirehose@81b09648e8a958416bc0244cf0bd2a7530b34ecb`，C 源码对应固定的安全版本 `nippynetworks/qfirehose@fbbb4feeea19c265a1ed01d5eedf72e33974bac5`，构建无需联网克隆。
+- `target/linux/mediatek/image/filogic.mk`：DS100 256m 的 `DEVICE_PACKAGES` 增加 `qfirehose`（安装在 `/usr/bin/qfirehose`）。
+- QModem：`tuqipei/QModem@cf4185da37e4b4c55d91508b359baaccb0ed8a86`（`3.4.0_rc3`，`qmodem` + `luci-app-qmodem-next`）。
+- 固定 feeds：LuCI `immortalwrt/luci@d350e7c51abb1a82488bc9c90ba65e4c5604e8b9`，Packages `immortalwrt/packages@2ae29a3b91592a597af54299b48e99dd47d888fd`。
+- 简体中文：`CONFIG_LUCI_LANG_zh_Hans=y`，5 个中文包（base、firewall、package-manager、qmodem-next、ds100）。
+- USB 模式切换、256m profile、MAC 规则与布局沿用上一版。
 
-## V2 中文语言包
+## FIP / U-Boot 改动
 
-V2 固件内置 5 个简体中文语言包：`luci-i18n-base-zh-cn`、`luci-i18n-firewall-zh-cn`、
-`luci-i18n-package-manager-zh-cn`、`luci-i18n-qmodem-next-zh-cn`、
-`luci-i18n-ds100-zh-cn`（QModem 及 DS100 页面均有中文）。
-
-QModem 中文词条随 `tuqipei/QModem` 自带的 `luci/luci-app-qmodem-next/po/zh_Hans/` 编译；
-DS100 的中文词条在 `files-v2/luci-app-ds100/po/zh_Hans/ds100.po`，同时已进入两个 V2
-源分支的 `package/luci-app-ds100/po/zh_Hans/`。两个 V2 workflow 均设置
-`CONFIG_LUCI_LANG_zh_Hans=y`，并用 manifest 断言与 rootfs 验证 `.lmo` 存在。
-
-## V2 USB 3.0 ↔ 2.0 切换
-
-`files-v2/luci-app-ds100` 内新增：
-
-- `root/usr/sbin/ds100-usb`：查询/切换 USB 模式（`status | mode usb2 | mode usb3 | apply`）。
-- `root/etc/config/ds100`：保存 `usb.usb2_only`（默认 0=USB 3.0）。
-- `root/etc/init.d/ds100-usb`、`root/etc/hotplug.d/usb/38-ds100-usb`、
-  `root/etc/uci-defaults/98-ds100-usb-enable`：开机/热插拔持久化恢复。
-- DS100 信息页新增“USB 模式”区，含中文翻译；通过标准 Linux USB core 的 SuperSpeed
-  root-hub 端口 `disable` 属性切换，不卸载 xHCI 驱动，5G 调制解调器仍可用。
-
-两种 V2 固件均已确认包含 DS100 中文 UI、QModem 中文以及 USB 模式脚本/配置。
+- `bl-mt798x-dhcpd/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts` 与 `dts/upstream/src/arm/arm/mt7981-ds100.dts` 增加 `gpio-keys/button-wps`：
+  - `label = "wps"`
+  - `linux,code = <0x211>`（`KEY_WPS_BUTTON`）
+  - `gpios = <0x0b 0x00 0x00>`（`&pio 0 GPIO_ACTIVE_HIGH`）
+- 配合 U-Boot 已有 `glbtn`/`BUTTON_GPIO`/`MTK_WEB_FAILSAFE`：开机按住 WPS 约 4 秒进入 Web failsafe。
+- 同时快照上次的 `mtd_layout.c` fallback、`failsafe/core.c` 不自动重启、`failsafe/modules/upgrade.c`、ATF 配置等 DS100 改动。
+- FIP 构建参数：`BOARD=ds100 VERSION=SP2 VARIANT=default MULTI_LAYOUT=1 FIXED_MTDPARTS=1 COPY_BL2=0 SILENT=Y TELNETD=1`。
+- 新 FIP：985,856 字节，MD5 `aaebfe94fff95485a2aae74d9fe11a5c`，SHA-256 `a11a8e441af49b96e795d3be008a81e21487153fc0b9c1f82a34093c399e2d7b`。
+- 新 BL2：172,544 字节，MD5 `98389dc89c0c848e64462ac35901a6b8`，SHA-256 `3e99dc77894a03d55d896ed35b6785f5028d722278232392000e3f307f9746a7`。
+- 2026-12-31 在本地 Docker Linux 环境编译并验证：DTB、U-Boot、FIP 均包含 WPS 节点；ATF `_NAND_NMBM=y`、FIP `0x3c0000`/2 MiB；仅 256 MiB NAND；V2 固件配 `230m` 布局。
