@@ -1,7 +1,17 @@
 # Dinstar DS100 更新记录
 
 更新日期：2026-12-31（Asia/Shanghai）  
-当前：**新序列 FIP V1（诊断+直接 GPIO 兜底；仅板卡显示 V1）**；ImmortalWrt 当前已发布 V2，下一次重编 V3。
+当前：**新序列 FIP V2（pinctrl reg-names 修复；板卡显示仅 V2）**；ImmortalWrt 当前已发布 V2，下一次重编 V3。
+
+## 2026-12-31（新 V2）：-22 根因修复 pinctrl reg-names
+
+- 用户新 V1 串口：`reset label unavailable, direct GPIO1 fallback ret=-22`、`wps ... GPIO0 ... ret=-22`、`No valid glbtn_key/glbtn_gpio found`。`-22=-EINVAL`。核对 `pinctrl-mt7981.c`：驱动 `base_names = gpio,iocfg_rt,iocfg_rm,iocfg_rb,iocfg_lb,iocfg_bl,iocfg_tm,iocfg_tl,eint`，而 U-Boot DTS（来自Linux）`reg-names` 用 `gpio_base,iocfg_rt_base,...`，`mtk_pinctrl_common_probe()` 找不到地址返回 `-EINVAL`。pinctrl/GPIO没注册，button-gpio与dm_gpio_lookup_name都失败。可用360T7参考FIP DTB的pinctrl reg-names无 `_base`，一致。
+- **V2修复**：两份 `mt7981-ds100.dts` 的 pinctrl `reg-names` 改为 `"gpio","iocfg_rt","iocfg_rm","iocfg_rb","iocfg_lb","iocfg_bl","iocfg_tm","iocfg_tl","eint"`。只改reg-names与model；用户reset/wps片段原样（gpios0x0d、code0x198/0x211、reset低有效wps高有效）、gpio-controller phandle0x0d、reset-gpios同步、bootph-all保留；glbtn.c保留by-label无条件reset/wps + direct GPIO fallback（mt7981_pinctrl1低有效、mt7981_pinctrl0高有效）+ diag。修复后GPIO可probe，待实机确认。
+- 版本显示只改V数字：`model = "Dinstar DS100 V2 (128/256MiB SPI-NAND)"`（无FIP后缀）；新序列当前V2，下次V3。目标DS100 V4、256MiB内存、230m MTD布局；memory reg0x40000000 0x10000000；/mtd-layout 230m保留。
+- U-Boot 新commit `fa28abe6494291c21603a9f308c0321d751aae25`（父 `2cc64e0a…`）：两份DTS的reg-names与model。workflow `DS100_VERSION=V2`、`BL_REF=fa28abe6…`，断言驱动兼容reg-names无`gpio_base`、用户节点/0x0d/phandle、model V2、glbtn fallback+diag；artifact `ds100-V2-fip`。
+- 本地Docker编译（未触发Actions）：V2 FIP `DS100_V2_fip-mt7981_ds100_SP2-Yuzhii-dhcpd-fixed-parts-multi-layout_md5-17dcc251ee635361c66c37069caea1ca.bin`，986,880字节，MD5 `17dcc251ee635361c66c37069caea1ca`，SHA-256 `8fda4f35d192eea5a3ceb39cf21196aff6d2535e8beff09a9284677daf01cfd7`。BL2 `DS100_V2_bl2-mt7981_ds100_SP2.bin`，172,544字节，MD5 `4991cc4872a5431c8eec5c6377702c68`，SHA-256 `a307a93d071c360bb4d86a1c95c2ddf3d90e49b694ab9d41d6a7c3a731ac411a`。U-Boot945,040字节、DTB11,880字节。
+- 验证：解DTB reg-names为`gpio\0iocfg_rt\0...\0eint`（无_base）；仅reset/wps两节点、gpios0x0d、phandle0x0d、reset-gpios同步、bootph-all；model仅V2；DTB在u-boot.bin与FIP，u-boot.bin也在FIP；u-boot.bin含diag/direct fallback字符串。MD5一致。待实机V2串口确认。
+- Release `ds100-fip-v2-20261231`；新V1、旧V13及其它旧号撤回/删除。固件当前V2归档仍存在，不含qfirehose。
 
 ## 2026-12-31（重新从 V1 开始）：串口定位 + direct GPIO fallback
 

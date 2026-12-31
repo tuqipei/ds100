@@ -7,7 +7,7 @@
   "latest_version": "V2",
   "maintained": [
     "ImmortalWrt V2 firmware with QModem and qfirehose",
-    "FIP new V1: original reset/wps snippet verbatim at phandle 0x0d, unconditional by-label reset/wps fallback, direct MT7981 GPIO0/1 fallback and serial diagnostics; model displays only V1"
+    "FIP new V2: pinctrl reg-names fixed for U-Boot MT7981 GPIO probe; verbatim reset/wps nodes at phandle 0x0d, by-label + direct GPIO fallback, serial diagnostics; model only V2"
   ],
   "removed_targets": [
     "FanchmWrt",
@@ -97,38 +97,38 @@
       "V4"
     ],
     "fip_sequence": [
-      "new V1 (current, restarted)",
-      "V2 (next)",
-      "V3",
+      "new V1 (previous diagnostic build)",
+      "new V2 (current pinctrl fix)",
+      "V3 (next)",
       "..."
     ]
   },
   "fip": {
-    "version": "V1",
+    "version": "V2",
     "sequence": "new-restart",
     "single_file": true,
-    "next_version": "V2",
+    "next_version": "V3",
     "previous_scheme": "retired: old pre-restart V1-V13 history; last old build V13 withdrawn",
     "repo": "tuqipei/bl-mt798x-dhcpd",
     "branch": "ds100-fip",
-    "ref": "2cc64e0a2f2db7a4317544614dcf6bb68f22c37e",
-    "previous_ref": "9454e01efbd22f3fbbbf64ed9d66776ee626ba2c",
+    "ref": "fa28abe6494291c21603a9f308c0321d751aae25",
+    "previous_ref": "2cc64e0a2f2db7a4317544614dcf6bb68f22c37e",
     "workflow": ".github/workflows/build-fip.yml",
-    "artifact": "ds100-V1-fip",
-    "file": "DS100_V1_fip-mt7981_ds100_SP2-Yuzhii-dhcpd-fixed-parts-multi-layout_md5-1b88eb08b4dff273ccd9e01afc2f8a8d.bin",
-    "size": 986912,
-    "md5": "1b88eb08b4dff273ccd9e01afc2f8a8d",
-    "sha256": "6b5bfbfdb7a14aeb654d006000433b72482952a3c5b54b5c91ad0892459c0446",
+    "artifact": "ds100-V2-fip",
+    "file": "DS100_V2_fip-mt7981_ds100_SP2-Yuzhii-dhcpd-fixed-parts-multi-layout_md5-17dcc251ee635361c66c37069caea1ca.bin",
+    "size": 986880,
+    "md5": "17dcc251ee635361c66c37069caea1ca",
+    "sha256": "8fda4f35d192eea5a3ceb39cf21196aff6d2535e8beff09a9284677daf01cfd7",
     "bl2": {
-      "file": "DS100_V1_bl2-mt7981_ds100_SP2.bin",
+      "file": "DS100_V2_bl2-mt7981_ds100_SP2.bin",
       "size": 172544,
-      "md5": "dfbe120667d75887d93583994c52c9b7",
-      "sha256": "f73b49eecf6f41781a346f9ee91db0a765779e637eccbd593e55d2aaf2fa87b6"
+      "md5": "4991cc4872a5431c8eec5c6377702c68",
+      "sha256": "a307a93d071c360bb4d86a1c95c2ddf3d90e49b694ab9d41d6a7c3a731ac411a"
     },
-    "u_boot_size": 945072,
-    "u_boot_dtb_size": 11920,
+    "u_boot_size": 945040,
+    "u_boot_dtb_size": 11880,
     "bootph_all": true,
-    "model": "Dinstar DS100 V1 (128/256MiB SPI-NAND)",
+    "model": "Dinstar DS100 V2 (128/256MiB SPI-NAND)",
     "model_version_rule": "Only the V-number changes on rebuilds (V1 current, V2 next). Do not append FIP text or other suffixes.",
     "target": {
       "board": "Dinstar DS100 V4",
@@ -195,6 +195,13 @@
         ],
         "status": "withdrawn",
         "reason": "User reports still cannot enter U-Boot Web; replaced by restarted V1 with direct GPIO fallback and diagnostics."
+      },
+      {
+        "versions": [
+          "new V1 (restarted diagnostic build)"
+        ],
+        "status": "superseded",
+        "reason": "Serial log showed direct GPIO lookup ret=-22; root cause was pinctrl reg-names mismatch, fixed in V2."
       }
     ],
     "web_failsafe": {
@@ -223,8 +230,18 @@
       "diagnostic_and_direct_gpio_strings_present_in_u_boot": true
     },
     "published_release": {
-      "tag": "ds100-fip-v1-20261231",
+      "tag": "ds100-fip-v2-20261231",
       "status": "released"
+    },
+    "pinctrl_fix": {
+      "serial_evidence_from_new_V1": [
+        "glbtn: reset label unavailable, direct GPIO1 fallback ret=-22",
+        "glbtn: wps label unavailable, direct GPIO0 fallback ret=-22",
+        "No valid glbtn_key/glbtn_gpio found"
+      ],
+      "cause": "U-Boot DTS inherited Linux reg-names gpio_base,iocfg_rt_base,... but MT7981 pinctrl driver base_names are gpio,iocfg_rt,...; mtk_pinctrl_common_probe returned -EINVAL before registering GPIO devices. button-gpio and direct dm_gpio_lookup_name both failed.",
+      "fix": "Set U-Boot DTS pinctrl reg-names to gpio,iocfg_rt,iocfg_rm,iocfg_rb,iocfg_lb,iocfg_bl,iocfg_tm,iocfg_tl,eint. Confirmed decoded DTB matches driver names and working 360T7 reference.",
+      "hardware_confirmed": false
     }
   },
   "layouts": [
@@ -266,10 +283,10 @@
   "version_scheme": {
     "restarted_at": "2026-12-31",
     "prefix": "V",
-    "current": "V1",
-    "next": "V2",
+    "current": "V2",
+    "next": "V3",
     "rule": "Per user: restart FIP version numbering at V1 and only change the V-number in the board model (no appended text). Increment V1->V2->... for every future FIP build. Old pre-restart V1-V13 numbers are retired history.",
-    "board_model": "Dinstar DS100 V1 (128/256MiB SPI-NAND)",
+    "board_model": "Dinstar DS100 V2 (128/256MiB SPI-NAND)",
     "hardware_model_reported_by_user": "Dinstar DS100 V4",
     "ram_mib": 256,
     "mtd_layout": "230m"
