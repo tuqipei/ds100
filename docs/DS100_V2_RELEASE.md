@@ -37,7 +37,7 @@ workflow 会断言：
 
 日志另存为 `ds100-V2-immortalwrt-build-log-<run_number>`。
 
-> 当前 GitHub Release `ds100-v2-20261229` 的 ImmortalWrt 二进制是接入 qfirehose 之前构建的，不含 qfirehose；该 Release 还含有已移除的 FanchmWrt 旧资产。当前 workflow 下一次构建才会产出带 qfirehose 的 V2 固件。
+> 当前 GitHub Release `ds100-v2-20261229` 的 ImmortalWrt 二进制是接入 qfirehose 之前构建的，不含 qfirehose；该 Release 还含有已移除的 FanchmWrt 旧资产。下一次带 qfirehose 的固件重编应按规则升为 **V3**，不能继续用 V2 发布新二进制。
 
 ## qfirehose 使用与风险
 
@@ -58,9 +58,9 @@ qfirehose -f /tmp/qfirehose-fw/
 
 ## 设备与刷写约束
 
-- 仅适用于 **256 MiB NAND** 的 DS100；V2 只有 `256m` profile，配合 FIP V2/BL2 V2 的 **`230m` 布局**（布局定义沿用 FIP V1）。
+- 仅适用于 **256 MiB NAND** 的 DS100；V2 只有 `256m` profile，配合当前 FIP V3 reset / V4 wps / V5 mesh（各自配套 BL2）的 **`230m` 布局**（布局定义沿用 FIP V1）。
 - 不使用 `120m` 布局的固件（不存在匹配的 V2 固件），不在 128 MiB NAND 上使用 V2 固件。
-- V2 固件不构建 FIP/BL2；FIP/BL2 由 `build-fip-v2.yml` 单独维护。
-- 固件与 FIP 版本独立、逐次递增：已发布固件 V2，下一次重新编译发布新固件时应升为 **V3**；FIP 当前为 **V2**，下一次重编为 V3。
+- V2 固件不构建 FIP/BL2；按键 FIP/BL2 由 `build-fip.yml` 单独维护，本次为三个单键、全部低电平有效的 V3 reset、V4 wps、V5 mesh。
+- 固件与 FIP 版本独立、逐次递增：已发布固件 V2，下一次重新编译发布新固件时应升为 **V3**；FIP 当前 V3–V5，下一次重编从 **V6** 开始（V2 已撤回，不复用）。
 - 首次启动后默认 root 密码为 `root`，请立即修改。
 - 当前仓库不发布或重新构建 FanchmWrt/OpenWrt；旧 Release 中的相应资产仅归档，不再支持。

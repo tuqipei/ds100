@@ -1,58 +1,44 @@
 # Dinstar DS100 更新记录
 
-更新日期：2026-12-31（Asia/Shanghai）
-当前版本：**ImmortalWrt 固件 V2（qfirehose 已接入，下次重编升 V3）；FIP/BL2 V2 支持 WPS 键进入 Web failsafe**
+更新日期：2026-12-31（Asia/Shanghai）  
+当前版本：**FIP V3 reset / V4 wps / V5 mesh（全部低电平有效、单键 Web failsafe）；ImmortalWrt 固件仍为已发布 V2，下一次重编按规则升 V3**
 
-历史记录中的 FanchmWrt/OpenWrt 支持已移除；当前仓库只维护 ImmortalWrt 固件和 FIP/BL2。
+## 2026-12-31（后续）：reset / wps / mesh 三个单键 FIP V3–V5；修正全部按键为低有效
 
-## 2026-12-31：仓库更名、删除 FanchmWrt/OpenWrt、qfirehose 支持、WPS FIP V2
+### 版本与更正
 
-### 仓库
+- **V2 撤回**：先前发布的 FIP V2 仅支持 WPS，且把 WPS 误配成 `GPIO_ACTIVE_HIGH`。按最新硬件确认，**DS100 全部按键均为低电平有效**。V2 Release、tag、二进制已删除，不再提供下载或使用；版本号不复用。
+- **FIP 版本按顺序递增**：旧 V1 → V2（已撤回）→ 本次 **V3 reset**、**V4 wps**、**V5 mesh**。下一次重新编译 FIP 必须从 **V6** 开始。
+- **固件独立编号**：当前已发布 V2 不变；下一次重编固件应升为 **V3**（不可再用 V2 发布新二进制）。
+- 基础 U-Boot 源分支 `tuqipei/bl-mt798x-dhcpd:ds100-fip` 新 commit：`9584f573d0bc98e7fd72876f50f4194dd49fce9e`（父 `ce7abae9cd87d241da0fa81eaf45dda930dee234`），修正两份 `mt7981-ds100.dts` 的 WPS 键为 PIO0 `GPIO_ACTIVE_LOW`（`0x0b 0x00 0x01`）。
+- 原始固件/Linux DTS 只定义 reset（PIO1）与 wps（PIO0，原记录高有效）；无独立 mesh GPIO 资料。按最新确认全部低有效，故 `mesh` 变体将同一 WPS/MESH 物理键（PIO0，低有效）标为 `mesh`、键码 `BTN_9=0x109`；若存在独立 mesh GPIO 需另行提供引脚。
 
-- GitHub 仓库由 `tuqipei/ds100-openwrt` 更名为 `tuqipei/ds100`（旧 URL 由 GitHub 重定向）。README、文档、workflow、版本元数据统一使用新仓库地址。
-- **删除 FanchmWrt 与 OpenWrt 支持**：
-  - 删除 `build-firmware-v1-fanchmwrt.yml`、`build-firmware-v1-openwrt.yml`、`build-firmware-v2-fanchmwrt.yml`；
-  - 删除旧 `files/`（V1 的 OpenWrt、FanchmWrt、LuCI、bl 快照）、`files-v2/fanchmwrt-ds100/`、`docs/DS100_V1_RELEASE.md`；
-  - 当前仅保留 `build-fip-v2.yml` 和 `build-firmware-v2-immortalwrt.yml`。
-- 历史 Release 中的旧 FanchmWrt/OpenWrt 二进制仅作归档，不再维护；不再发布或构建这两种固件。
+### 三个单键变体（每个 FIP 只含一个 `gpio-keys` 子节点）
 
-### ImmortalWrt V2（qfirehose 支持）
+| 版本 | 触发键 | 节点 / 键码 | GPIO | FIP 大小 | FIP MD5 | FIP SHA-256 |
+|---|---|---|---|---:|---|---|
+| V3 | reset | `button-reset` / `KEY_RESTART=0x198` | PIO1 低有效 `0x0b 0x01 0x01` | 985,872 | `e2e033412b6991c1cf41315fd1d3dfa9` | `9023be1f0bf3b103488d0c828ac24a03da9553dd2cb00590395e905be1033a99` |
+| V4 | wps | `button-wps` / `KEY_WPS_BUTTON=0x211` | PIO0 低有效 `0x0b 0x00 0x01` | 985,856 | `02f0e46136a0317c5d6cf2c4a2069663` | `5fb75821bfb64d36b5b6aec2203b2587c7eb68932485028b8a4828da1c2b3432` |
+| V5 | mesh | `button-mesh` / `BTN_9=0x109` | PIO0 低有效 `0x0b 0x00 0x01` | 985,856 | `e2478d02bc427ff6c0cbd627a9d73bbb` | `ab9bd61859712724641071e4db4a94c2a36f7cacb6298be514a621a175c5c1ea` |
 
-- ImmortalWrt 分支 `ds100-firmware` 新 commit：`090a1f930cbdcfd8774f9d891c97e26011cdd8b1`（父提交 `62e85f661a37482d67ae06f1d8fee2621de6b669`）。
-- 新增 `package/qfirehose/`：将 `tuqipei/qfirehose@81b09648e8a958416bc0244cf0bd2a7530b34ecb` 的源码 vendored 到 `package/qfirehose/src`，`1.4.17-r1`；C 源码对应安全版本 `nippynetworks/qfirehose@fbbb4feeea19c265a1ed01d5eedf72e33974bac5`，构建时无需联网克隆。
-- `target/linux/mediatek/image/filogic.mk` 的 DS100 256m `DEVICE_PACKAGES` 增加 `qfirehose`（安装在 `/usr/bin/qfirehose`）。
-- `build-firmware-v2-immortalwrt.yml`：
-  - `OPENWRT_REF` 更新为 `090a1f930cbdcfd8774f9d891c97e26011cdd8b1`；
-  - 源码检查新增 `package/qfirehose/Makefile`、`package/qfirehose/src/qfirehose.c`、`filogic.mk` 包含 `qfirehose`；
-  - `.config` 显式增加 `CONFIG_PACKAGE_qfirehose=y` 并在 defconfig 后断言；
-  - Collect 断言 manifest 含 `qfirehose`，并将 qfirehose/qmodem `.apk` 收集到 `out/packages/`。
-- qfirehose 是 Quectel 5G 模组 EDL 刷写工具，仅作者在 RM520N-GL 上验证；必须使用与模组型号/版本完全匹配的固件，刷错/断电可能变砖。它不是刷写 DS100 主固件的工具。
-- 2026-12-29 的 V2 release 二进制早于 qfirehose 接入，不含 qfirehose；**下一次重编固件应按顺序升为 V3**，不能继续用 V2 发布新二进制。此前本地 qfirehose 验证构建结果不作为本次 Release 资产。
-- 2026-12-30 的源码快照说明：`files-v2/immortalwrt/` 现包含 qfirehose 包及修改后的 `filogic.mk`。
+- 配套 BL2 均为 172,544 字节，但各次构建哈希不同（必须用每包内配对）：
+  - V3 reset：MD5 `5d92bad0545dfb62bf8ba53a62622cfe`，SHA-256 `f2096ed82ef343dce919af849f6911efc7bca5ea96524d009b266176baf7b572`
+  - V4 wps：MD5 `2c514c931dffa01bbc38e182a4f21d1f`，SHA-256 `12a8e688772583435ebd67ac65e69152a8d1dd2f63b847001200d4a66184c24a`
+  - V5 mesh：MD5 `8c8a0ca383bf9eb3e5188ab03fddd36e`，SHA-256 `086a36243a58256805bd8917d8f84e6374cafbeaa0bdc9ab680adad73dc73900`
+- 本地 Docker Linux 编译成功（未触发 Actions）。自动验证：解编译 U-Boot DTB 仅含对应一个按键节点，`gpios` 第三项均为 `0x01`（低有效）；DTB 字节同时存在于 `u-boot.bin` 与该 FIP，`u-boot.bin` 也在 FIP 中；FIP 文件名 MD5 与哈希一致。尚未实机按键验证。
+- workflow 文件改为 `.github/workflows/build-fip.yml`：matrix 按 `reset(V3) → wps(V4) → mesh(V5)` 顺序 `max-parallel: 1` 分别构建，覆盖两份 DTS 为 `files-v2/bl-mt798x-dhcpd/variants/mt7981-ds100-<key>.dts`；断言单节点、键码、低有效；artifact 名分别为 `ds100-V3-reset-fip`、`ds100-V4-wps-fip`、`ds100-V5-mesh-fip`，每个任务的产物/日志带 `DS100_V<ver>_<key>_` 前缀。
+- 新 Release：`ds100-fip-v3-v5-20261231`（FIP V2 tag/release 已删除）。
 
-### FIP / BL2 V2（WPS 键进入 U-Boot Web failsafe）
+## 2026-12-31（早前）：仓库更名、删除 FanchmWrt/OpenWrt、qfirehose 支持、首个 WPS FIP
 
-- `tuqipei/bl-mt798x-dhcpd` 分支 `ds100-fip` 新 commit：`ce7abae9cd87d241da0fa81eaf45dda930dee234`（父提交 `15099371764c6092c4439c0b527383aa89270afc`）。
-- 在两份 `mt7981-ds100.dts`（`arch/arm/dts/` 与 `dts/upstream/src/arm/arm/`）新增 `gpio-keys/button-wps`：`label="wps"`、`linux,code=<0x211>`（`KEY_WPS_BUTTON`）、`gpios=<0x0b 0x00 0x00>`（`&pio 0 GPIO_ACTIVE_HIGH`）。依据为 DS100 Linux DTS 的 WPS GPIO 定义。
-- U-Boot 原已启用 `CMD_GL_BTN`、`BUTTON_GPIO`、`MTK_WEB_FAILSAFE`，启动时自动执行 `glbtn`（默认 `glbtn_key=reset,wps,mesh`）。加入节点后，**断电按住 WPS 键上电约 4 秒**即进入 Web failsafe；Web 默认地址 `192.168.1.1`，DHCP 自 `192.168.1.100` 起。原有启动失败自动进入、菜单进入方式保留。
-- **本次 FIP 版本从 V1 升为 V2**；workflow 更名为 `build-fip-v2.yml`，artifact 为 `ds100-V2-fip`。后续每次重编 FIP 必须按顺序升为 V3、V4……，每次重编固件同样独立顺序递增（当前固件 V2，下一次为 V3）。
-- `build-fip-v2.yml`：`BL_REF` 更新为 `ce7a…`；下载后断言 DTS 的 WPS 节点内容；编译后用 `dtc` 解编译 `uboot-mtk-20250711/dts/dt.dtb` 并断言 WPS 节点仍存在。
-- **2026-12-31 本地 Docker Linux 编译成功**（未触发 Actions）：
-  - U-Boot `u-boot.bin` 944,016 字节；
-  - FIP `DS100_V2_fip-mt7981_ds100_SP2-Yuzhii-dhcpd-fixed-parts-multi-layout_md5-aaebfe94fff95485a2aae74d9fe11a5c.bin` 985,856 字节；MD5 `aaebfe94fff95485a2aae74d9fe11a5c`；SHA-256 `a11a8e441af49b96e795d3be008a81e21487153fc0b9c1f82a34093c399e2d7b`；
-  - BL2 `DS100_V2_bl2-mt7981_ds100_SP2.bin` 172,544 字节；MD5 `98389dc89c0c848e64462ac35901a6b8`；SHA-256 `3e99dc77894a03d55d896ed35b6785f5028d722278232392000e3f307f9746a7`；
-  - 校验：DTB 中 `linux,code = <0x211>`、`gpios = <0x0b 0x00 0x00>`；DTB、`u-boot.bin`、最终 FIP 均含 WPS 节点；`CONFIG_OF_EMBED=y`；FIP 含 BL31/BL33；ATF `_NAND_NMBM=y`、FIP base `0x3c0000`/size `0x200000`。
-- 旧 FIP V1 哈希（仅历史）：`DS100_V1_fip-…md5-931f7642e952f2031d283c1a9fa6641f.bin` 988,968 字节，SHA-256 `d51ed6a5081c0c56ea7dde60eef68e7f1a8bbb2e5c9c8d03c3792c031919c3ed`；旧 BL2 SHA-256 `0ccccfa825c8a18b87b067f5c062708fa5b8e5aa05d2e2a7e3e446e689cb1d64`。已由新版 WPS FIP/BL2 取代。
-- 分区与限制不变：FIP/BL2 使用 UART/bootROM 写 BL2 `0x0`、FIP `0x3c0000`；仅 256 MiB NAND；V2 固件只有 256m profile，必须配 FIP 的 `230m` 布局，`120m` 无匹配固件，128 MiB NAND 不支持；bdinfo 和 MAC 规则沿用。
-
-### 源码快照
-
-- `files-v2/immortalwrt/package/qfirehose/` 与 `files-v2/immortalwrt/target/linux/mediatek/image/filogic.mk` 已加入。
-- `files-v2/bl-mt798x-dhcpd/.../mt7981-ds100.dts` 两份副本已更新为 WPS 版本。
-- `files-v2/fanchmwrt-ds100/`、旧 `files/` 已删除；`files-v2/README.md` 已同步。
+- GitHub 仓库由 `tuqipei/ds100-openwrt` 更名为 `tuqipei/ds100`（旧 URL 重定向）。
+- 删除 FanchmWrt/OpenWrt 支持：删除 `build-firmware-v1-fanchmwrt.yml`、`build-firmware-v1-openwrt.yml`、`build-firmware-v2-fanchmwrt.yml`、旧 `files/`、`files-v2/fanchmwrt-ds100/`、`docs/DS100_V1_RELEASE.md`；当前只保留 ImmortalWrt 固件与 FIP workflow。历史 Release 中旧 FanchmWrt/OpenWrt 二进制仅归档。
+- ImmortalWrt 分支 `ds100-firmware` 新 commit `090a1f930cbdcfd8774f9d891c97e26011cdd8b1`：新增 vendored `package/qfirehose/`（`1.4.17-r1`，源 `tuqipei/qfirehose@81b0964`，C 源对应 `nippynetworks/qfirehose@fbbb4fe`），`filogic.mk` 的 DS100 包列表加入 qfirehose；workflow 增加 `CONFIG_PACKAGE_qfirehose=y`、源码/manifest 断言并收集 qfirehose apk。2026-12-29 的 V2 release 不含 qfirehose，下一次固件重编应为 V3。
+- 早期 FIP 曾新增 WPS `gpio-keys` 节点并发布 V2；由于按键电平使用 `GPIO_ACTIVE_HIGH` 与硬件确认不符，已由上述 V3–V5 全部低有效构建取代并撤回 V2。
+- 历史旧 FIP V1（仅历史核对）：`DS100_V1_fip-…md5-931f7642e952f2031d283c1a9fa6641f.bin`，988,968 字节，SHA-256 `d51ed6a5081c0c56ea7dde60eef68e7f1a8bbb2e5c9c8d03c3792c031919c3ed`；旧 BL2 SHA-256 `0ccccfa825c8a18b87b067f5c062708fa5b8e5aa05d2e2a7e3e446e689cb1d64`。已被取代。
 
 ## 历史摘要（旧目标已移除）
 
 - **2026-12-29**：V2 曾提供 ImmortalWrt 与 FanchmWrt 两种固件（QModem、中文、USB 模式）。FanchmWrt 已删除，旧 V2 发布说明不再维护。
-- **2026-12-28**：V1 曾提供 OpenWrt、FanchmWrt 固件和 V1 FIP。OpenWrt/FanchmWrt 已删除；旧 FIP V1 已由 2026-12-31 的 WPS FIP V2 取代。
+- **2026-12-28**：V1 曾提供 OpenWrt、FanchmWrt 固件和 V1 FIP。OpenWrt/FanchmWrt 已删除；旧 FIP V1 已由 2026-12-31 的 V3 reset / V4 wps / V5 mesh 取代。
 - 旧 Release 中的二进制（含 FanchmWrt/OpenWrt 资产）仅作历史归档，与当前 workflow 无关。

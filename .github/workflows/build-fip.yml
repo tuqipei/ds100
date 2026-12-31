@@ -1,0 +1,149 @@
+name: Build DS100 FIP (reset / wps / mesh)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  BL_REPO: tuqipei/bl-mt798x-dhcpd
+  # Active-low U-Boot DTS base; each matrix leg overlays its single-key variant.
+  BL_REF: 9584f573d0bc98e7fd72876f50f4194dd49fce9e
+
+jobs:
+  fip:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        # Versions are sequential and independent of firmware versions.
+        # V2 was withdrawn (incorrect active-high WPS polarity).
+        # Next FIP rebuild after this batch must start at V6.
+        include:
+          - key: reset
+            version: V3
+          - key: wps
+            version: V4
+          - key: mesh
+            version: V5
+    env:
+      DS100_VERSION: ${{ matrix.version }}
+      BUTTON_KEY: ${{ matrix.key }}
+    steps:
+      - name: Checkout build kit
+        uses: actions/checkout@v4
+
+      - name: Install FIP build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-aarch64-linux-gnu build-essential \
+            flex bison libssl-dev device-tree-compiler qemu-user-binfmt \
+            nodejs npm python-is-python3 rename tar python3 bc ca-certificates curl git
+
+      - name: Download bl-mt798x-dhcpd source and overlay selected key variant
+        run: |
+          set -euo pipefail
+          mkdir -p src/bl-mt798x-dhcpd
+          curl -fsSL --retry 3 -o bl.tar.gz \
+            "https://codeload.github.com/${BL_REPO}/tar.gz/${BL_REF}"
+          tar -xzf bl.tar.gz -C src/bl-mt798x-dhcpd --strip-components=1
+          test -f src/bl-mt798x-dhcpd/uboot-mtk-20250711/configs/mt7981_ds100_multi_layout_defconfig
+          DTS=src/bl-mt798x-dhcpd/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts
+          DTS_UP=src/bl-mt798x-dhcpd/uboot-mtk-20250711/dts/upstream/src/arm/arm/mt7981-ds100.dts
+          test -f "$DTS"
+          grep -q 'mediatek,hwver' "$DTS"
+          grep -q 'timer@10008000' "$DTS"
+          ! grep -q 'label = "64m"' "$DTS"
+          grep -q 'label = "120m"' "$DTS"
+          grep -q 'label = "230m"' "$DTS"
+          ! grep -q '0x4000000(ubi)' "$DTS"
+          grep -q '0x7800000(ubi)' "$DTS"
+          grep -q '0xe600000(ubi)' "$DTS"
+          grep -q '2048k(factory),256k(bdinfo),2048k(fip),0x' "$DTS"
+          grep -q '^_NAND_NMBM=y$' src/bl-mt798x-dhcpd/atf-20240117-bacca82a8/configs/mt7981_ds100_defconfig
+          ! grep -q '^_NAND_UBI=y$' src/bl-mt798x-dhcpd/atf-20240117-bacca82a8/configs/mt7981_ds100_defconfig
+          grep -q 'OVERRIDE_FIP_BASE=0x3c0000' src/bl-mt798x-dhcpd/atf-20240117-bacca82a8/configs/mt7981_ds100_defconfig
+          grep -q 'OVERRIDE_FIP_SIZE=0x200000' src/bl-mt798x-dhcpd/atf-20240117-bacca82a8/configs/mt7981_ds100_defconfig
+          grep -q '^_NAND_NMBM=y$' src/bl-mt798x-dhcpd/atf-20250711/configs/mt7981_ds100_defconfig
+          grep -q 'OVERRIDE_FIP_BASE=0x3c0000' src/bl-mt798x-dhcpd/atf-20250711/configs/mt7981_ds100_defconfig
+          grep -q 'OVERRIDE_FIP_SIZE=0x200000' src/bl-mt798x-dhcpd/atf-20250711/configs/mt7981_ds100_defconfig
+          grep -q 'bdinfo' "$DTS"
+          grep -q 'falling back to' src/bl-mt798x-dhcpd/uboot-mtk-20250711/board/mediatek/common/mtd_layout.c
+          grep -q 'reboot.auto.skipped' src/bl-mt798x-dhcpd/uboot-mtk-20250711/failsafe/core.c
+
+          VARIANT="files-v2/bl-mt798x-dhcpd/variants/mt7981-ds100-${BUTTON_KEY}.dts"
+          test -f "$VARIANT"
+          cp -v "$VARIANT" "$DTS"
+          cp -v "$VARIANT" "$DTS_UP"
+
+          case "$BUTTON_KEY" in
+            reset) CODE='0x198'; GPIOS='0x0b 0x01 0x01' ;;
+            wps)   CODE='0x211'; GPIOS='0x0b 0x00 0x01' ;;
+            mesh)  CODE='0x109'; GPIOS='0x0b 0x00 0x01' ;;
+            *) echo "Unsupported BUTTON_KEY=$BUTTON_KEY"; exit 1 ;;
+          esac
+          grep -Fq "button-${BUTTON_KEY} {" "$DTS"
+          grep -Fq "label = \"${BUTTON_KEY}\";" "$DTS"
+          grep -Fq "linux,code = <${CODE}>;" "$DTS"
+          grep -Fq "gpios = <${GPIOS}>;" "$DTS"
+          grep -Fq 'GPIO_ACTIVE_LOW' "$DTS"
+          ! grep -Fq 'GPIO_ACTIVE_HIGH' "$DTS"
+          test "$(grep -Ec '^[[:space:]]*button-(reset|wps|mesh) \{' "$DTS")" -eq 1
+          echo "Selected key=${BUTTON_KEY} version=${DS100_VERSION} node=$(grep -E 'label = ' "$DTS" | head -1)"
+
+      - name: Build single-key Web failsafe FIP
+        run: |
+          set -euo pipefail
+          cd src/bl-mt798x-dhcpd
+          BOARD=ds100 VERSION=SP2 VARIANT=default \
+            MULTI_LAYOUT=1 FIXED_MTDPARTS=1 COPY_BL2=0 SILENT=Y TELNETD=1 \
+            bash build.sh 2>&1 | tee -a build.log
+
+      - name: Verify selected active-low key in built U-Boot DTB
+        run: |
+          set -euo pipefail
+          dtc -I dtb -O dts src/bl-mt798x-dhcpd/uboot-mtk-20250711/dts/dt.dtb \
+            > "ds100-uboot-${BUTTON_KEY}.dts" 2>/dev/null
+          DT="ds100-uboot-${BUTTON_KEY}.dts"
+          case "$BUTTON_KEY" in
+            reset) CODE='0x198'; GPIOS='0x0b 0x01 0x01' ;;
+            wps)   CODE='0x211'; GPIOS='0x0b 0x00 0x01' ;;
+            mesh)  CODE='0x109'; GPIOS='0x0b 0x00 0x01' ;;
+            *) exit 1 ;;
+          esac
+          grep -Fq "button-${BUTTON_KEY} {" "$DT"
+          grep -Fq "label = \"${BUTTON_KEY}\";" "$DT"
+          grep -Fq "linux,code = <${CODE}>;" "$DT"
+          grep -Fq "gpios = <${GPIOS}>;" "$DT"
+          test "$(grep -Ec 'button-(reset|wps|mesh) \{' "$DT")" -eq 1
+          grep -A5 "button-${BUTTON_KEY} {" "$DT"
+
+      - name: Collect FIP and BL2
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          cp -v src/bl-mt798x-dhcpd/output/fip-*.bin out/
+          cp -v src/bl-mt798x-dhcpd/atf-20260123/build/mt7981/release/bl2.img out/bl2-mt7981_ds100_SP2.bin
+          PREFIX="DS100_${DS100_VERSION}_${BUTTON_KEY}"
+          for f in out/fip-*.bin; do mv "$f" "out/${PREFIX}_${f##*/}"; done
+          mv out/bl2-mt7981_ds100_SP2.bin "out/${PREFIX}_bl2-mt7981_ds100_SP2.bin"
+          (cd out && sha256sum * > sha256sums)
+          ls -lh out
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ds100-${{ matrix.version }}-${{ matrix.key }}-fip-build-log-${{ github.run_number }}
+          path: src/bl-mt798x-dhcpd/build.log
+          if-no-files-found: ignore
+
+      - name: Upload FIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ds100-${{ matrix.version }}-${{ matrix.key }}-fip
+          path: out/
+          if-no-files-found: error
