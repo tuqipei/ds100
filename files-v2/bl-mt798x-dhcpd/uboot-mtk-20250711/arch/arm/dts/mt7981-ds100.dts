@@ -60,16 +60,16 @@
 		compatible = "gpio-keys";
 		bootph-all;
 
-		button-reset {
+		reset-button {
 			label = "reset";
 			linux,code = <0x198>; /* KEY_RESTART */
-			gpios = <0x0b 0x01 0x01>; /* &pio 1 GPIO_ACTIVE_LOW (original firmware.dtb) */
+			gpios = <0x0b 0x01 0x01>; /* &pio 1 GPIO_ACTIVE_LOW */
 		};
 
-		button-wps {
-			label = "wps";
-			linux,code = <0x211>; /* KEY_WPS_BUTTON */
-			gpios = <0x0b 0x00 0x00>; /* &pio 0 GPIO_ACTIVE_HIGH (matches original firmware.dtb) */
+		mesh-button {
+			label = "mesh";
+			linux,code = <0x109>; /* BTN_9 */
+			gpios = <0x0b 0x00 0x01>; /* &pio 0 GPIO_ACTIVE_LOW */
 		};
 	};
 

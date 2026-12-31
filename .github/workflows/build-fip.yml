@@ -1,4 +1,4 @@
-name: Build DS100 FIP (reset + WPS/MESH combined)
+name: Build DS100 FIP (verified 360T7 reset/mesh button logic)
 
 on:
   workflow_dispatch:
@@ -8,8 +8,8 @@ permissions:
 
 env:
   BL_REPO: tuqipei/bl-mt798x-dhcpd
-  BL_REF: 02ac9ae1c640a1c76605135793186a1af897cdb6
-  DS100_VERSION: V9
+  BL_REF: 37e810a07177096fdafc8d49160d8cec73c6028c
+  DS100_VERSION: V11
 
 jobs:
   fip:
@@ -26,7 +26,7 @@ jobs:
             flex bison libssl-dev device-tree-compiler qemu-user-binfmt \
             nodejs npm python-is-python3 rename tar python3 bc ca-certificates curl git
 
-      - name: Download combined reset + WPS/MESH source and verify key definitions
+      - name: Download source and verify verified-reference button logic
         run: |
           set -euo pipefail
           mkdir -p src/bl-mt798x-dhcpd
@@ -57,23 +57,27 @@ jobs:
           grep -q 'falling back to' src/bl-mt798x-dhcpd/uboot-mtk-20250711/board/mediatek/common/mtd_layout.c
           grep -q 'reboot.auto.skipped' src/bl-mt798x-dhcpd/uboot-mtk-20250711/failsafe/core.c
 
-          # Original firmware/live/roundtrip DTBs: reset=PIO1 active-low,
-          # WPS/MESH=PIO0 active-high. No independent mesh GPIO exists.
+          # Known-working 360T7 FIP: reset-button and mesh-button, both active-low.
+          # Its enhanced glbtn always checks reset (and DS100 also always seeds mesh).
           KEY="src/bl-mt798x-dhcpd/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts"
           test -f "$KEY"
           grep -Fq 'gpio-keys {' "$KEY"
           grep -Fq 'bootph-all;' "$KEY"
-          grep -Fq 'button-reset {' "$KEY"
+          grep -Fq 'reset-button {' "$KEY"
           grep -Fq 'label = "reset";' "$KEY"
           grep -Fq 'linux,code = <0x198>;' "$KEY"
           grep -Fq 'gpios = <0x0b 0x01 0x01>;' "$KEY"
-          grep -Fq 'button-wps {' "$KEY"
-          grep -Fq 'label = "wps";' "$KEY"
-          grep -Fq 'linux,code = <0x211>;' "$KEY"
-          grep -Fq 'gpios = <0x0b 0x00 0x00>;' "$KEY"
-          ! grep -Fq 'button-mesh {' "$KEY"
-          test "$(grep -Ec '^[[:space:]]*button-(reset|wps|mesh) \{' "$KEY")" -eq 2
-          echo "Combined keys: reset=PIO1 active-low; wps/mesh=PIO0 active-high"
+          grep -Fq 'mesh-button {' "$KEY"
+          grep -Fq 'label = "mesh";' "$KEY"
+          grep -Fq 'linux,code = <0x109>;' "$KEY"
+          grep -Fq 'gpios = <0x0b 0x00 0x01>;' "$KEY"
+          ! grep -Fq 'button-wps {' "$KEY"
+          test "$(grep -Ec '^[[:space:]]*(reset|mesh)-button \{' "$KEY")" -eq 2
+          GLBTN=src/bl-mt798x-dhcpd/uboot-mtk-20250711/cmd/glbtn.c
+          grep -Fq 'DS100 always checks the hardware reset and mesh keys as a fallback.' "$GLBTN"
+          grep -Fq 'glbtn_add_key(keys, &key_count, "reset", active_low);' "$GLBTN"
+          grep -Fq 'glbtn_add_key(keys, &key_count, "mesh", active_low);' "$GLBTN"
+          echo "Reference keys: reset-button PIO1 active-low; mesh-button PIO0 active-low; fallback seeded"
 
       - name: Build combined Web failsafe FIP
         run: |
@@ -83,23 +87,23 @@ jobs:
             MULTI_LAYOUT=1 FIXED_MTDPARTS=1 COPY_BL2=0 SILENT=Y TELNETD=1 \
             bash build.sh 2>&1 | tee -a build.log
 
-      - name: Verify combined active-low reset and active-high WPS/MESH in built DTB
+      - name: Verify reset-button and mesh-button both active-low in built DTB
         run: |
           set -euo pipefail
           dtc -I dtb -O dts src/bl-mt798x-dhcpd/uboot-mtk-20250711/dts/dt.dtb \
             > ds100-uboot-combined.dts 2>/dev/null
           DT=ds100-uboot-combined.dts
           grep -Fq 'bootph-all;' "$DT"
-          grep -Fq 'button-reset {' "$DT"
+          grep -Fq 'reset-button {' "$DT"
           grep -Fq 'label = "reset";' "$DT"
           grep -Fq 'linux,code = <0x198>;' "$DT"
           grep -Fq 'gpios = <0x0b 0x01 0x01>;' "$DT"
-          grep -Fq 'button-wps {' "$DT"
-          grep -Fq 'label = "wps";' "$DT"
-          grep -Fq 'linux,code = <0x211>;' "$DT"
-          grep -Fq 'gpios = <0x0b 0x00 0x00>;' "$DT"
-          ! grep -Fq 'button-mesh {' "$DT"
-          test "$(grep -Ec '^[[:space:]]*button-(reset|wps|mesh) \{' "$DT")" -eq 2
+          grep -Fq 'mesh-button {' "$DT"
+          grep -Fq 'label = "mesh";' "$DT"
+          grep -Fq 'linux,code = <0x109>;' "$DT"
+          grep -Fq 'gpios = <0x0b 0x00 0x01>;' "$DT"
+          ! grep -Fq 'button-wps {' "$DT"
+          test "$(grep -Ec '^[[:space:]]*(reset|mesh)-button \{' "$DT")" -eq 2
           sed -n '/gpio-keys {/,/^\t};/p' "$DT"
 
       - name: Collect combined FIP and BL2

@@ -1,24 +1,26 @@
 # Dinstar DS100 更新记录
 
 更新日期：2026-12-31（Asia/Shanghai）  
-当前版本：**FIP V9（一个文件，同时支持原厂 RESET 与 WPS/MESH 两键进入 U-Boot Web）**；ImmortalWrt 当前已发布 V2，下一次重编按规则升 V3。
+当前版本：**FIP V11（单个文件，移植已验证的 360T7 reset+mesh 按键与 glbtn 兜底功能）**；ImmortalWrt 当前已发布 V2，下一次重编按规则升 V3。
 
-## 2026-12-31（最终合并）：单个 FIP V9 同时支持 RESET 与 WPS/MESH
+## 2026-12-31（最终 V11）：移植 360T7 已验证按键功能
 
-- 用户要求把 reset、wps、mesh 合成一个文件。原厂 DTB 证明只有两个物理键：reset（PIO1 低有效）与 WPS/MESH（PIO0 高有效），没有独立 mesh GPIO。因此只构建 **一个 FIP V9**，其 U-Boot `gpio-keys` 同时包含 `button-reset` 与 `button-wps` 两个节点；WPS/MESH 共用 PIO0，按任一实体键均由共享的 `button-wps` 节点识别。不再有分开的 reset/wps/mesh FIP 或 `variants/`。
-- 原厂证据：`default-workspace/original-backups/20261225/DS100_固件备份_20261225/05_设备树/` 的 `firmware.dtb/dts`、`live.dtb/dts`、`firmware-roundtrip.dtb`、`roundtrip.dtb/dts` 一致：reset `gpios=<0x0d 0x01 0x01>`（低有效）、wps `gpios=<0x0d 0x00 0x00>`（高有效）。U-Boot GPIO controller 子节点 phandle `0x0b`，故映射为 `<0x0b 0x01 0x01>`、`<0x0b 0x00 0x00>`。`bootph-all` 确保 `gpio-keys` 保留在 U-Boot 控制 DTB。
-- 版本处理：V2 撤回删除；V3/V4/V5 错用全低有效，实机无法触发，撤回删除；V6/V7/V8 是按原厂极性分别编译的三个单键版，未发布，被本次合并版取代。**当前唯一发布为 V9；下一次新编译从 V10 开始**；固件仍当前 V2，下次重编 V3。旧号不复用。
-- U-Boot 源 `tuqipei/bl-mt798x-dhcpd:ds100-fip` 新 commit `02ac9ae1c640a1c76605135793186a1af897cdb6`（父 `68fa3510…`）：两份 `mt7981-ds100.dts` 均在同一 `gpio-keys/bootph-all` 下定义 reset 与 wps 两节点。工作流 `build-fip.yml` 改为单 job `DS100_VERSION=V9`，不再 matrix：下载该 commit → 断言两原厂节点/键码/极性/`bootph-all`/无独立 mesh 节点 → 构建 → 解编译 DTB 复核 → 收集唯一 FIP 与 BL2。
-- 本地 Docker Linux 编译成功（未触发 Actions）：FIP `DS100_V9_fip-mt7981_ds100_SP2-Yuzhii-dhcpd-fixed-parts-multi-layout_md5-6fbd67dfd6b03905d2ca9cbbb484bf73.bin`，985,952 字节，MD5 `6fbd67dfd6b03905d2ca9cbbb484bf73`，SHA-256 `8f9a54453642afbf2eec58e8a51de97f51a8cdf4c605bdd48e5993a384cdbd78`。
-- 配套 BL2 `DS100_V9_bl2-mt7981_ds100_SP2.bin`，172,544 字节，MD5 `71073acea1c80dc398fef73585ab1f58`，SHA-256 `72104fc71d7a51eddba94ab33553ceeff1a051ba8a785579a7bb41f43397e67f`。U-Boot 944,112 字节，DTB 11,936 字节。
-- 静态验证：解编译 DTB 有且仅有 `button-reset`（label reset，code 0x198，`gpios=<0x0b 0x01 0x01>` 低有效）与 `button-wps`（label wps，code 0x211，`gpios=<0x0b 0x00 0x00>` 高有效）；`bootph-all` 在位；DTB 字节在 `u-boot.bin` 与最终 FIP，`u-boot.bin` 也在 FIP。MD5 与文件名一致。尚未取得本版实机确认；若仍失败请保留串口日志。
-- 使用提示：上电后一直按住目标键，直到 U-Boot `glbtn` 完成约 4 秒计数并启动 httpd；建议上电后至少保持 10 秒（旧指引上电满 4 秒就松开可能早于 glbtn 开始计时）。
-- 新 Release：`ds100-fip-v9-20261231`（唯一 FIP V9 + BL2、说明、校验、bundle）。V2、V3–V5 的 Release/tag/资产已删除；V6–V8 未发布。
+- 用户提供可进入 U-Boot Web 的参考 FIP：`fip-mt7981_qihoo_360t7_SP2-Yuzhii-dhcpd-fixed-parts_md5-5b5aef09b64a15540374c4286c8ed61a_20261030-121357.bin`（963,128 字节，SHA-256 `b7d31a8d9f7167b4cace6177131beaf5e955970ebe17d67ec5799665efffea09`）。解包含其 U-Boot DTB（偏移 811864）与二进制：
+  - `reset-button { label="reset"; linux,code=<0x198>; gpios=<0x0a 0x01 0x01>; }` 与 `mesh-button { label="mesh"; linux,code=<0x109>; gpios=<0x0a 0x00 0x01>; }`，**都低有效**；360T7 gpio phandle 0x0a → DS100 U-Boot 0x0b，即 reset `<0x0b 0x01 0x01>`、mesh `<0x0b 0x00 0x01>`。
+  - 参考 glbtn 含 `reset key is always included as a fallback check item`，并在启动时设置默认 `glbtn_key=reset,wps,mesh`；即不单靠可能陈旧的 env。
+- V11 把参考按键节点移植到同一 `gpio-keys/bootph-all`（同时含 reset-button、mesh-button，均低有效；WPS/MESH 共用 PIO0，按参考使用 mesh 标签）。修改 `cmd/glbtn.c`：读取 env 前无条件预置 reset 与 mesh 两个硬件键检查项，再追加 env 键；旧 `glbtn_key`（含 none）不再能屏蔽 recovery 键。help 更新。
+- U-Boot 源 `tuqipei/bl-mt798x-dhcpd:ds100-fip` 新 commit `37e810a07177096fdafc8d49160d8cec73c6028c`（父 `02ac9ae1…`）：两份 `mt7981-ds100.dts` 与 `cmd/glbtn.c`。快照 `files-v2/bl-mt798x-dhcpd/` 同步（新增 `uboot-mtk-20250711/cmd/glbtn.c`）。
+- workflow `.github/workflows/build-fip.yml` 单 job、`DS100_VERSION=V11`、`BL_REF=37e810a…`：断言 reset-button/mesh-button、code 0x198/0x109、gpios 都低有效、bootph-all、无旧 button-wps；断言 glbtn.c 无条件预置 reset/mesh 与新 help；构建后解 DTB 再验证；只产出一个 `DS100_V11_fip-…bin` + `DS100_V11_bl2-…bin`，artifact `ds100-V11-fip`。
+- 本地 Docker Linux 编译成功（未触发 Actions）：FIP 986,208 字节，MD5 `e13f5c1964ada56472cb8e9050770e17`，SHA-256 `b63692ab07f5cb5a602501c94d9e3f4d1045352bd7085f045125207575416612`。BL2 172,544 字节，MD5 `a886ecb4522d2e900f64687152f90034`，SHA-256 `4fb6f76fb3e55d3950607d41f7f63609571d20ae54c978ace3145467c7af11d3`。U-Boot 944,368 字节，DTB 11,936 字节。
+- 验证：解编译 DTB 有且仅有 reset-button（label reset、code 0x198、`<0x0b 0x01 0x01>` 低有效）与 mesh-button（label mesh、code 0x109、`<0x0b 0x00 0x01>` 低有效），bootph-all 在位；DTB 在 u-boot.bin 与 FIP，u-boot.bin 也在 FIP；u-boot.bin 含新 glbtn 字符串 `DS100 always checks the hardware reset and mesh keys as a fallback.`（确认已同步新 glbtn.c）。MD5 与文件名一致。
+- 使用：断电 → 按住 RESET 或 WPS/MESH → 上电后持续按住，直到串口 glbtn 约 4 秒计数完成并启动 httpd；建议至少 10 秒，不要满 4 秒就松开。网线接 LAN 访问 `http://192.168.1.1/`。参考 FIP 在 360T7 上已证明可进 Web，本 V11 尚待 DS100 实机确认。
+- 版本：V9（reset+wps 高有效、旧 glbtn，实机失败）及更早已撤回；V10 是未同步 glbtn.c 的中间编译，未发布；**V11 最终当前**，下一次全新编译从 **V12** 开始。Release `ds100-fip-v11-20261231`；V9 Release/tag/资产已删除。
+- ImmortalWrt 的 Linux DTS 保持原厂记录（reset 低有效、wps 高有效）和 commit `685c1c80…`；本次只修改 FIP/U-Boot 与构建文档，未重新编译固件。下一次固件重编仍为 V3。
 
 ## 2026-12-31（历史更正与撤回）
 
-- **原厂极性与低有效误配**：此前一度把 reset/wps/mesh 全部设为 `GPIO_ACTIVE_LOW`（V3–V5）并发布，实机不能触发。原厂 firmware/live/roundtrip DTB 明确 WPS 为高有效，故 V3–V5 撤回，V2 也撤回。U-Boot `68fa3510…`、ImmortalWrt `685c1c80…` 已恢复 WPS 高有效；这些提交保留在合并 V9 来源历史中。
-- ImmortalWrt `ds100-firmware`：`090a1f93…` 增加 qfirehose 支持（vendored `package/qfirehose/` `1.4.17-r1`、`filogic.mk` 选择、workflow 断言/manifest/apk 收集）；后曾错误低有效（`52978c90…`），现由 `685c1c80…` 恢复原厂 WPS 高有效。当前 workflow pin `685c1c80…`，仅源码修正，未重编固件；下一次重编仍应为 V3。
-- FanchmWrt/OpenWrt 支持已删除：删除其三个 workflow、旧 `files/`、`files-v2/fanchmwrt-ds100/`、`docs/DS100_V1_RELEASE.md`；GitHub 仓库由 `ds100-openwrt` 更名 `ds100`；历史 Release 旧目标固件仅归档，不再维护。
-- 历史核对：旧 FIP V1 `…md5-931f7642e952f2031d283c1a9fa6641f.bin`，988,968 字节，SHA-256 `d51ed6a5081c0c56ea7dde60eef68e7f1a8bbb2e5c9c8d03c3792c031919c3ed`；旧 BL2 SHA-256 `0ccccfa825c8a18b87b067f5c062708fa5b8e5aa05d2e2a7e3e446e689cb1d64`。已被合并 V9 取代。
-- 2026-12-29 V2 固件曾提供 ImmortalWrt 与 FanchmWrt（QModem、中文、USB 模式）；FanchmWrt 已移除，旧 V2 Release 仅归档。2026-12-28 V1 曾提供 OpenWrt、FanchmWrt 固件和 V1 FIP，OpenWrt/FanchmWrt 已删除。
+- V2 与 V3–V5 因极性/旧 glbtn 实机无法触发，Release/tag/资产已删除；V6–V8 为按原厂 Linux DTB 极性分别编译但未发布的单键版，后被合并方向取代。V9 为 reset+wps 高有效、旧 glbtn 的合并版，用户反馈仍无法进入，也已撤回。版本号均不复用。
+- 用户指定的原始备份 `firmware.dtb/dts`、`live.dtb/dts`、`firmware-roundtrip.dtb`、`roundtrip.dtb/dts` 显示 DS100 Linux 侧 reset=PIO1 低有效、wps=PIO0 高有效，无独立 mesh GPIO；这用于 ImmortalWrt Linux DTS。U-Boot FIP 的最终 V11 采用用户提供已验证可进 Web 的 360T7 FIP 的 reset+mesh 双低有效实现，而非继续依赖 Linux DTS 的 wps 节点/极性。
+- ImmortalWrt `090a1f93…` 增加 qfirehose：vendored package `package/qfirehose/`（1.4.17-r1，C 源对应 nippynetworks/qfirehose@fbbb4fe，经 tuqipei/qfirehose@81b0964），filogic.mk 选择、workflow config/manifest 断言/apk 收集。`52978c90…` 曾误改 WPS 低有效，`685c1c80…` 恢复原厂高有效；只改源码/pin，未重编固件。
+- FanchmWrt/OpenWrt 支持已删除（其三个 workflow、旧 files/、files-v2/fanchmwrt-ds100/、DS100_V1_RELEASE.md）；GitHub 仓库由 ds100-openwrt 改名 ds100；历史 Release 旧目标资产仅归档。
+- 历史旧 FIP V1 SHA-256 d51ed6a5081c0c56ea7dde60eef68e7f1a8bbb2e5c9c8d03c3792c031919c3ed；旧 BL2 SHA-256 0ccccfa825c8a18b87b067f5c062708fa5b8e5aa05d2e2a7e3e446e689cb1d64。旧 V2 固件发布早于 qfirehose，仅历史归档。

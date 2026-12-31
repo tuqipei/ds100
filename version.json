@@ -7,7 +7,7 @@
   "latest_version": "V2",
   "maintained": [
     "ImmortalWrt V2 firmware with QModem and qfirehose",
-    "FIP V9: one combined FIP with original-DTB reset + WPS/MESH keys for U-Boot Web failsafe"
+    "FIP V11: one combined FIP using verified 360T7 reset/mesh active-low button logic and glbtn hardware fallback"
   ],
   "removed_targets": [
     "FanchmWrt",
@@ -99,42 +99,59 @@
     "fip_sequence": [
       "V1 (old FIP)",
       "V2 (withdrawn)",
-      "V3/V4/V5 (withdrawn: all active-low was wrong; real hardware failed)",
-      "V6/V7/V8 (separately compiled but unreleased; replaced by one combined image)",
-      "V9 (current single combined FIP)",
-      "V10 (next rebuild)"
+      "V3/V4/V5 (withdrawn, old glbtn/all-low attempt failed)",
+      "V6/V7/V8 (separately built, unreleased)",
+      "V9 (withdrawn, reset+wps active-high with old glbtn still failed)",
+      "V10 (intermediate build without synced glbtn, unreleased)",
+      "V11 (current: verified-360T7 reset/mesh active-low + glbtn reset/mesh fallback)",
+      "V12 (next rebuild)"
     ]
   },
   "fip": {
-    "version": "V9",
+    "version": "V11",
     "single_file": true,
-    "supports_buttons": [
+    "supports_physical_buttons": [
       "reset",
-      "wps/mesh"
+      "wps/mesh (software label mesh)"
     ],
-    "next_version": "V10",
+    "next_version": "V12",
     "repo": "tuqipei/bl-mt798x-dhcpd",
     "branch": "ds100-fip",
-    "ref": "02ac9ae1c640a1c76605135793186a1af897cdb6",
-    "previous_ref": "68fa351005349d4218e8b31a7177e57930dd458c",
+    "ref": "37e810a07177096fdafc8d49160d8cec73c6028c",
+    "previous_ref": "02ac9ae1c640a1c76605135793186a1af897cdb6",
     "workflow": ".github/workflows/build-fip.yml",
-    "artifact": "ds100-V9-fip",
-    "file": "DS100_V9_fip-mt7981_ds100_SP2-Yuzhii-dhcpd-fixed-parts-multi-layout_md5-6fbd67dfd6b03905d2ca9cbbb484bf73.bin",
-    "size": 985952,
-    "md5": "6fbd67dfd6b03905d2ca9cbbb484bf73",
-    "sha256": "8f9a54453642afbf2eec58e8a51de97f51a8cdf4c605bdd48e5993a384cdbd78",
+    "artifact": "ds100-V11-fip",
+    "file": "DS100_V11_fip-mt7981_ds100_SP2-Yuzhii-dhcpd-fixed-parts-multi-layout_md5-e13f5c1964ada56472cb8e9050770e17.bin",
+    "size": 986208,
+    "md5": "e13f5c1964ada56472cb8e9050770e17",
+    "sha256": "b63692ab07f5cb5a602501c94d9e3f4d1045352bd7085f045125207575416612",
     "bl2": {
-      "file": "DS100_V9_bl2-mt7981_ds100_SP2.bin",
+      "file": "DS100_V11_bl2-mt7981_ds100_SP2.bin",
       "size": 172544,
-      "md5": "71073acea1c80dc398fef73585ab1f58",
-      "sha256": "72104fc71d7a51eddba94ab33553ceeff1a051ba8a785579a7bb41f43397e67f"
+      "md5": "a886ecb4522d2e900f64687152f90034",
+      "sha256": "4fb6f76fb3e55d3950607d41f7f63609571d20ae54c978ace3145467c7af11d3"
     },
-    "u_boot_size": 944112,
+    "u_boot_size": 944368,
     "u_boot_dtb_size": 11936,
+    "reference_fip": {
+      "path": "d:\\Users\\Administrator\\Downloads\\fip-mt7981_qihoo_360t7_SP2-Yuzhii-dhcpd-fixed-parts_md5-5b5aef09b64a15540374c4286c8ed61a_20261030-121357.bin",
+      "size": 963128,
+      "md5": "5b5aef09b64a15540374c4286c8ed61a",
+      "sha256": "b7d31a8d9f7167b4cace6177131beaf5e955970ebe17d67ec5799665efffea09",
+      "embedded_dtb_offset": 811864,
+      "embedded_dtb_size": 15152,
+      "reference_gpio_phandle": "0x0a",
+      "ds100_u_boot_gpio_phandle": "0x0b",
+      "buttons": [
+        "reset (PIO1 active-low)",
+        "mesh (PIO0 active-low)"
+      ],
+      "glbtn": "always checks reset as fallback; boot sets default glbtn_key=reset,wps,mesh"
+    },
     "buttons": [
       {
         "label": "reset",
-        "node": "button-reset",
+        "node": "reset-button",
         "pio": 1,
         "flags": 1,
         "active": "low",
@@ -143,50 +160,43 @@
         "gpio_cell": "0x0b 0x01 0x01"
       },
       {
-        "label": "wps",
-        "node": "button-wps",
+        "label": "mesh",
+        "node": "mesh-button",
         "pio": 0,
-        "flags": 0,
-        "active": "high",
-        "linux_key_code": "KEY_WPS_BUTTON",
-        "linux_key_code_hex": "0x211",
-        "gpio_cell": "0x0b 0x00 0x00",
+        "flags": 1,
+        "active": "low",
+        "linux_key_code": "BTN_9",
+        "linux_key_code_hex": "0x109",
+        "gpio_cell": "0x0b 0x00 0x01",
         "physical_aliases": [
-          "mesh"
+          "wps",
+          "wps/mesh"
         ],
-        "note": "WPS and MESH are the same physical PIO0 key; original DTBs have no independent mesh GPIO, so only one shared button-wps node is defined."
+        "note": "WPS and MESH are the same PIO0 physical key. The verified 360T7 FIP labels it mesh and uses active-low; DS100 V11 follows that reference."
       }
     ],
-    "bootph_all": true,
-    "polarity_evidence": {
-      "source": "default-workspace/original-backups/20261225/DS100_固件备份_20261225/05_设备树/",
-      "files": [
-        "1_固件内置/firmware.dtb+dts",
-        "2_运行时/live.dtb+dts",
-        "3_回编验证/firmware-roundtrip.dtb",
-        "3_回编验证/roundtrip.dtb+dts"
+    "glbtn_fallback": {
+      "source": "uboot-mtk-20250711/cmd/glbtn.c",
+      "always_checked_labels": [
+        "reset",
+        "mesh"
       ],
-      "original_pio_phandle": "0x0d",
-      "u_boot_gpio_phandle": "0x0b",
-      "reset_original": "gpios=<0x0d 0x01 0x01> PIO1 active-low",
-      "wps_original": "gpios=<0x0d 0x00 0x00> PIO0 active-high"
+      "independent_of_saved_glbtn_key": true,
+      "env_labels_appended": true,
+      "note": "Seeds reset and mesh keys before env parsing; stale glbtn_key (even none) cannot disable physical recovery keys. Reference 360T7 only guarantees reset fallback; V11 also seeds mesh."
     },
+    "bootph_all": true,
     "withdrawn": [
       {
         "versions": [
-          "V2"
-        ],
-        "status": "withdrawn",
-        "reason": "Earlier WPS-only release; superseded."
-      },
-      {
-        "versions": [
+          "V2",
           "V3",
           "V4",
-          "V5"
+          "V5",
+          "V9"
         ],
         "status": "withdrawn",
-        "reason": "All active-low was wrong for WPS; real hardware could not enter Web failsafe. Release/tag/assets removed; numbers never reused."
+        "reason": "Real-hardware tests could not enter Web; old glbtn only checked env-selected labels and/or used wrong button label/polarity. Releases/tags/assets removed; version numbers never reused."
       },
       {
         "versions": [
@@ -195,7 +205,14 @@
           "V8"
         ],
         "status": "unreleased-superseded",
-        "reason": "Three separately compiled original-polarity single-key variants; replaced at user request by one combined FIP V9."
+        "reason": "Separate builds replaced by single-file request."
+      },
+      {
+        "versions": [
+          "V10"
+        ],
+        "status": "unreleased-intermediate",
+        "reason": "Build used reference DTS but container glbtn.c was not yet synced; not delivered."
       }
     ],
     "web_failsafe": {
@@ -204,8 +221,9 @@
       "recommended_hold_seconds_after_power_on": 10,
       "ip": "192.168.1.1",
       "dhcp_start": "192.168.1.100",
-      "trigger": "One FIP has exactly one gpio-keys node with button-reset and button-wps children plus bootph-all. Any held physical key triggers glbtn -> httpd.",
-      "hardware_tested": false
+      "trigger": "Hold RESET or WPS/MESH at power-on until glbtn completes its ~4s count and starts httpd. Both labels are always seeded as hardware fallback.",
+      "hardware_tested_on_ds100": false,
+      "reference_hardware_tested": true
     },
     "build": {
       "date": "2026-12-31",
@@ -220,10 +238,11 @@
         "u-boot dt.dtb",
         "u-boot.bin",
         "fip.bin"
-      ]
+      ],
+      "glbtn_fallback_string_present_in_u_boot": true
     },
     "published_release": {
-      "tag": "ds100-fip-v9-20261231",
+      "tag": "ds100-fip-v11-20261231",
       "status": "released"
     }
   },
