@@ -58,11 +58,12 @@
 
 	gpio-keys {
 		compatible = "gpio-keys";
+		bootph-all;
 
 		button-wps {
 			label = "wps";
 			linux,code = <0x211>; /* KEY_WPS_BUTTON */
-			gpios = <0x0b 0x00 0x01>; /* &pio 0 GPIO_ACTIVE_LOW */
+			gpios = <0x0b 0x00 0x00>; /* &pio 0 GPIO_ACTIVE_HIGH (matches original firmware.dtb) */
 		};
 	};
 

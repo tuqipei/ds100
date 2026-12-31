@@ -58,6 +58,7 @@
 
 	gpio-keys {
 		compatible = "gpio-keys";
+		bootph-all;
 
 		button-reset {
 			label = "reset";
