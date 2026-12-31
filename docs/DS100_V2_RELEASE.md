@@ -58,8 +58,9 @@ qfirehose -f /tmp/qfirehose-fw/
 
 ## 设备与刷写约束
 
-- 仅适用于 **256 MiB NAND** 的 DS100；V2 只有 `256m` profile，V1/V2 仍配合 V1 FIP 的 **`230m` 布局**。
+- 仅适用于 **256 MiB NAND** 的 DS100；V2 只有 `256m` profile，配合 FIP V2/BL2 V2 的 **`230m` 布局**（布局定义沿用 FIP V1）。
 - 不使用 `120m` 布局的固件（不存在匹配的 V2 固件），不在 128 MiB NAND 上使用 V2 固件。
-- V2 固件不构建 FIP/BL2；FIP/BL2 由 `build-fip-v1.yml` 单独维护。
+- V2 固件不构建 FIP/BL2；FIP/BL2 由 `build-fip-v2.yml` 单独维护。
+- 固件与 FIP 版本独立、逐次递增：已发布固件 V2，下一次重新编译发布新固件时应升为 **V3**；FIP 当前为 **V2**，下一次重编为 V3。
 - 首次启动后默认 root 密码为 `root`，请立即修改。
 - 当前仓库不发布或重新构建 FanchmWrt/OpenWrt；旧 Release 中的相应资产仅归档，不再支持。

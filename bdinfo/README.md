@@ -18,18 +18,18 @@
 - `TR3000.mtd3.bdinfo.bin` 是原 TR3000 的 `mtd3.bdinfo.bin`（256 KiB）实际备份文件；
   文件内除 `0xde00` 的 MAC 外，还保存有 TR3000 的其它原始数据（不是全 `0xFF`）。
 - `DS100_bdinfo_256KiB.bin` 与它是逐字节相同的内容，保留该名称作为兼容入口。
-- V1 固件只使用 `0xde00` 的 6 字节基地址，并由此派生：
+- 当前 DS100 固件只使用 `0xde00` 的 6 字节基地址，并由此派生：
   gmac0 = base（`d4:0d:ab:2f:bc:08`），gmac1 = base+1（`...:09`），
   LAN = base+2（`...:0a`），WAN = base+3（`...:0b`），
   WiFi 2.4G = base+4（`...:0c`），WiFi 5G = base+5（`...:0d`）。
-- V1 固件不再读取 Factory 的 `0x4`、`0x2a`、`0x24` 作为网卡 MAC；该 bdinfo 中
+- DS100 固件不再读取 Factory 的 `0x4`、`0x2a`、`0x24` 作为网卡 MAC；该 bdinfo 中
   存在的其他原始字段不会作为 MAC 使用。
 
 ## 写入
 
 - 写入 `bdinfo` 分区：NAND 绝对偏移 `0x380000`，大小 `0x40000`（256 KiB）。
 - 不需要重刷 FIP/BL2 或固件；写入后重启读取新 MAC。
-- 本文件用于带 V1 DS100 固件的 256MiB NAND 机器。
+- 本文件用于带 DS100 ImmortalWrt 固件的 256MiB NAND 机器。
 
 ## 说明
 

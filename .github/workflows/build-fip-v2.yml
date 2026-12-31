@@ -1,4 +1,4 @@
-name: Build DS100 V1 FIP
+name: Build DS100 V2 FIP
 
 on:
   workflow_dispatch:
@@ -7,9 +7,9 @@ permissions:
   contents: read
 
 env:
-  DS100_VERSION: V1
+  DS100_VERSION: V2
   BL_REPO: tuqipei/bl-mt798x-dhcpd
-  # V1 source commit (adds WPS-key U-Boot Web failsafe entry)
+  # FIP V2 source commit (adds WPS-key U-Boot Web failsafe entry)
   BL_REF: ce7abae9cd87d241da0fa81eaf45dda930dee234
 
 jobs:
@@ -83,8 +83,8 @@ jobs:
           mkdir -p out
           cp -v src/bl-mt798x-dhcpd/output/fip-*.bin out/
           cp -v src/bl-mt798x-dhcpd/atf-20260123/build/mt7981/release/bl2.img out/bl2-mt7981_ds100_SP2.bin
-          for f in out/fip-*.bin; do mv "$f" "out/DS100_V1_${f##*/}"; done
-          mv out/bl2-mt7981_ds100_SP2.bin out/DS100_V1_bl2-mt7981_ds100_SP2.bin
+          for f in out/fip-*.bin; do mv "$f" "out/DS100_V2_${f##*/}"; done
+          mv out/bl2-mt7981_ds100_SP2.bin out/DS100_V2_bl2-mt7981_ds100_SP2.bin
           (cd out && sha256sum * > sha256sums)
           ls -lh out
 

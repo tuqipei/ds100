@@ -7,7 +7,7 @@
   "latest_version": "V2",
   "maintained": [
     "ImmortalWrt V2 firmware with QModem and qfirehose",
-    "V1 FIP/BL2 with WPS-key U-Boot Web failsafe"
+    "V2 FIP/BL2 with WPS-key U-Boot Web failsafe"
   ],
   "removed_targets": [
     "FanchmWrt",
@@ -17,6 +17,7 @@
     {
       "name": "ImmortalWrt",
       "version": "V2",
+      "next_rebuild_version": "V3",
       "repo": "tuqipei/immortalwrt",
       "branch": "ds100-firmware",
       "ref": "090a1f930cbdcfd8774f9d891c97e26011cdd8b1",
@@ -77,24 +78,30 @@
         "tag": "ds100-v2-20261229",
         "contains_qfirehose": false,
         "historical": true,
-        "note": "Published before qfirehose support was added; the updated workflow builds qfirehose on its next run."
+        "note": "Published before qfirehose support was added. The next rebuilt firmware must be versioned V3 (do not publish new binaries as V2)."
       }
     }
   ],
+  "version_policy": {
+    "rule": "Firmware and FIP are numbered independently. Every new compile/release increments that product by one in order; never reuse an older number.",
+    "firmware_sequence": ["V1", "V2 (current published release)", "V3 (next rebuild)", "V4"],
+    "fip_sequence": ["V1 (old FIP)", "V2 (current WPS build)", "V3 (next rebuild)", "V4"]
+  },
   "fip": {
-    "version": "V1",
+    "version": "V2",
+    "previous_version": "V1",
     "repo": "tuqipei/bl-mt798x-dhcpd",
     "branch": "ds100-fip",
     "ref": "ce7abae9cd87d241da0fa81eaf45dda930dee234",
     "previous_ref": "15099371764c6092c4439c0b527383aa89270afc",
-    "workflow": ".github/workflows/build-fip-v1.yml",
-    "artifact": "ds100-V1-fip",
-    "file": "DS100_V1_fip-mt7981_ds100_SP2-Yuzhii-dhcpd-fixed-parts-multi-layout_md5-aaebfe94fff95485a2aae74d9fe11a5c.bin",
+    "workflow": ".github/workflows/build-fip-v2.yml",
+    "artifact": "ds100-V2-fip",
+    "file": "DS100_V2_fip-mt7981_ds100_SP2-Yuzhii-dhcpd-fixed-parts-multi-layout_md5-aaebfe94fff95485a2aae74d9fe11a5c.bin",
     "size": 985856,
     "md5": "aaebfe94fff95485a2aae74d9fe11a5c",
     "sha256": "a11a8e441af49b96e795d3be008a81e21487153fc0b9c1f82a34093c399e2d7b",
     "bl2": {
-      "file": "DS100_V1_bl2-mt7981_ds100_SP2.bin",
+      "file": "DS100_V2_bl2-mt7981_ds100_SP2.bin",
       "size": 172544,
       "md5": "98389dc89c0c848e64462ac35901a6b8",
       "sha256": "3e99dc77894a03d55d896ed35b6785f5028d722278232392000e3f307f9746a7"
@@ -128,7 +135,7 @@
       "fip_size": "0x200000"
     },
     "published_release": {
-      "tag": "ds100-fip-20261231",
+      "tag": "ds100-fip-v2-20261231",
       "status": "released"
     }
   },

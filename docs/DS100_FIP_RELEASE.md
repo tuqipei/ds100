@@ -1,14 +1,14 @@
-# DS100 V1 FIP / BL2 发布说明（WPS 键进入 U-Boot Web failsafe）
+# DS100 V2 FIP / BL2 发布说明（WPS 键进入 U-Boot Web failsafe）
 
 日期：2026-12-31
 
 ## 版本与源码
 
 - 目标：Dinstar DS100（MT7981，256 MiB NAND）
-- FIP 版本标识：`V1`（继续沿用 V1 分区布局与配套关系）
+- FIP 版本标识：**V2**（旧版 FIP V1 之后的顺序递增版本；分区布局仍沿用 V1 的 A/B 兼容布局）
 - 源码：`tuqipei/bl-mt798x-dhcpd` 分支 `ds100-fip`，commit `ce7abae9cd87d241da0fa81eaf45dda930dee234`
 - 上一个 FIP 源码：`15099371764c6092c4439c0b527383aa89270afc`
-- workflow：`.github/workflows/build-fip-v1.yml`（手动触发，`ubuntu-22.04`，60 分钟）
+- workflow：`.github/workflows/build-fip-v2.yml`（手动触发，`ubuntu-22.04`，60 分钟）
 - 构建参数：`BOARD=ds100 VERSION=SP2 VARIANT=default MULTI_LAYOUT=1 FIXED_MTDPARTS=1 COPY_BL2=0 SILENT=Y TELNETD=1`
 
 ## 本次新增：WPS 键进入 Web failsafe
@@ -48,8 +48,8 @@ gpio-keys {
 
 | 文件 | 大小（字节） | MD5 | SHA-256 |
 |---|---:|---|---|
-| `DS100_V1_fip-mt7981_ds100_SP2-Yuzhii-dhcpd-fixed-parts-multi-layout_md5-aaebfe94fff95485a2aae74d9fe11a5c.bin` | 985,856 | `aaebfe94fff95485a2aae74d9fe11a5c` | `a11a8e441af49b96e795d3be008a81e21487153fc0b9c1f82a34093c399e2d7b` |
-| `DS100_V1_bl2-mt7981_ds100_SP2.bin` | 172,544 | `98389dc89c0c848e64462ac35901a6b8` | `3e99dc77894a03d55d896ed35b6785f5028d722278232392000e3f307f9746a7` |
+| `DS100_V2_fip-mt7981_ds100_SP2-Yuzhii-dhcpd-fixed-parts-multi-layout_md5-aaebfe94fff95485a2aae74d9fe11a5c.bin` | 985,856 | `aaebfe94fff95485a2aae74d9fe11a5c` | `a11a8e441af49b96e795d3be008a81e21487153fc0b9c1f82a34093c399e2d7b` |
+| `DS100_V2_bl2-mt7981_ds100_SP2.bin` | 172,544 | `98389dc89c0c848e64462ac35901a6b8` | `3e99dc77894a03d55d896ed35b6785f5028d722278232392000e3f307f9746a7` |
 
 配套 U-Boot 二进制 944,016 字节；U-Boot DTB 11,840 字节。ATF 实际使用 `atf-20260123/configs/mt7981_ds100_defconfig`（源码树内符号链接到 `atf-20240117-bacca82a8/configs/mt7981_ds100_defconfig`）：`_NAND_NMBM=y`、`_BOOT_DEVICE_SPIM_NAND=y`、`_NAND_TYPE_2K_64=y`、`OVERRIDE_FIP_BASE=0x3c0000`、`OVERRIDE_FIP_SIZE=0x200000`。`fiptool info` 显示 FIP 包含 BL31、BL33（U-Boot）及 FIP checksum 数据。
 
@@ -66,11 +66,17 @@ gpio-keys {
 
 ## workflow 校验
 
-`.github/workflows/build-fip-v1.yml` 已同步：
+`.github/workflows/build-fip-v2.yml` 已同步：
 
 - `BL_REF` 固定为 `ce7abae9cd87d241da0fa81eaf45dda930dee234`；
 - 下载源码后检查 DTS 包含 `gpio-keys`、`button-wps`、`linux,code = <0x211>`、`gpios = <0x0b 0x00 0x00>`；
 - 编译后用 `dtc` 解编译 U-Boot `dt.dtb` 并断言 WPS 节点；
-- 收集 `DS100_V1_` 前缀的 FIP 与 BL2 及 `sha256sums`。
+- 收集 `DS100_V2_` 前缀的 FIP 与 BL2 及 `sha256sums`。
+
+## 版本规则
+
+- FIP 从旧版 V1 递增为本次 **V2**；之后每完成一次新的 FIP 编译、发布，版本号按 V3、V4……顺序递增，不复用旧版本号。
+- ImmortalWrt 固件独立编号：当前已发布 V2，下一次重编并按规则发布时为 V3，以此类推。
+- 每次递增都需要同步 workflow 的 `DS100_VERSION`、输出前缀、artifact 名、产物文件名、README/docs、`version.json` 和 Release 资产名。
 
 本地构建日志、验证输出与源码固定信息见本次交付的 `fip-local-build` 目录。

@@ -2,7 +2,7 @@
 
 仓库地址：<https://github.com/tuqipei/ds100>（由 `tuqipei/ds100-openwrt` 改名）
 更新记录：[CHANGELOG.md](CHANGELOG.md) · 固件说明：[docs/DS100_V2_RELEASE.md](docs/DS100_V2_RELEASE.md) · FIP 说明：[docs/DS100_FIP_RELEASE.md](docs/DS100_FIP_RELEASE.md)
-本次 FIP 发布页：<https://github.com/tuqipei/ds100/releases/tag/ds100-fip-20261231>
+本次 **FIP V2** 发布页：<https://github.com/tuqipei/ds100/releases/tag/ds100-fip-v2-20261231>
 
 ## 当前维护范围（2026-12-31）
 
@@ -11,11 +11,18 @@
 | workflow | 文件 | 产物 | 说明 |
 |---|---|---|---|
 | **Build DS100 V2 ImmortalWrt Firmware** | `.github/workflows/build-firmware-v2-immortalwrt.yml` | `ds100-V2-immortalwrt-firmware` | ImmortalWrt V2，含 QModem、简体中文、USB 模式切换和 **qfirehose** |
-| **Build DS100 V1 FIP** | `.github/workflows/build-fip-v1.yml` | `ds100-V1-fip` | 多布局 FIP + BL2，**新增开机按住 WPS 键进入 U-Boot Web failsafe** |
+| **Build DS100 V2 FIP** | `.github/workflows/build-fip-v2.yml` | `ds100-V2-fip` | 多布局 FIP + BL2，**新增开机按住 WPS 键进入 U-Boot Web failsafe** |
 
 **FanchmWrt 与 OpenWrt 支持已删除**：对应 workflow、V1 源码快照、FanchmWrt V2 源码快照和旧 V1 发布说明均已从仓库移除。历史 Release 中可能仍保留当时发布的旧固件，仅作历史归档，不再由当前 workflow 构建或维护。
 
 所有 workflow 均为 `workflow_dispatch`，**push 不会自动构建**。GitHub Actions 页面：<https://github.com/tuqipei/ds100/actions>。
+
+### 版本号递增规则
+
+- FIP/BL2 与 ImmortalWrt 固件各自独立编号，**每重新编译/发布一次，按顺序加 1，不复用旧版本号**：FIP 依次为 V1 → **V2（本次）** → V3 → …；固件依次为 V1 → V2（已发布）→ **V3（下一次重编）** → V4 → …。
+- 本次新 FIP 是继旧 FIP V1 之后的 **FIP V2**，workflow、artifact、产物文件名、Release 资产名和文档统一使用 `V2`。旧 FIP V1 仅作历史记录。
+- 下一次重编固件时必须把版本标识、`DS100_FIRMWARE_VERSION`、DTS model 文案、workflow 的 `DS100_VERSION`/文件名前缀、artifact 与发布文档统一升到 V3；不能继续用 V2 发布新二进制。
+- 本次没有重新发布固件；`ds100-v2-20261229` 仍是 V2 历史归档，下一次带 qfirehose 的新固件应按 V3 发布。
 
 ## 1. DS100 V2 ImmortalWrt 固件（含 qfirehose）
 
@@ -71,7 +78,7 @@ qfirehose -f /tmp/qfirehose-fw/
 
 2026-12-29 发布的 V2 ImmortalWrt 固件早于 qfirehose 接入，不含 qfirehose；当前 workflow 下次运行才会生成带 qfirehose 的 V2 固件。
 
-## 2. DS100 V1 FIP / BL2（WPS 键进入 U-Boot Web）
+## 2. DS100 V2 FIP / BL2（WPS 键进入 U-Boot Web）
 
 ### WPS 按键进入 Web failsafe
 
@@ -112,7 +119,7 @@ gpio-keys {
 | ubi | `0x5c0000` | 按布局 |
 
 - `/mtd-layout` 仍为 `120m`（0x7800000）和 `230m`（0xe600000）。**V2 ImmortalWrt 固件只有 `256m` profile，必须选择 `230m` 布局**；`120m` 没有匹配固件；128 MiB NAND 不支持。
-- 升级底层必须成对使用本次的 V1 FIP + V1 BL2（或确认兼容的旧 BL2）。通过 UART/bootROM 写入：BL2 → `0x0`，FIP → `0x3c0000`。不要将 FIP 写成普通固件，也不要混用旧布局下的 FIP/BL2。
+- 升级底层必须成对使用本次的 **V2 FIP + V2 BL2**。通过 UART/bootROM 写入：BL2 → `0x0`，FIP → `0x3c0000`。不要将 FIP 写成普通固件，也不要混用旧布局下的 FIP/BL2。下一次重编 FIP 时应按顺序升为 V3。
 - 完整哈希、大小和本地校验见 [docs/DS100_FIP_RELEASE.md](docs/DS100_FIP_RELEASE.md)。
 
 ## 3. 固定源码总表
@@ -123,7 +130,7 @@ gpio-keys {
 | QModem | `tuqipei/QModem` | `main` | `cf4185da37e4b4c55d91508b359baaccb0ed8a86` |
 | LuCI feed | `immortalwrt/luci` | — | `d350e7c51abb1a82488bc9c90ba65e4c5604e8b9` |
 | Packages feed | `immortalwrt/packages` | — | `2ae29a3b91592a597af54299b48e99dd47d888fd` |
-| V1 FIP / BL2 | `tuqipei/bl-mt798x-dhcpd` | `ds100-fip` | `ce7abae9cd87d241da0fa81eaf45dda930dee234` |
+| V2 FIP / BL2 | `tuqipei/bl-mt798x-dhcpd` | `ds100-fip` | `ce7abae9cd87d241da0fa81eaf45dda930dee234` |
 
 不再包含 FanchmWrt 和 OpenWrt 源码、workflow 或构建说明。
 
