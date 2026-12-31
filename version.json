@@ -1,5 +1,5 @@
 {
-  "schema_version": 3,
+  "schema_version": 4,
   "updated_at": "2026-12-31",
   "repository": "https://github.com/tuqipei/ds100",
   "previous_repository": "https://github.com/tuqipei/ds100-openwrt",
@@ -7,7 +7,7 @@
   "latest_version": "V2",
   "maintained": [
     "ImmortalWrt V2 firmware with QModem and qfirehose",
-    "FIP V13: one FIP embedding user reset/wps snippet verbatim (phandle 0x0d, reset active-low, wps active-high), glbtn unconditional reset/wps fallback, model displays FIP V13"
+    "FIP new V1: original reset/wps snippet verbatim at phandle 0x0d, unconditional by-label reset/wps fallback, direct MT7981 GPIO0/1 fallback and serial diagnostics; model displays only V1"
   ],
   "removed_targets": [
     "FanchmWrt",
@@ -97,105 +97,104 @@
       "V4"
     ],
     "fip_sequence": [
-      "V1 (old FIP)",
-      "V2/V3/V4/V5/V9/V11/V12 (withdrawn)",
-      "V6/V7/V8 (built separately, unreleased)",
-      "V10 (unreleased intermediate)",
-      "V13 (current: verbatim user reset/wps nodes at phandle 0x0d + glbtn fallback + FIP V13 in model)",
-      "V14 (next rebuild)"
+      "new V1 (current, restarted)",
+      "V2 (next)",
+      "V3",
+      "..."
     ]
   },
   "fip": {
-    "version": "V13",
+    "version": "V1",
+    "sequence": "new-restart",
     "single_file": true,
-    "next_version": "V14",
-    "supports_physical_buttons": [
-      "reset",
-      "wps/mesh (software label wps)"
-    ],
+    "next_version": "V2",
+    "previous_scheme": "retired: old pre-restart V1-V13 history; last old build V13 withdrawn",
     "repo": "tuqipei/bl-mt798x-dhcpd",
     "branch": "ds100-fip",
-    "ref": "9454e01efbd22f3fbbbf64ed9d66776ee626ba2c",
-    "previous_ref": "a205ef630f1f6038e3b739a8fe847a6775e5d02f",
+    "ref": "2cc64e0a2f2db7a4317544614dcf6bb68f22c37e",
+    "previous_ref": "9454e01efbd22f3fbbbf64ed9d66776ee626ba2c",
     "workflow": ".github/workflows/build-fip.yml",
-    "artifact": "ds100-V13-fip",
-    "file": "DS100_V13_fip-mt7981_ds100_SP2-Yuzhii-dhcpd-fixed-parts-multi-layout_md5-5dd1846af2632a6a744662c28d56f9f5.bin",
-    "size": 986208,
-    "md5": "5dd1846af2632a6a744662c28d56f9f5",
-    "sha256": "6510591ef34ad8bce8efec56cc8bcb154b19b26e7803f8737472fc83e10813bb",
+    "artifact": "ds100-V1-fip",
+    "file": "DS100_V1_fip-mt7981_ds100_SP2-Yuzhii-dhcpd-fixed-parts-multi-layout_md5-1b88eb08b4dff273ccd9e01afc2f8a8d.bin",
+    "size": 986912,
+    "md5": "1b88eb08b4dff273ccd9e01afc2f8a8d",
+    "sha256": "6b5bfbfdb7a14aeb654d006000433b72482952a3c5b54b5c91ad0892459c0446",
     "bl2": {
-      "file": "DS100_V13_bl2-mt7981_ds100_SP2.bin",
+      "file": "DS100_V1_bl2-mt7981_ds100_SP2.bin",
       "size": 172544,
-      "md5": "06b9a65d7c16a6076b591b1d51d443e8",
-      "sha256": "e43ac46ca05715b8d86fcb7c809f8f5804c66e32cd16082bde0d1d35b7912dc7"
+      "md5": "dfbe120667d75887d93583994c52c9b7",
+      "sha256": "f73b49eecf6f41781a346f9ee91db0a765779e637eccbd593e55d2aaf2fa87b6"
     },
-    "u_boot_size": 944368,
-    "u_boot_dtb_size": 11928,
+    "u_boot_size": 945072,
+    "u_boot_dtb_size": 11920,
     "bootph_all": true,
-    "model": "Dinstar DS100 V4 (128/256MiB SPI-NAND) FIP V13",
-    "visible_version_policy": "The U-Boot model string includes FIP Vxx. Bump it together with the FIP version on every rebuild (next: FIP V14). Keep hardware identity Dinstar DS100 V4, RAM 256 MiB and MTD layout 230m.",
+    "model": "Dinstar DS100 V1 (128/256MiB SPI-NAND)",
+    "model_version_rule": "Only the V-number changes on rebuilds (V1 current, V2 next). Do not append FIP text or other suffixes.",
     "target": {
-      "board": "Dinstar DS100 V4 (128/256MiB SPI-NAND)",
+      "board": "Dinstar DS100 V4",
       "ram_mib": 256,
       "mtd_layout": "230m"
     },
-    "user_reset_wps_snippet_verbatim": {
-      "reset": {
+    "buttons": [
+      {
         "label": "reset",
+        "node": "reset",
         "linux_code": "0x198",
         "gpios": "0x0d 0x01 0x01",
         "pio": 1,
         "flags": 1,
         "active": "low"
       },
-      "wps": {
+      {
         "label": "wps",
+        "node": "wps",
         "linux_code": "0x211",
         "gpios": "0x0d 0x00 0x00",
         "pio": 0,
         "flags": 0,
-        "active": "high"
-      },
-      "note": "The user snippet is embedded verbatim, including phandle 0x0d. U-Boot gpio-controller phandle was reassigned from 0x0b to 0x0d; existing reset-gpios was updated to <0x0d 0x27 0x00>. Compile succeeds and decoded DTB confirms phandle 0x0d is the GPIO controller."
-    },
+        "active": "high",
+        "note": "WPS/MESH physical key; snippet verbatim including phandle 0x0d."
+      }
+    ],
+    "phandle_mapping": "U-Boot pio gpio-controller child phandle is 0x0d; existing reset-gpios is <0x0d 0x27 0x00>. User snippet is embedded verbatim without rewriting it.",
     "glbtn_fallback": {
-      "source": "uboot-mtk-20250711/cmd/glbtn.c",
-      "always_checked_labels": [
+      "by_label_unconditional": [
         "reset",
         "wps"
       ],
       "independent_of_saved_glbtn_key": true,
-      "env_labels_appended": true,
-      "help_string": "DS100 always checks the hardware reset and wps keys as a fallback.",
-      "note": "Adapted from known-working 360T7 FIP reset-always fallback to the original DS100 reset/wps labels; stale glbtn_key (even none) cannot suppress them."
+      "diagnostic_evidence": "User serial log showed 'No valid glbtn_key/glbtn_gpio found', proving glbtn ran but by-label button uclass binding yielded key_count=0.",
+      "direct_gpio_fallback": [
+        {
+          "when_label_missing": "reset",
+          "name": "mt7981_pinctrl1",
+          "active_low": true
+        },
+        {
+          "when_label_missing": "wps",
+          "name": "mt7981_pinctrl0",
+          "active_low": false
+        }
+      ],
+      "serial_diagnostics": [
+        "direct fallback return code",
+        "glbtn: diag env glbtn_key=... glbtn_gpio=... key_count=...",
+        "glbtn: diag button/gpio label state"
+      ]
     },
     "withdrawn": [
       {
         "versions": [
-          "V2",
-          "V3",
-          "V4",
-          "V5",
-          "V9",
-          "V11",
-          "V12"
+          "old V1-V13 (pre-restart)"
+        ],
+        "status": "historical"
+      },
+      {
+        "versions": [
+          "old V13"
         ],
         "status": "withdrawn",
-        "reason": "Wrong/old key logic or user asked exact snippet; releases/tags/assets removed; numbers never reused."
-      },
-      {
-        "versions": [
-          "V6",
-          "V7",
-          "V8"
-        ],
-        "status": "unreleased-superseded"
-      },
-      {
-        "versions": [
-          "V10"
-        ],
-        "status": "unreleased-intermediate"
+        "reason": "User reports still cannot enter U-Boot Web; replaced by restarted V1 with direct GPIO fallback and diagnostics."
       }
     ],
     "web_failsafe": {
@@ -204,8 +203,8 @@
       "recommended_hold_seconds_after_power_on": 10,
       "ip": "192.168.1.1",
       "dhcp_start": "192.168.1.100",
-      "trigger": "Hold RESET or WPS/MESH at power-on until glbtn completes ~4s count and starts httpd; reset and wps are always seeded.",
-      "hardware_tested_on_ds100": false
+      "hardware_tested_on_ds100": false,
+      "note": "New direct GPIO fallback is designed for the serial-log-confirmed by-label binding failure; awaiting test log."
     },
     "build": {
       "date": "2026-12-31",
@@ -221,10 +220,10 @@
         "u-boot.bin",
         "fip.bin"
       ],
-      "new_glbtn_fallback_string_present_in_u_boot": true
+      "diagnostic_and_direct_gpio_strings_present_in_u_boot": true
     },
     "published_release": {
-      "tag": "ds100-fip-v13-20261231",
+      "tag": "ds100-fip-v1-20261231",
       "status": "released"
     }
   },
@@ -263,5 +262,16 @@
   "release_notes": {
     "firmware": "docs/DS100_V2_RELEASE.md",
     "fip": "docs/DS100_FIP_RELEASE.md"
+  },
+  "version_scheme": {
+    "restarted_at": "2026-12-31",
+    "prefix": "V",
+    "current": "V1",
+    "next": "V2",
+    "rule": "Per user: restart FIP version numbering at V1 and only change the V-number in the board model (no appended text). Increment V1->V2->... for every future FIP build. Old pre-restart V1-V13 numbers are retired history.",
+    "board_model": "Dinstar DS100 V1 (128/256MiB SPI-NAND)",
+    "hardware_model_reported_by_user": "Dinstar DS100 V4",
+    "ram_mib": 256,
+    "mtd_layout": "230m"
   }
 }

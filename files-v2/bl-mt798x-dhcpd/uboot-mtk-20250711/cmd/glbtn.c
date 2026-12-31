@@ -333,6 +333,14 @@ static int do_glbtn(struct cmd_tbl *cmdtp, int flag, int argc, char *const argv[
 		glbtn_add_key(keys, &key_count, "reset", active_low);
 	if (!glbtn_has_label(keys, key_count, "wps"))
 		glbtn_add_key(keys, &key_count, "wps", active_low);
+	if (!glbtn_has_label(keys, key_count, "reset")) {
+		int ret = glbtn_add_gpio_key(keys, &key_count, "mt7981_pinctrl1", true);
+		printf("glbtn: reset label unavailable, direct GPIO1 fallback ret=%d\n", ret);
+	}
+	if (!glbtn_has_label(keys, key_count, "wps")) {
+		int ret = glbtn_add_gpio_key(keys, &key_count, "mt7981_pinctrl0", false);
+		printf("glbtn: wps label unavailable, direct GPIO0 fallback ret=%d\n", ret);
+	}
 
 	if (gpio_label) {
 		strncpy(gpio_buf, gpio_label, sizeof(gpio_buf) - 1);
@@ -373,6 +381,20 @@ static int do_glbtn(struct cmd_tbl *cmdtp, int flag, int argc, char *const argv[
 	}
 
 	glbtn_show_runtime_info(keys, key_count);
+	printf("glbtn: diag env glbtn_key=%s glbtn_gpio=%s key_count=%d\n",
+	       env_get("glbtn_key") ? env_get("glbtn_key") : "(unset)",
+	       env_get("glbtn_gpio") ? env_get("glbtn_gpio") : "(unset)", key_count);
+	{
+		int i;
+		for (i = 0; i < key_count; i++) {
+			if (keys[i].use_button)
+				printf("glbtn: diag button '%s' state=%d\n", keys[i].label,
+				       button_get_state(keys[i].dev));
+			else if (keys[i].use_gpio)
+				printf("glbtn: diag gpio '%s' state=%d\n", keys[i].label,
+				       get_gpio_pressed(&keys[i].gpio));
+		}
+	}
 
 	if (!pressed) {
 		int i;
