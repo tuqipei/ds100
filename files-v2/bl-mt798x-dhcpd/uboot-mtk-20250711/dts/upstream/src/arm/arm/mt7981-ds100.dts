@@ -60,6 +60,12 @@
 		compatible = "gpio-keys";
 		bootph-all;
 
+		button-reset {
+			label = "reset";
+			linux,code = <0x198>; /* KEY_RESTART */
+			gpios = <0x0b 0x01 0x01>; /* &pio 1 GPIO_ACTIVE_LOW (original firmware.dtb) */
+		};
+
 		button-wps {
 			label = "wps";
 			linux,code = <0x211>; /* KEY_WPS_BUTTON */

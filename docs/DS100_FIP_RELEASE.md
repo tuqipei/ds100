@@ -1,11 +1,11 @@
-# DS100 FIP V6 reset / V7 wps / V8 mesh 发布说明
+# DS100 合并版 FIP V9 发布说明（RESET + WPS/MESH）
 
 日期：2026-12-31（Asia/Shanghai）  
-状态：三个按键变体均在本机 Docker Linux 环境编译成功并通过二进制验证；未触发 GitHub Actions，尚未在本批获得实机按键确认。
+状态：一个 FIP 同时支持 RESET 与 WPS/MESH 两个原厂物理键进入 U-Boot Web failsafe；本机 Docker Linux 编译，未触发 GitHub Actions。上一批实机失败；本版修正极性并调整保持时间指引，尚待本批实机确认。
 
-## 一、根因与原厂 DTB 证据
+## 一、原厂 DTB 证据与根因
 
-用户提供的原厂备份 `default-workspace/original-backups/20261225/DS100_固件备份_20261225/05_设备树/` 中：
+用户提供的 `default-workspace/original-backups/20261225/DS100_固件备份_20261225/05_设备树/`：
 
 - `1_固件内置/firmware.dtb` + `firmware.dts`
 - `2_运行时/live.dtb` + `live.dts`
@@ -14,79 +14,85 @@
 
 全部一致显示：
 
-| 原始键 | 原厂 Linux DTS 节点 | GPIO / 有效电平 | 键码 |
+| 物理键 | 原厂 Linux DTS 节点 | GPIO / 有效电平 | 键码 |
 |---|---|---|---|
-| reset | `reset { label="reset"; linux,code=<0x198>; gpios=<0x0d 0x01 0x01>; }` | PIO1 / `GPIO_ACTIVE_LOW`（flag 1） | `KEY_RESTART=0x198` |
-| wps | `wps { label="wps"; linux,code=<0x211>; gpios=<0x0d 0x00 0x00>; }` | PIO0 / `GPIO_ACTIVE_HIGH`（flag 0） | `KEY_WPS_BUTTON=0x211` |
+| RESET | `reset { label="reset"; linux,code=<0x198>; gpios=<0x0d 0x01 0x01>; }` | PIO1 / `GPIO_ACTIVE_LOW`（flag 1） | `KEY_RESTART=0x198` |
+| WPS/MESH | `wps { label="wps"; linux,code=<0x211>; gpios=<0x0d 0x00 0x00>; }` | PIO0 / `GPIO_ACTIVE_HIGH`（flag 0） | `KEY_WPS_BUTTON=0x211` |
 
-原厂 DTB 的 pio phandle 为 `0x0d`；U-Boot `mt7981-ds100.dts` 中 GPIO controller 子节点 phandle 为 `0x0b`，因此 U-Boot 引用为 reset `<0x0b 0x01 0x01>`、WPS `<0x0b 0x00 0x00>`。原厂没有独立 mesh 节点/GPIO。
+原厂没有独立 mesh 节点/GPIO。原厂 pio phandle 为 `0x0d`；U-Boot `mt7981-ds100.dts` 的 GPIO controller 子节点 phandle 为 `0x0b`，因此 U-Boot 引用为 reset `<0x0b 0x01 0x01>`、WPS/MESH `<0x0b 0x00 0x00>`。
 
-**此前 V3/V4/V5 把 WPS/mesh 误设为低有效，与原始固件相反，无法触发。** V2（WPS 高有效）和 V3–V5 批次已全部撤回，Release/tag/二进制删除，版本号不复用。本次以原厂 DTB 为准恢复 WPS/mesh 高有效，reset 保持低有效，并给 `gpio-keys` 增加 `bootph-all`，确保节点保留在 U-Boot 控制 DTB。
+**根因更正**：V3/V4/V5 把 WPS/mesh 误设低有效，与原厂相反，导致实机不能触发；V2 及 V3–V5 的 Release/tag/资产均已删除，版本号不复用。V6–V8 是按原厂极性分别编译的三个单键版本，未发布；用户要求合成一个文件，现由一个 **V9 合并 FIP** 取代，下一次新编译从 **V10** 开始。
 
-## 二、当前三个单键 FIP
+## 二、一个 FIP 同时支持两个原厂物理键
 
-| 版本 | 触发键 | DTS 子节点（每个 FIP 仅一个） | U-Boot GPIO / 极性 | 键码 |
-|---|---|---|---|---|
-| **V6** | reset | `button-reset`，`label="reset"` | PIO1 / `GPIO_ACTIVE_LOW`，`<0x0b 0x01 0x01>` | `KEY_RESTART=0x198` |
-| **V7** | wps | `button-wps`，`label="wps"` | PIO0 / `GPIO_ACTIVE_HIGH`，`<0x0b 0x00 0x00>` | `KEY_WPS_BUTTON=0x211` |
-| **V8** | mesh | `button-mesh`，`label="mesh"` | PIO0 / `GPIO_ACTIVE_HIGH`，`<0x0b 0x00 0x00>` | `BTN_9=0x109` |
+V9 的 U-Boot DTB 只有一个 `gpio-keys` 节点，内含两个子节点：
 
-- reset 与 wps 的节点、极性、键码与原厂 DTB 一一对应（仅把 phandle 从 Linux 的 `0x0d` 换成 U-Boot 的 `0x0b`）。
-- mesh 无原厂独立 GPIO；V8 将同一个 WPS/MESH 物理键 PIO0（原厂高有效）标为 `mesh`/`BTN_9`。如果改版机有独立 mesh 引脚，需要另行提供 GPIO。
-- 每个 FIP 的 U-Boot `gpio-keys` 只包含该版本一个子节点并含 `bootph-all`；启动时 `glbtn` 默认搜索 `reset,wps,mesh`，只监听本版本的节点。
+```dts
+gpio-keys {
+    compatible = "gpio-keys";
+    bootph-all;
 
-### 使用方法
+    button-reset {
+        label = "reset";
+        linux,code = <0x198>;      /* KEY_RESTART */
+        gpios = <0x0b 0x01 0x01>;  /* PIO1, GPIO_ACTIVE_LOW */
+    };
 
-1. 选择版本对应的实体键：V6 用 RESET；V7 或 V8 用 WPS/MESH 物理键。
-2. 断电，按住该键不放并上电；**继续按住直到 U-Boot 串口打印 `<key> is pressed for: 4 second(s)` 并完成计数、启动 httpd（建议上电后持续至少 10 秒，不能只看上电满 4 秒就松开）**。
-3. 网线接 LAN，访问 `http://192.168.1.1/`；U-Boot DHCP 从 `192.168.1.100` 起。正常启动不按键。原有启动失败自动进入、启动菜单进入 Web failsafe 保留。
-4. 若仍未进入，请保留串口完整启动日志（重点 `glbtn: checking …`、`is pressed for`、`No valid glbtn_key`）。上一批问题来自极性配置；本次加 `bootph-all` 和原厂极性仍需实机确认。
+    button-wps {
+        label = "wps";
+        linux,code = <0x211>;      /* KEY_WPS_BUTTON */
+        gpios = <0x0b 0x00 0x00>;  /* PIO0, GPIO_ACTIVE_HIGH */
+    };
+};
+```
 
-## 三、本地产物与校验（V6–V8）
+- 一个 DTB、一个 FIP 同时支持 **RESET 键**和 **WPS/MESH 物理键**。U-Boot 的 `glbtn` 默认查找 `reset,wps,mesh`；找到 reset 与 wps 两个节点并检查，任一按住即计数启动 httpd。
+- **mesh 与 wps 共用同一个 PIO0 物理键**（原厂只有 reset、wps 两个节点）。因此合并 DTB 只保留一个共享的 `button-wps` 节点，不重复申请同一 GPIO；按机壳 WPS 或 MESH 键都是同一键。若改版机有独立 mesh GPIO，需另提供引脚后再增加第三个节点。
+- 三节点/全低有效等旧方案已废弃；不再有 `variants/` 分文件或 `button-mesh` 单独虚节点。`bootph-all` 确保 `gpio-keys` 保留在 U-Boot 控制 DTB 并参与驱动绑定。
+- 之前失败还可能与按键保持时间有关：`glbtn` 在 U-Boot 初始化后才开始计时约 4 秒。请上电后一直按住，直到串口完成 `is pressed for: 4 second(s)` 并启动 httpd，建议至少保持 10 秒；不能上电满 4 秒就松开。
 
-| 版本 / 键 | FIP 文件（完整名见下一列） | FIP 大小 | FIP MD5 | FIP SHA-256 |
-|---|---|---:|---|---|
-| **V6 reset** | `DS100_V6_reset_fip-mt7981_ds100_SP2-Yuzhii-dhcpd-fixed-parts-multi-layout_md5-f46dd07d4b55addc2bf292f65d877f9d.bin` | 985,872 | `f46dd07d4b55addc2bf292f65d877f9d` | `82334654ab4ed9b8e9f8fa68d087af5dfd9403c06c610445aacda85a8def3bdd` |
-| **V7 wps** | `DS100_V7_wps_fip-mt7981_ds100_SP2-Yuzhii-dhcpd-fixed-parts-multi-layout_md5-020d8cbb6203fb39c6c7ed04fd883b33.bin` | 985,872 | `020d8cbb6203fb39c6c7ed04fd883b33` | `8536f418d38520f274cc97779698eaa83026efef7acdcc18d54ed2a2baa0e7d6` |
-| **V8 mesh** | `DS100_V8_mesh_fip-mt7981_ds100_SP2-Yuzhii-dhcpd-fixed-parts-multi-layout_md5-6963c8a79cd084dd8077717a84bc73af.bin` | 985,872 | `6963c8a79cd084dd8077717a84bc73af` | `34350becc33c9396ff72fecaa2b5f61a99adff774804f574931b8c9988356f88` |
+### 使用
 
-各版本配套 BL2 均为 172,544 字节，**每次编译哈希不同，请使用同包 FIP+BL2，不要跨包混用**：
+1. 断电。按住 RESET 键，**或**按住 WPS/MESH 键（两者任选其一）。
+2. 按住不放并上电，继续按住直到 U-Boot 串口计数完成并启动 httpd；建议上电后至少 10 秒。串口应出现 `glbtn: checking reset,wps` 与 `reset/wps is pressed for: … second(s)`。
+3. 网线接 LAN，访问 `http://192.168.1.1/`；U-Boot DHCP 从 `192.168.1.100` 起。正常启动不按键。原有失败自动进入、启动菜单 Web failsafe 保留。
+4. 若仍失败请保留完整串口日志，重点 `glbtn: checking …`、`is pressed for`、`No valid glbtn_key/glbtn_gpio found`。本次没有实机，只完成编译和二进制验证。
 
-| 版本 / 键 | BL2 文件 | BL2 MD5 | BL2 SHA-256 |
-|---|---|---|---|
-| V6 reset | `DS100_V6_reset_bl2-mt7981_ds100_SP2.bin` | `8aebd6cda189cb828f9afce18d36ecd4` | `3bc09bc2d91e7808361f2df92e91b46446f2c216440aa0d3b682630787ea6f21` |
-| V7 wps | `DS100_V7_wps_bl2-mt7981_ds100_SP2.bin` | `ee7069319d1af1abdd9ea6df5e80fc1a` | `9d1bc6047877683a32c500d32ef7171e0351dea9a9181abeaa7d1b4e48856eb2` |
-| V8 mesh | `DS100_V8_mesh_bl2-mt7981_ds100_SP2.bin` | `9de01052e74e408080e57c82a0a3990b` | `278589159026b25b82f21b1fb74464ef3ce84d33ce2ad384c40b20bc2c2af6ee` |
+## 三、V9 本地产物与校验
 
-U-Boot 均 944,032 字节；U-Boot DTB：V6 11,856 字节，V7 11,848 字节，V8 11,856 字节。
+| 项目 | 文件 / 数值 |
+|---|---|
+| FIP | `DS100_V9_fip-mt7981_ds100_SP2-Yuzhii-dhcpd-fixed-parts-multi-layout_md5-6fbd67dfd6b03905d2ca9cbbb484bf73.bin` |
+| FIP 大小 | 985,952 字节 |
+| FIP MD5 | `6fbd67dfd6b03905d2ca9cbbb484bf73` |
+| FIP SHA-256 | `8f9a54453642afbf2eec58e8a51de97f51a8cdf4c605bdd48e5993a384cdbd78` |
+| BL2 | `DS100_V9_bl2-mt7981_ds100_SP2.bin`，172,544 字节 |
+| BL2 MD5 | `71073acea1c80dc398fef73585ab1f58` |
+| BL2 SHA-256 | `72104fc71d7a51eddba94ab33553ceeff1a051ba8a785579a7bb41f43397e67f` |
+| U-Boot 大小 / DTB 大小 | 944,112 / 11,936 字节 |
 
-### 自动验证结果（V6–V8）
+### 自动验证（V9）
 
-- `dtc -I dtb -O dts` 解编译各自 `dts/dt.dtb`，`gpio-keys` 下只有一个期望节点：
-  - V6：`button-reset { label="reset"; linux,code=<0x198>; gpios=<0x0b 0x01 0x01>; }`
-  - V7：`button-wps { label="wps"; linux,code=<0x211>; gpios=<0x0b 0x00 0x00>; }`
-  - V8：`button-mesh { label="mesh"; linux,code=<0x109>; gpios=<0x0b 0x00 0x00>; }`
-- 三版解编译 DTB 的 `gpio-keys` 均含 `bootph-all;`；GPIO cell 与原厂 DTB 的极性一致（reset flag1，wps flag0；mesh 沿用 wps 的 PIO0/flag0）。
-- DTB 字节完整存在于各自 `u-boot.bin`；`u-boot.bin` 与 DTB 均完整存在于各自 FIP（`CONFIG_OF_EMBED=y`）。
-- 各 FIP MD5 与文件名中的 `md5-…` 一致；SHA-256 与发布校验清单一致。
-- 这是编译/二进制级静态验证；上批实机反馈失败，本批极性已据原厂 DTB 修正并加 `bootph-all`，仍待实机验证。
+- `dtc -I dtb -O dts` 解编译 U-Boot `dts/dt.dtb`：`gpio-keys` 仅有两个子节点：
+  - `button-reset { label="reset"; linux,code=<0x198>; gpios=<0x0b 0x01 0x01>; }` → PIO1、flag1 即 `GPIO_ACTIVE_LOW`，与原厂 reset 一致；
+  - `button-wps { label="wps"; linux,code=<0x211>; gpios=<0x0b 0x00 0x00>; }` → PIO0、flag0 即 `GPIO_ACTIVE_HIGH`，与原厂 wps 一致。
+- 两节点均与原厂 DTB 对应；无独立 `button-mesh`，因为原厂无该 GPIO。
+- `gpio-keys` 含 `bootph-all;`；合并 DTB 字节完整存在于 `u-boot.bin`；DTB 与 `u-boot.bin` 均完整存在于 V9 FIP（`CONFIG_OF_EMBED=y`）。
+- FIP MD5 与文件名 `md5-…` 一致；SHA-256 与发布清单一致。
+- 仅二进制级静态验证；上一批实机无法触发。本版按原厂 DTB 修正恢复高有效并加 `bootph-all`，请按要求保持按键足够久。
 
 ## 四、固定源码与构建
 
-- 基础仓库：`tuqipei/bl-mt798x-dhcpd`，分支 `ds100-fip`，commit `68fa351005349d4218e8b31a7177e57930dd458c`（父 `9584f573…`；恢复原厂 WPS 高有效并加 `bootph-all`）。
-- 三个单键 DTS 变体：`files-v2/bl-mt798x-dhcpd/variants/mt7981-ds100-{reset,wps,mesh}.dts`。
-- workflow：`.github/workflows/build-fip.yml`，`workflow_dispatch`，`ubuntu-22.04`，60 分钟，matrix `max-parallel: 1` 按顺序：
-  - `reset → V6 → ds100-V6-reset-fip`
-  - `wps → V7 → ds100-V7-wps-fip`
-  - `mesh → V8 → ds100-V8-mesh-fip`
-- 每个任务下载 `BL_REF`，覆盖所选 DTS；断言单节点、label、键码、对应 GPIO、对应极性和 `bootph-all`；编译后解编译 DTB 复核；收集带 `DS100_V<ver>_<key>_` 前缀的 FIP、BL2、`sha256sums`、日志。
+- `tuqipei/bl-mt798x-dhcpd` 分支 `ds100-fip`，commit `02ac9ae1c640a1c76605135793186a1af897cdb6`（父 `68fa3510…`：一个 DTS 同时定义 reset + WPS/MESH）。
+- U-Boot 源两份 `mt7981-ds100.dts` 内容相同，均含合并 `gpio-keys`；`files-v2/bl-mt798x-dhcpd/` 为对应快照。
+- workflow `.github/workflows/build-fip.yml`（单 job，不再 matrix）：下载 `BL_REF=02ac9ae1…` → 断言物理节点/键码/极性/`bootph-all`/无 mesh 子节点 → 构建 → 解编译 DTB 再验证 → 产出唯一 `DS100_V9_fip-…bin` + `DS100_V9_bl2-…bin`、`sha256sums`、artifact `ds100-V9-fip`。
 - 构建参数：`BOARD=ds100 VERSION=SP2 VARIANT=default MULTI_LAYOUT=1 FIXED_MTDPARTS=1 COPY_BL2=0 SILENT=Y TELNETD=1`
-- ATF `atf-20260123/configs/mt7981_ds100_defconfig`：`_NAND_NMBM=y`、`_BOOT_DEVICE_SPIM_NAND=y`、`_NAND_TYPE_2K_64=y`、`OVERRIDE_FIP_BASE=0x3c0000`、`OVERRIDE_FIP_SIZE=0x200000`。
+- ATF 配置 `atf-20260123/configs/mt7981_ds100_defconfig`：`_NAND_NMBM=y`、`_BOOT_DEVICE_SPIM_NAND=y`、`_NAND_TYPE_2K_64=y`、`OVERRIDE_FIP_BASE=0x3c0000`、`OVERRIDE_FIP_SIZE=0x200000`。
 
 ### 版本规则
 
-- FIP 独立编号，每完成一次新编译/发布顺序 +1，不复用：V1（旧版）→ V2（撤回）→ V3/V4/V5（实机无效，撤回）→ **V6 reset / V7 wps / V8 mesh** → **下一次从 V9 开始**。
-- 固件独立编号：V1 → V2（当前已发布）→ **V3（下一次重编）** → V4 → …。
+- FIP 独立编号、每次新编译/发布顺序 +1，不复用：V1 → V2（撤回）→ V3–V5（低有效错误，撤回）→ V6–V8（分别编译未发布，合并版取代）→ **V9（当前唯一合并 FIP）** → 下一次 **V10**。
+- 固件独立：V1 → V2（当前发布）→ **V3（下一次重编）** → V4 → …；下一次重编要按 V3 修改 version/model/workflow 文件前缀。
 - 每次递增同步 `DS100_VERSION`、文件名前缀、artifact/Release、README/docs、`version.json`。
 
 ## 五、分区与刷写
@@ -100,7 +106,7 @@ U-Boot 均 944,032 字节；U-Boot DTB：V6 11,856 字节，V7 11,848 字节，V
 | FIP | `0x3c0000` | 2 MiB |
 | ubi | `0x5c0000` | 按布局 |
 
-- UART/bootROM：**BL2 → `0x0`，FIP → `0x3c0000`**。不要把 FIP 当普通固件写入。
-- `/mtd-layout`：`120m`（0x7800000）/`230m`（0xe600000）；V2 ImmortalWrt 只有 `256m` profile，必须选 **`230m`**。`120m` 无匹配固件；128 MiB NAND 不支持。
-- 仅适用于 256 MiB NAND DS100；bdinfo 不动；默认 root 密码 `root`，首次登录后立即修改。
-- 每个版本使用同包 FIP+BL2。此次三版只改 U-Boot `gpio-keys` 单键节点并加 `bootph-all`，不改分区、启动流程或 Web failsafe 实现。
+- **仅适用于 256 MiB NAND 的 DS100**；UART/bootROM 写入 **BL2 → `0x0`，FIP → `0x3c0000`**。不要把 FIP 当普通固件写入。
+- `/mtd-layout`：`120m`（0x7800000）与 `230m`（0xe600000）；当前 V2 ImmortalWrt 只有 `256m` profile，必须选 **`230m`**。`120m` 无匹配固件；128 MiB NAND 不支持。
+- 本次 V9 同包 FIP+BL2 配对使用。bdinfo 不动；默认 root 密码 `root`，首次登录立即修改。
+- V9 只恢复原厂物理键节点并增加 `bootph-all`，不改分区、启动流程和 Web failsafe 实现。

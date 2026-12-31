@@ -58,9 +58,9 @@ qfirehose -f /tmp/qfirehose-fw/
 
 ## 设备与刷写约束
 
-- 仅适用于 **256 MiB NAND** 的 DS100；V2 只有 `256m` profile，配合当前 FIP V6 reset / V7 wps / V8 mesh（各自配套 BL2）的 **`230m` 布局**（布局定义沿用 FIP V1）。
+- 仅适用于 **256 MiB NAND** 的 DS100；V2 只有 `256m` profile，配合当前单个合并 FIP V9（reset + WPS/MESH，同包 BL2）的 **`230m` 布局**（布局定义沿用 FIP V1）。
 - 不使用 `120m` 布局的固件（不存在匹配的 V2 固件），不在 128 MiB NAND 上使用 V2 固件。
-- V2 固件不构建 FIP/BL2；按键 FIP/BL2 由 `build-fip.yml` 单独维护，当前为三个单键、按原厂极性的 V6 reset（低有效）、V7 wps（高有效）、V8 mesh（PIO0 高有效）。
-- 固件与 FIP 版本独立、逐次递增：已发布固件 V2，下一次重新编译发布新固件时应升为 **V3**；FIP 当前 V6–V8，下一次重编从 **V9** 开始（V2、V3–V5 均已撤回，不复用）。
+- V2 固件不构建 FIP/BL2；按键 FIP/BL2 由 `build-fip.yml` 单独维护，当前为一个合并 FIP **V9**：含 reset（低有效）与共享 WPS/MESH（PIO0 高有效）两个原厂物理键节点。
+- 固件与 FIP 版本独立、逐次递增：已发布固件 V2，下一次重新编译发布新固件时应升为 **V3**；FIP 当前 V9，下一次重编从 **V10** 开始（V2、V3–V5 已撤回，V6–V8 未发布，旧号不复用）。
 - 首次启动后默认 root 密码为 `root`，请立即修改。
 - 当前仓库不发布或重新构建 FanchmWrt/OpenWrt；旧 Release 中的相应资产仅归档，不再支持。

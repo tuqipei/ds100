@@ -7,7 +7,7 @@
   "latest_version": "V2",
   "maintained": [
     "ImmortalWrt V2 firmware with QModem and qfirehose",
-    "FIP V6 reset / V7 wps / V8 mesh with original-DTB GPIO polarity and key-triggered U-Boot Web failsafe"
+    "FIP V9: one combined FIP with original-DTB reset + WPS/MESH keys for U-Boot Web failsafe"
   ],
   "removed_targets": [
     "FanchmWrt",
@@ -99,23 +99,65 @@
     "fip_sequence": [
       "V1 (old FIP)",
       "V2 (withdrawn)",
-      "V3 reset / V4 wps / V5 mesh (withdrawn: all active-low was wrong)",
-      "V6 reset (current)",
-      "V7 wps (current)",
-      "V8 mesh (current)",
-      "V9 (next rebuild)",
-      "V10"
+      "V3/V4/V5 (withdrawn: all active-low was wrong; real hardware failed)",
+      "V6/V7/V8 (separately compiled but unreleased; replaced by one combined image)",
+      "V9 (current single combined FIP)",
+      "V10 (next rebuild)"
     ]
   },
   "fip": {
+    "version": "V9",
+    "single_file": true,
+    "supports_buttons": [
+      "reset",
+      "wps/mesh"
+    ],
+    "next_version": "V10",
     "repo": "tuqipei/bl-mt798x-dhcpd",
     "branch": "ds100-fip",
-    "ref": "68fa351005349d4218e8b31a7177e57930dd458c",
-    "previous_ref": "9584f573d0bc98e7fd72876f50f4194dd49fce9e",
+    "ref": "02ac9ae1c640a1c76605135793186a1af897cdb6",
+    "previous_ref": "68fa351005349d4218e8b31a7177e57930dd458c",
     "workflow": ".github/workflows/build-fip.yml",
-    "variant_source_dir": "files-v2/bl-mt798x-dhcpd/variants",
-    "next_version": "V9",
-    "all_buttons_active_low": false,
+    "artifact": "ds100-V9-fip",
+    "file": "DS100_V9_fip-mt7981_ds100_SP2-Yuzhii-dhcpd-fixed-parts-multi-layout_md5-6fbd67dfd6b03905d2ca9cbbb484bf73.bin",
+    "size": 985952,
+    "md5": "6fbd67dfd6b03905d2ca9cbbb484bf73",
+    "sha256": "8f9a54453642afbf2eec58e8a51de97f51a8cdf4c605bdd48e5993a384cdbd78",
+    "bl2": {
+      "file": "DS100_V9_bl2-mt7981_ds100_SP2.bin",
+      "size": 172544,
+      "md5": "71073acea1c80dc398fef73585ab1f58",
+      "sha256": "72104fc71d7a51eddba94ab33553ceeff1a051ba8a785579a7bb41f43397e67f"
+    },
+    "u_boot_size": 944112,
+    "u_boot_dtb_size": 11936,
+    "buttons": [
+      {
+        "label": "reset",
+        "node": "button-reset",
+        "pio": 1,
+        "flags": 1,
+        "active": "low",
+        "linux_key_code": "KEY_RESTART",
+        "linux_key_code_hex": "0x198",
+        "gpio_cell": "0x0b 0x01 0x01"
+      },
+      {
+        "label": "wps",
+        "node": "button-wps",
+        "pio": 0,
+        "flags": 0,
+        "active": "high",
+        "linux_key_code": "KEY_WPS_BUTTON",
+        "linux_key_code_hex": "0x211",
+        "gpio_cell": "0x0b 0x00 0x00",
+        "physical_aliases": [
+          "mesh"
+        ],
+        "note": "WPS and MESH are the same physical PIO0 key; original DTBs have no independent mesh GPIO, so only one shared button-wps node is defined."
+      }
+    ],
+    "bootph_all": true,
     "polarity_evidence": {
       "source": "default-workspace/original-backups/20261225/DS100_固件备份_20261225/05_设备树/",
       "files": [
@@ -126,22 +168,8 @@
       ],
       "original_pio_phandle": "0x0d",
       "u_boot_gpio_phandle": "0x0b",
-      "reset": {
-        "pin": 1,
-        "flags": 1,
-        "active": "low"
-      },
-      "wps": {
-        "pin": 0,
-        "flags": 0,
-        "active": "high"
-      },
-      "mesh": {
-        "pin": 0,
-        "flags": 0,
-        "active": "high",
-        "note": "No independent mesh GPIO in original DTBs; shared WPS/MESH key on PIO0."
-      }
+      "reset_original": "gpios=<0x0d 0x01 0x01> PIO1 active-low",
+      "wps_original": "gpios=<0x0d 0x00 0x00> PIO0 active-high"
     },
     "withdrawn": [
       {
@@ -149,7 +177,7 @@
           "V2"
         ],
         "status": "withdrawn",
-        "reason": "Earlier WPS-only release; superseded by single-key batch."
+        "reason": "Earlier WPS-only release; superseded."
       },
       {
         "versions": [
@@ -158,9 +186,27 @@
           "V5"
         ],
         "status": "withdrawn",
-        "reason": "All buttons were incorrectly set active-low; real hardware could not enter Web failsafe. Release/tag/assets removed and version numbers not reused."
+        "reason": "All active-low was wrong for WPS; real hardware could not enter Web failsafe. Release/tag/assets removed; numbers never reused."
+      },
+      {
+        "versions": [
+          "V6",
+          "V7",
+          "V8"
+        ],
+        "status": "unreleased-superseded",
+        "reason": "Three separately compiled original-polarity single-key variants; replaced at user request by one combined FIP V9."
       }
     ],
+    "web_failsafe": {
+      "enabled": true,
+      "hold_seconds_after_glbtn_starts": 4,
+      "recommended_hold_seconds_after_power_on": 10,
+      "ip": "192.168.1.1",
+      "dhcp_start": "192.168.1.100",
+      "trigger": "One FIP has exactly one gpio-keys node with button-reset and button-wps children plus bootph-all. Any held physical key triggers glbtn -> httpd.",
+      "hardware_tested": false
+    },
     "build": {
       "date": "2026-12-31",
       "kind": "local-docker-linux",
@@ -169,132 +215,15 @@
       "atf_config": "atf-20260123/configs/mt7981_ds100_defconfig",
       "atf_nmbm": true,
       "fip_base": "0x3c0000",
-      "fip_size": "0x200000"
+      "fip_size": "0x200000",
+      "verified_in": [
+        "u-boot dt.dtb",
+        "u-boot.bin",
+        "fip.bin"
+      ]
     },
-    "version": "V6-V8",
-    "versions": [
-      "V6",
-      "V7",
-      "V8"
-    ],
-    "wps_mesh_hardware_note": "No independent mesh GPIO is documented in original DTBs. mesh maps label mesh/BTN_9 to the shared WPS/MESH key on PIO0, original active-high polarity.",
-    "web_failsafe": {
-      "enabled": true,
-      "hold_seconds_after_glbtn_starts": 4,
-      "recommended_hold_seconds_after_power_on": 10,
-      "ip": "192.168.1.1",
-      "dhcp_start": "192.168.1.100",
-      "trigger": "Each FIP embeds exactly one gpio-keys child with bootph-all; glbtn matches that key only."
-    },
-    "variants": [
-      {
-        "version": "V6",
-        "key": "reset",
-        "artifact": "ds100-V6-reset-fip",
-        "file": "DS100_V6_reset_fip-mt7981_ds100_SP2-Yuzhii-dhcpd-fixed-parts-multi-layout_md5-f46dd07d4b55addc2bf292f65d877f9d.bin",
-        "size": 985872,
-        "md5": "f46dd07d4b55addc2bf292f65d877f9d",
-        "sha256": "82334654ab4ed9b8e9f8fa68d087af5dfd9403c06c610445aacda85a8def3bdd",
-        "bl2": {
-          "file": "DS100_V6_reset_bl2-mt7981_ds100_SP2.bin",
-          "size": 172544,
-          "md5": "8aebd6cda189cb828f9afce18d36ecd4",
-          "sha256": "3bc09bc2d91e7808361f2df92e91b46446f2c216440aa0d3b682630787ea6f21"
-        },
-        "button": {
-          "label": "reset",
-          "node": "button-reset",
-          "pio": 1,
-          "flags": 1,
-          "active": "low",
-          "linux_key_code": "KEY_RESTART",
-          "linux_key_code_hex": "0x198",
-          "gpio_cell": "0x0b 0x01 0x01",
-          "bootph_all": true
-        },
-        "dts_variant": "files-v2/bl-mt798x-dhcpd/variants/mt7981-ds100-reset.dts",
-        "u_boot_size": 944032,
-        "u_boot_dtb_size": 11856,
-        "verified_in": [
-          "u-boot dt.dtb",
-          "u-boot.bin",
-          "fip.bin"
-        ],
-        "hardware_tested": false
-      },
-      {
-        "version": "V7",
-        "key": "wps",
-        "artifact": "ds100-V7-wps-fip",
-        "file": "DS100_V7_wps_fip-mt7981_ds100_SP2-Yuzhii-dhcpd-fixed-parts-multi-layout_md5-020d8cbb6203fb39c6c7ed04fd883b33.bin",
-        "size": 985872,
-        "md5": "020d8cbb6203fb39c6c7ed04fd883b33",
-        "sha256": "8536f418d38520f274cc97779698eaa83026efef7acdcc18d54ed2a2baa0e7d6",
-        "bl2": {
-          "file": "DS100_V7_wps_bl2-mt7981_ds100_SP2.bin",
-          "size": 172544,
-          "md5": "ee7069319d1af1abdd9ea6df5e80fc1a",
-          "sha256": "9d1bc6047877683a32c500d32ef7171e0351dea9a9181abeaa7d1b4e48856eb2"
-        },
-        "button": {
-          "label": "wps",
-          "node": "button-wps",
-          "pio": 0,
-          "flags": 0,
-          "active": "high",
-          "linux_key_code": "KEY_WPS_BUTTON",
-          "linux_key_code_hex": "0x211",
-          "gpio_cell": "0x0b 0x00 0x00",
-          "bootph_all": true
-        },
-        "dts_variant": "files-v2/bl-mt798x-dhcpd/variants/mt7981-ds100-wps.dts",
-        "u_boot_size": 944032,
-        "u_boot_dtb_size": 11848,
-        "verified_in": [
-          "u-boot dt.dtb",
-          "u-boot.bin",
-          "fip.bin"
-        ],
-        "hardware_tested": false
-      },
-      {
-        "version": "V8",
-        "key": "mesh",
-        "artifact": "ds100-V8-mesh-fip",
-        "file": "DS100_V8_mesh_fip-mt7981_ds100_SP2-Yuzhii-dhcpd-fixed-parts-multi-layout_md5-6963c8a79cd084dd8077717a84bc73af.bin",
-        "size": 985872,
-        "md5": "6963c8a79cd084dd8077717a84bc73af",
-        "sha256": "34350becc33c9396ff72fecaa2b5f61a99adff774804f574931b8c9988356f88",
-        "bl2": {
-          "file": "DS100_V8_mesh_bl2-mt7981_ds100_SP2.bin",
-          "size": 172544,
-          "md5": "9de01052e74e408080e57c82a0a3990b",
-          "sha256": "278589159026b25b82f21b1fb74464ef3ce84d33ce2ad384c40b20bc2c2af6ee"
-        },
-        "button": {
-          "label": "mesh",
-          "node": "button-mesh",
-          "pio": 0,
-          "flags": 0,
-          "active": "high",
-          "linux_key_code": "BTN_9",
-          "linux_key_code_hex": "0x109",
-          "gpio_cell": "0x0b 0x00 0x00",
-          "bootph_all": true
-        },
-        "dts_variant": "files-v2/bl-mt798x-dhcpd/variants/mt7981-ds100-mesh.dts",
-        "u_boot_size": 944032,
-        "u_boot_dtb_size": 11856,
-        "verified_in": [
-          "u-boot dt.dtb",
-          "u-boot.bin",
-          "fip.bin"
-        ],
-        "hardware_tested": false
-      }
-    ],
     "published_release": {
-      "tag": "ds100-fip-v6-v8-20261231",
+      "tag": "ds100-fip-v9-20261231",
       "status": "released"
     }
   },
