@@ -37,7 +37,7 @@ workflow 会断言：
 
 日志另存为 `ds100-V2-immortalwrt-build-log-<run_number>`。
 
-> 当前 GitHub Release `ds100-v2-20261229` 的 ImmortalWrt 二进制是接入 qfirehose 之前构建的，不含 qfirehose；旧 DTS 的 WPS 为原厂高有效。该 Release 还含有已移除的 FanchmWrt 旧资产。下一次带 qfirehose 的固件重编应按规则升为 **V3**，不能继续用 V2 发布新二进制。
+> 原 `ds100-v2-20261229`（V2 ImmortalWrt，接入 qfirehose 之前构建、不含 qfirehose）Release、tag 与旧 Actions artifacts 已按用户“只保留 V2 新 FIP，其他版本删除”的要求删除。下一次带 qfirehose 的固件重编应按规则升为 **V3**，不能继续用 V2 发布新二进制。仓库当前唯一 Release 为 `ds100-fip-v2-20261231`。
 
 ## qfirehose 使用与风险
 
@@ -63,4 +63,4 @@ qfirehose -f /tmp/qfirehose-fw/
 - V2 固件不构建 FIP/BL2；按键 FIP/BL2 由 `build-fip.yml` 单独维护。FIP 版本从新 V1 重新开始，当前 **V2**（V1 是上一诊断版）：含用户片段原样的 `reset`（PIO1 低有效、gpios 0x0d 01 01）与 `wps`（PIO0 高有效、gpios 0x0d 00 00）两节点；gpio-controller phandle0x0d；关键修复为 U-Boot pinctrl `reg-names` 去掉 `_base` 后缀以匹配驱动，使 GPIO 能 probe；glbtn 无条件 by-label reset/wps，并直接读 MT7981 pinctrl GPIO1/GPIO0 fallback。板卡 model 只显示 `Dinstar DS100 V2 (128/256MiB SPI-NAND)`，不追加后缀。
 - 固件与 FIP 版本独立、逐次递增：已发布固件 V2，下一次重编 V3；FIP 新序列当前 V2，下一次 **V3**。旧编号序列只作历史。
 - 首次启动后默认 root 密码为 `root`，请立即修改。
-- 当前仓库不发布或重新构建 FanchmWrt/OpenWrt；旧 Release 中的相应资产仅归档，不再支持。
+- 当前仓库不发布或重新构建 FanchmWrt/OpenWrt；旧 Release 及旧目标 assets/artifacts 已删除，不再支持。

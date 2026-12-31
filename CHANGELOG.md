@@ -1,7 +1,12 @@
 # Dinstar DS100 更新记录
 
 更新日期：2026-12-31（Asia/Shanghai）  
-当前：**新序列 FIP V2（pinctrl reg-names 修复；板卡显示仅 V2）**；ImmortalWrt 当前已发布 V2，下一次重编 V3。
+当前：**新序列 FIP V2（pinctrl reg-names 修复；板卡显示仅 V2）**；仓库只保留此 V2 Release/tag；ImmortalWrt 当前版本 V2、下一次重编 V3。
+
+## 2026-12-31（收尾）：只保留 V2，清理旧发布；BL2 固定复用
+
+- 按用户要求只保留当前 V2：删除了 GitHub 旧 Releases `ds100-v1-20261228`、`ds100-v2-20261229` 及其 tags；删除全部 9 个旧 Actions artifacts（旧 V1/V2 firmware、FanchmWrt/OpenWrt 产物等）。剩余唯一 Release/tag：`ds100-fip-v2-20261231`。本地删除旧版本的 FIP build 目录、旧 build/verify 日志，只保留 V2 的构建与证据。
+- **以后不用每次重编 BL2**：checkin 固定 V2 BL2 `files-v2/bl-mt798x-dhcpd/prebuilt/DS100_V2_bl2-mt7981_ds100_SP2.bin`（SHA-256 a307a93d...）与固定 FIP 模板 `…/DS100_V2_fip-template.bin`（SHA-256 8fda4f35...，含固定 BL31）。新增 `scripts/build-fip-reuse-bl2.sh`：只编 U-Boot、构建 host fiptool、`fiptool update --nt-fw` 替换模板 BL33/U-Boot 并重算 checksum，不编译 ATF/BL2；之后每版都复用 V2 BL2，不再产生新的 BL2 哈希/资产名。workflow 改为调用该脚本，验证 out 只有一个 `DS100_${VERSION}_fip-*.bin` 且固定 `DS100_V2_bl2-...bin` 的 SHA-256 始终等于 a307a93d...。本次没有产生新 FIP 版本。
 
 ## 2026-12-31（新 V2）：-22 根因修复 pinctrl reg-names
 

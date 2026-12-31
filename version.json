@@ -76,9 +76,10 @@
       "manifest": "DS100_V2_ImmortalWrt_256m.manifest",
       "published_release": {
         "tag": "ds100-v2-20261229",
+        "status": "deleted",
         "contains_qfirehose": false,
         "historical": true,
-        "note": "Published before qfirehose support was added. The next rebuilt firmware must be versioned V3 (do not publish new binaries as V2)."
+        "note": "Old firmware release and tag removed per user request to keep only the current V2 FIP. Old Actions artifacts also removed. Firmware version metadata remains V2, next rebuild V3."
       },
       "previous_ref_before_polarity_fix": "090a1f930cbdcfd8774f9d891c97e26011cdd8b1",
       "previous_refs_before_polarity_corrections": [
@@ -251,7 +252,8 @@
       "template": "files-v2/bl-mt798x-dhcpd/prebuilt/DS100_V2_fip-template.bin",
       "template_sha256": "8fda4f35d192eea5a3ceb39cf21196aff6d2535e8beff09a9284677daf01cfd7",
       "build_script": "scripts/build-fip-reuse-bl2.sh",
-      "method": "Compile U-Boot only; build host fiptool; fiptool update --nt-fw replaces BL33 in fixed V2 FIP template. Do not run ATF/BL2 build; BL2 hash never changes per FIP version."
+      "method": "Compile U-Boot only; build host fiptool; fiptool update --nt-fw replaces BL33 in fixed V2 FIP template. Do not run ATF/BL2 build; BL2 hash never changes per FIP version.",
+      "old_artifacts_cleaned": true
     }
   },
   "layouts": [
@@ -300,5 +302,10 @@
     "hardware_model_reported_by_user": "Dinstar DS100 V4",
     "ram_mib": 256,
     "mtd_layout": "230m"
+  },
+  "retained_release_only": {
+    "tag": "ds100-fip-v2-20261231",
+    "version": "V2",
+    "note": "Per user: keep V2, delete other release versions/tags and old Actions artifacts. Only this release and tag remain on GitHub."
   }
 }
