@@ -1,4 +1,4 @@
-name: Build DS100 FIP (V2 pinctrl fix; U-Boot only, reuse fixed V2 BL2)
+name: Build DS100 FIP (V3 WPS active-low + default 230m; U-Boot only, reuse fixed V2 BL2)
 
 on:
   workflow_dispatch:
@@ -8,8 +8,8 @@ permissions:
 
 env:
   BL_REPO: tuqipei/bl-mt798x-dhcpd
-  BL_REF: fa28abe6494291c21603a9f308c0321d751aae25
-  DS100_VERSION: V2
+  BL_REF: bfc6fcb760554cc60d4f03fff9366d86008193c0
+  DS100_VERSION: V3
 
 jobs:
   fip:
@@ -42,6 +42,8 @@ jobs:
           ! grep -q 'label = "64m"' "$DTS"
           grep -q 'label = "120m"' "$DTS"
           grep -q 'label = "230m"' "$DTS"
+          grep -q 'label = "default"' "$DTS"
+          test "$(grep -c '0xe600000(ubi)' "$DTS")" -eq 2
           ! grep -q '0x4000000(ubi)' "$DTS"
           grep -q '0x7800000(ubi)' "$DTS"
           grep -q '0xe600000(ubi)' "$DTS"
@@ -57,9 +59,9 @@ jobs:
           grep -q 'falling back to' src/bl-mt798x-dhcpd/uboot-mtk-20250711/board/mediatek/common/mtd_layout.c
           grep -q 'reboot.auto.skipped' src/bl-mt798x-dhcpd/uboot-mtk-20250711/failsafe/core.c
 
-          # Original DS100 nodes requested by user: reset PIO1 active-low and
-          # wps PIO0 active-high. User requires the snippet verbatim with phandle
-          # 0x0d, so U-Boot GPIO controller phandle itself is reassigned to 0x0d.
+          # User nodes with phandle 0x0d: reset PIO1 active-low and wps PIO0
+          # active-low. Serial log on V2 showed idle wps state=1 with the old
+          # active-high flags, causing automatic Web boot; V3 fixes flags to 1.
           # The reference FIP's always-checked fallback is seeded for reset+wps.
           KEY="src/bl-mt798x-dhcpd/uboot-mtk-20250711/arch/arm/dts/mt7981-ds100.dts"
           test -f "$KEY"
@@ -72,12 +74,12 @@ jobs:
           grep -Fq 'wps {' "$KEY"
           grep -Fq 'label = "wps";' "$KEY"
           grep -Fq 'linux,code = <0x211>;' "$KEY"
-          grep -Fq 'gpios = <0x0d 0x00 0x00>;' "$KEY"
+          grep -Fq 'gpios = <0x0d 0x00 0x01>;' "$KEY"
           grep -Fq 'phandle = <0x0d>;' "$KEY"
           grep -Fq 'reset-gpios = <0x0d 0x27 0x00>;' "$KEY"
           grep -Fq 'reg-names = "gpio", "iocfg_rt", "iocfg_rm", "iocfg_rb", "iocfg_lb", "iocfg_bl", "iocfg_tm", "iocfg_tl", "eint";' "$KEY"
           ! grep -Fq 'gpio_base' "$KEY"
-          grep -Fq 'model = "Dinstar DS100 V2 (128/256MiB SPI-NAND)";' "$KEY"
+          grep -Fq 'model = "Dinstar DS100 V3 (128/256MiB SPI-NAND)";' "$KEY"
           ! grep -Fq 'mesh-button {' "$KEY"
           test "$(grep -Ec '^[[:space:]]*(reset|wps) \{' "$KEY")" -eq 2
           GLBTN=src/bl-mt798x-dhcpd/uboot-mtk-20250711/cmd/glbtn.c
@@ -86,9 +88,10 @@ jobs:
           grep -Fq 'glbtn_add_key(keys, &key_count, "wps", active_low);' "$GLBTN"
           grep -Fq 'glbtn: reset label unavailable, direct GPIO1 fallback ret=%d' "$GLBTN"
           grep -Fq 'glbtn: wps label unavailable, direct GPIO0 fallback ret=%d' "$GLBTN"
+          grep -Fq 'glbtn_add_gpio_key(keys, &key_count, "mt7981_pinctrl0", true);' "$GLBTN"
           grep -Fq 'glbtn: diag button' "$GLBTN"
           grep -Fq 'glbtn: diag gpio' "$GLBTN"
-          echo "V2: pinctrl reg-names match MT7981 driver, verbatim keys at phandle 0x0d, model V2, diagnostics + direct GPIO fallback"
+          echo "V3: WPS active-low per serial log, 230m default layout, pinctrl reg-names OK, model V3, direct GPIO fallback + diagnostics"
 
       - name: Build U-Boot only and repack fixed V2 FIP template (do not rebuild BL2)
         run: |
@@ -110,10 +113,12 @@ jobs:
           grep -Fq 'wps {' "$DT"
           grep -Fq 'label = "wps";' "$DT"
           grep -Fq 'linux,code = <0x211>;' "$DT"
-          grep -Fq 'gpios = <0x0d 0x00 0x00>;' "$DT"
+          grep -Fq 'gpios = <0x0d 0x00 0x01>;' "$DT"
           grep -Fq 'phandle = <0x0d>;' "$DT"
           grep -Fq 'reg-names = "gpio\0iocfg_rt\0iocfg_rm\0iocfg_rb\0iocfg_lb\0iocfg_bl\0iocfg_tm\0iocfg_tl\0eint";' "$DT"
-          grep -Fq 'model = "Dinstar DS100 V2 (128/256MiB SPI-NAND)";' "$DT"
+          grep -Fq 'label = "default";' "$DT"
+          test "$(grep -c '0xe600000(ubi)' "$DT")" -eq 2
+          grep -Fq 'model = "Dinstar DS100 V3 (128/256MiB SPI-NAND)";' "$DT"
           ! grep -Fq 'FIP V13' "$DT"
           ! grep -Fq 'mesh-button {' "$DT"
           test "$(grep -Ec '^[[:space:]]*(reset|wps) \{' "$DT")" -eq 2

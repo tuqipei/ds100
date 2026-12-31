@@ -7,7 +7,7 @@
   "latest_version": "V2",
   "maintained": [
     "ImmortalWrt V2 firmware with QModem and qfirehose",
-    "FIP new V2: pinctrl reg-names fixed for U-Boot MT7981 GPIO probe; verbatim reset/wps nodes at phandle 0x0d, by-label + direct GPIO fallback, serial diagnostics; model only V2"
+    "FIP new V3: WPS active-low (serial idle wps state=1 proved active-high was wrong), default layout alias selects 230m; pinctrl reg-names fix + diagnostics; built U-Boot-only reusing fixed V2 BL2"
   ],
   "removed_targets": [
     "FanchmWrt",
@@ -98,38 +98,39 @@
       "V4"
     ],
     "fip_sequence": [
-      "new V1 (previous diagnostic build)",
-      "new V2 (current pinctrl fix)",
-      "V3 (next)",
+      "new V1 (diagnostic, replaced)",
+      "new V2 (pinctrl fix; kept, superseded by V3 for use)",
+      "new V3 (current: WPS low + default 230m)",
+      "V4 (next)",
       "..."
     ]
   },
   "fip": {
-    "version": "V2",
+    "version": "V3",
     "sequence": "new-restart",
     "single_file": true,
-    "next_version": "V3",
+    "next_version": "V4",
     "previous_scheme": "retired: old pre-restart V1-V13 history; last old build V13 withdrawn",
     "repo": "tuqipei/bl-mt798x-dhcpd",
     "branch": "ds100-fip",
-    "ref": "fa28abe6494291c21603a9f308c0321d751aae25",
-    "previous_ref": "2cc64e0a2f2db7a4317544614dcf6bb68f22c37e",
+    "ref": "bfc6fcb760554cc60d4f03fff9366d86008193c0",
+    "previous_ref": "563c3fe9f9fa6ed562cd379cf2e08438871e81a2",
     "workflow": ".github/workflows/build-fip.yml",
-    "artifact": "ds100-V2-fip",
-    "file": "DS100_V2_fip-mt7981_ds100_SP2-Yuzhii-dhcpd-fixed-parts-multi-layout_md5-17dcc251ee635361c66c37069caea1ca.bin",
-    "size": 986880,
-    "md5": "17dcc251ee635361c66c37069caea1ca",
-    "sha256": "8fda4f35d192eea5a3ceb39cf21196aff6d2535e8beff09a9284677daf01cfd7",
+    "artifact": "ds100-V3-fip",
+    "file": "DS100_V3_fip-mt7981_ds100_SP2-Yuzhii-dhcpd-fixed-parts-multi-layout_md5-ac022a8193dd2a681ad17f8e8b7c82ad.bin",
+    "size": 987020,
+    "md5": "ac022a8193dd2a681ad17f8e8b7c82ad",
+    "sha256": "a055be392b33dd210cecd0ae3978e202314d2c1f4d2d3750ed15739e339eca01",
     "bl2": {
       "file": "DS100_V2_bl2-mt7981_ds100_SP2.bin",
       "size": 172544,
       "md5": "4991cc4872a5431c8eec5c6377702c68",
       "sha256": "a307a93d071c360bb4d86a1c95c2ddf3d90e49b694ab9d41d6a7c3a731ac411a"
     },
-    "u_boot_size": 945040,
-    "u_boot_dtb_size": 11880,
+    "u_boot_size": 945184,
+    "u_boot_dtb_size": 12040,
     "bootph_all": true,
-    "model": "Dinstar DS100 V2 (128/256MiB SPI-NAND)",
+    "model": "Dinstar DS100 V3 (128/256MiB SPI-NAND)",
     "model_version_rule": "Only the V-number changes on rebuilds (V2 current, V3 next). Do not append FIP text or other suffixes.",
     "target": {
       "board": "Dinstar DS100 V4",
@@ -144,17 +145,19 @@
         "gpios": "0x0d 0x01 0x01",
         "pio": 1,
         "flags": 1,
-        "active": "low"
+        "active": "low",
+        "v2_serial_idle_state": 0
       },
       {
         "label": "wps",
         "node": "wps",
         "linux_code": "0x211",
-        "gpios": "0x0d 0x00 0x00",
+        "gpios": "0x0d 0x00 0x01",
         "pio": 0,
-        "flags": 0,
-        "active": "high",
-        "note": "WPS/MESH physical key; snippet verbatim including phandle 0x0d."
+        "flags": 1,
+        "active": "low",
+        "v2_serial_idle_state": 1,
+        "note": "WPS/MESH same physical key. V2 active-high gpios ...00 made idle read as pressed (state=1) and auto-entered Web. V3 changes only flags to active-low after serial-proof."
       }
     ],
     "phandle_mapping": "U-Boot pio gpio-controller child phandle is 0x0d; existing reset-gpios is <0x0d 0x27 0x00>. User snippet is embedded verbatim without rewriting it.",
@@ -203,6 +206,13 @@
         ],
         "status": "superseded",
         "reason": "Serial log showed direct GPIO lookup ret=-22; root cause was pinctrl reg-names mismatch, fixed in V2."
+      },
+      {
+        "versions": [
+          "new V2 (pinctrl fix)"
+        ],
+        "status": "superseded_for_use_but_release_kept_per_user",
+        "reason": "WPS active-high made idle pressed and auto-entered Web; MTD default missing fell back120m. Fixed in V3; V2 release retained per user request."
       }
     ],
     "web_failsafe": {
@@ -226,12 +236,13 @@
       "verified_in": [
         "u-boot dt.dtb",
         "u-boot.bin",
-        "fip.bin"
+        "FIP V3"
       ],
-      "diagnostic_and_direct_gpio_strings_present_in_u_boot": true
+      "diagnostic_and_direct_gpio_strings_present_in_u_boot": true,
+      "method_for_v3": "scripts/build-fip-reuse-bl2.sh; U-Boot-only build + host fiptool update --nt-fw on fixed V2 template; CROSS_COMPILE exported as aarch64-linux-gnu-; BL2 not rebuilt"
     },
     "published_release": {
-      "tag": "ds100-fip-v2-20261231",
+      "tag": "ds100-fip-v3-20261231",
       "status": "released"
     },
     "pinctrl_fix": {
@@ -253,7 +264,30 @@
       "template_sha256": "8fda4f35d192eea5a3ceb39cf21196aff6d2535e8beff09a9284677daf01cfd7",
       "build_script": "scripts/build-fip-reuse-bl2.sh",
       "method": "Compile U-Boot only; build host fiptool; fiptool update --nt-fw replaces BL33 in fixed V2 FIP template. Do not run ATF/BL2 build; BL2 hash never changes per FIP version.",
-      "old_artifacts_cleaned": true
+      "old_artifacts_cleaned": true,
+      "used_for_v3_build": true,
+      "v3_bl2_sha256": "a307a93d071c360bb4d86a1c95c2ddf3d90e49b694ab9d41d6a7c3a731ac411a",
+      "v3_method_verified": "Local Docker ran scripts/build-fip-reuse-bl2.sh for V3: U-Boot only, host fiptool update --nt-fw; no build_atf/BL2 compile. Output FIP 987020 bytes, fixed BL2 hash unchanged."
+    },
+    "u_boot_bin_sha256": "5343c221922cd197ed47be1a5a714c49f0075a251dcd1f7042908f03e4afc8a3",
+    "button_polarity_fix": {
+      "v2_serial_evidence": [
+        "glbtn: diag button 'reset' state=0",
+        "glbtn: diag button 'wps' state=1",
+        "wps is pressed for: 3 second(s)",
+        "Web failsafe UI started"
+      ],
+      "cause": "WPS is physically active-low; V2 DTS flags cell 0 = ACTIVE_HIGH reported idle WPS as pressed, so glbtn auto-started Web at every power-on.",
+      "fix": "V3 sets WPS gpios third cell to 1 (ACTIVE_LOW): <0x0d 0x00 0x01>; reset remains active-low <0x0d 0x01 0x01>. WPS must be held low to trigger; idle should read state=0 and no auto Web.",
+      "hardware_confirmed_by_user_log": true,
+      "v3_hardware_confirmed": false
+    },
+    "mtd_layout_default_fix": {
+      "v2_serial_evidence": "MTD layout: 'default' not found, falling back to '120m'",
+      "cause": "No mtd-layout node was labelled default; mtd_layout.c falls back to the first child (120m). DS100 V2 firmware has only the 256m profile and needs the 230m UBI layout.",
+      "fix": "V3 adds layout@2 label default with the same mtdids/mtdparts as 230m (UBI length 0xe600000); retains labels 120m and 230m.",
+      "verified_default_mtdparts": "nmbm0:1024k(bl2),512k(u-boot-env),2048k(factory),256k(bdinfo),2048k(fip),0xe600000(ubi)",
+      "v3_hardware_confirmed": false
     }
   },
   "layouts": [
@@ -295,17 +329,20 @@
   "version_scheme": {
     "restarted_at": "2026-12-31",
     "prefix": "V",
-    "current": "V2",
-    "next": "V3",
+    "current": "V3",
+    "next": "V4",
     "rule": "Per user: restart FIP version numbering at V1 and only change the V-number in the board model (no appended text). Increment V1->V2->... for every future FIP build. Old pre-restart V1-V13 numbers are retired history.",
-    "board_model": "Dinstar DS100 V2 (128/256MiB SPI-NAND)",
+    "board_model": "Dinstar DS100 V3 (128/256MiB SPI-NAND)",
     "hardware_model_reported_by_user": "Dinstar DS100 V4",
     "ram_mib": 256,
     "mtd_layout": "230m"
   },
   "retained_release_only": {
-    "tag": "ds100-fip-v2-20261231",
-    "version": "V2",
-    "note": "Per user: keep V2, delete other release versions/tags and old Actions artifacts. Only this release and tag remain on GitHub."
+    "tag": "ds100-fip-v3-20261231",
+    "version": "V3",
+    "keep_previous": [
+      "ds100-fip-v2-20261231"
+    ],
+    "note": "Per user keep V2; new V3 is required to fix power-on auto Web. V2 stays available but is superseded for use by V3. All older releases/tags/artifacts remain deleted."
   }
 }

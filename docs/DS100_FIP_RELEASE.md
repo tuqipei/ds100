@@ -1,79 +1,77 @@
-# DS100 新序列 FIP V2 — pinctrl reg-names 修复版
+# DS100 新序列 FIP V3 — WPS 低有效 + 默认 230m 布局
 
-日期：2026-12-31  
-目标：DS100 V4，256 MiB 内存，230m MTD 布局；仅 256 MiB NAND。本机 Docker Linux 编译，未触发 Actions；尚待实机确认。
+日期：2026-12-31。目标 DS100 V4、256 MiB 内存、230m MTD 布局；仅 256MiB NAND。V3 为空闲上电自动进 Web 的修复版；V2 Release 按用户要求保留，但其按键极性错误，实际使用请刷 V3。本机 Docker 编译，未触发 Actions；V3 待实机确认。
 
-## 一、串口 -22 的真正根因
-
-新 V1 串口：
+## 一、用户 V2 串口实机证据
 
 ```
-glbtn: reset label unavailable, direct GPIO1 fallback ret=-22
-glbtn: wps label unavailable, direct GPIO0 fallback ret=-22
-No valid glbtn_key/glbtn_gpio found
-```
-
-`ret=-22` 为 `-EINVAL`。U-Boot `drivers/pinctrl/mediatek/pinctrl-mt7981.c`：
-
-```
-mt7981_pinctrl_register_base_names = {"gpio","iocfg_rt","iocfg_rm","iocfg_rb","iocfg_lb","iocfg_bl","iocfg_tm","iocfg_tl","eint"};
+MTD layout: 'default' not found, falling back to '120m'
 ...
-mtk_pinctrl_common_probe -> dev_read_addr_name(dev, soc->base_names[i])
-if (addr == FDT_ADDR_T_NONE) return -EINVAL;
+glbtn: checking reset,wps
+glbtn: diag env glbtn_key=(unset) glbtn_gpio=(unset) key_count=2
+glbtn: diag button 'reset' state=0
+glbtn: diag button 'wps' state=1
+wps is pressed for:  3 second(s)
+Web failsafe UI started
 ```
 
-我们的 U-Boot DTS 解自 Linux，`reg-names` 写成 `"gpio_base","iocfg_rt_base",...`，名称与驱动不匹配，导致 pinctrl probe 返回 -EINVAL，GPIO controller 设备没有注册。于是：
-- `gpio-keys` 的 button-gpio probe 无法取得 GPIO（by-label 加入失败，key_count=0）；
-- `dm_gpio_lookup_name("mt7981_pinctrl1/0")` 也因 UCLASS_GPIO 没有设备返回 -EINVAL；
-- 所以只改按键极性和 DTS 节点不起作用。根因是 pinctrl 未 probe。
+pinctrl 修复后 GPIO/button 已成功绑定（能读到两个键状态），由此确认两个根因：
 
-**V2 修复**：两份 `mt7981-ds100.dts` 的 pinctrl `reg-names` 改为 U-Boot MT7981 驱动期望的名称：
+### 1) WPS 必须低有效 → 上电自动进 Web 的原因
 
+`reset state=0` 空闲正常；`wps state=1` 在未按键时成立，glbtn 把它当作一直按住 → 约4秒后自动启动 httpd，所以上电直接进入 U-Boot Web。V2 WPS flags cell=0（ACTIVE_HIGH，继承原厂 Linux DTS）错误。V3 改：
+
+```dts
+wps { label = "wps"; linux,code = <0x211>; gpios = <0x0d 0x00 0x01>; };
 ```
-reg-names = "gpio", "iocfg_rt", "iocfg_rm", "iocfg_rb", "iocfg_lb", "iocfg_bl", "iocfg_tm", "iocfg_tl", "eint";
+
+第三格 1 = GPIO_ACTIVE_LOW。reset 保持 `<0x0d 0x01 0x01>` 低有效。未按键时应两者 state=0；按住任一键拉低到地才检测到按下。同时把 `cmd/glbtn.c` direct WPS GPIO fallback 的 active_low 参数由 false 改 true，即使 by-label 不可用也极性一致。
+
+### 2) 默认 MTD layout 错选 120m
+
+日志 `default not found, falling back to 120m`。`mtd_layout.c` 的 `ofnode_get_default_mtd_layout()` 先找 `label="default"`，无则取第一个子节点120m。此前 DTB 只有 `layout@0 label=120m`、`layout@1 label=230m`；DS100 V2 固件只有256m profile，必须230m。V3 添加：
+
+```dts
+layout@2 {
+    label = "default";
+    mtdids = "nmbm0=nmbm0";
+    mtdparts = "nmbm0:1024k(bl2),512k(u-boot-env),2048k(factory),256k(bdinfo),2048k(fip),0xe600000(ubi)";
+};
 ```
 
-这与用户提供的可进 Web 的 360T7 参考 FIP DTB 一致（其 pinctrl 的 reg-names 无 `_base`）。现在 pinctrl/GPIO 能正常 probe；`gpio-keys` 的 reset/wps 可按 label 绑定，button uclass 仍失败时 `mt7981_pinctrl1/0` 直接兜底也有真实 GPIO 设备可查。V1 的 `-22` 应消失；请用 V2 串口日志确认。
+与 230m 相同，UBI 长度0xe600000=230MiB；原120m/230m标签保留，显式选230m仍有效。
 
-## 二、按键实现保持不变
+## 二、保留的修复和用户节点
 
-- 用户给的片段仍原样在同一个 `gpio-keys/bootph-all`：
-  - `reset { label="reset"; linux,code=<0x198>; gpios=<0x0d 0x01 0x01>; }` → PIO1 低有效。
-  - `wps { label="wps"; linux,code=<0x211>; gpios=<0x0d 0x00 0x00>; }` → PIO0 高有效（WPS/MESH 同键 label wps）。
-- U-Boot pinctrl 的 `gpio-controller` 子节点 phandle `0x0d`，既有 `reset-gpios=<0x0d 0x27 0x00>` 同步。仅改 reg-names，未改片段和 phandle。
-- `cmd/glbtn.c`：无条件按 label 尝试 reset/wps 后，如果仍缺，使用 direct GPIO fallback：`glbtn_add_gpio_key(...,"mt7981_pinctrl1",true)`（reset 低有效）与 `"mt7981_pinctrl0",false`（wps 高有效）。保留串口诊断：`glbtn: diag env ... key_count=...`、每个 button/gpio 的 label/state、direct fallback ret；请把完整串口日志发来。
+- reset/wps 同在 `gpio-keys/bootph-all`，phandle `0x0d`；reset 键码0x198、PIO1低有效 `<0x0d 0x01 0x01>`；wps 键码0x211、PIO0低有效 `<0x0d 0x00 0x01>`。v2 片段只把 WPS flags cell 0→1（串口实测要求）。
+- U-Boot gpio-controller phandle=0x0d、reset-gpios=`<0x0d 0x27 0x00>`、bootph-all保留。
+- pinctrl `reg-names="gpio","iocfg_rt","iocfg_rm","iocfg_rb","iocfg_lb","iocfg_bl","iocfg_tm","iocfg_tl","eint"`（V2 已修，匹配 MT7981 U-Boot 驱动 base_names，无 `_base`）。
+- glbtn：env 读取前无条件 by-label reset/wps；若 label 缺失，direct `glbtn_add_gpio_key` 取 `mt7981_pinctrl1`（reset，active_low=true）/`mt7981_pinctrl0`（wps，V3 改 active_low=true）；保留 diag env/key_count/label/state、fallback ret。V2 日志 `glbtn: checking reset,wps`、两状态都有值证明 by-label 已正常。
+- 版本显示只改 V 数字：`model = "Dinstar DS100 V3 (128/256MiB SPI-NAND)"`；不追加 FIP 字样。新序列 V3 当前，下一次 V4。
 
-## 三、版本号从新 V1 递增；板卡显示只改 V 数字
+## 三、BL2 固定复用：V3 只编 U-Boot
 
-- 新序列：新 V1（上版诊断）→ **V2 当前** → 下一次 **V3**。旧编号序列全部只作历史。
-- U-Boot `model` 当前精确为 **`Dinstar DS100 V2 (128/256MiB SPI-NAND)`**，不附加 FIP 等文字。以后每次只把 `V2` 改成 `V3`…，与 FIP 版本同步。硬件实际型号 DS100 V4（按用户要求显示版本重新从 V1）。
-- 目标：内存 256 MiB（memory reg `<0x40000000 0x10000000>`），MTD 布局 230m（`/mtd-layout` 保留120m/230m，当前V2固件只能用230m）。
+- 固定 V2 BL2：`files-v2/bl-mt798x-dhcpd/prebuilt/DS100_V2_bl2-mt7981_ds100_SP2.bin`（172,544字节；MD5 4991cc4872a5431c8eec5c6377702c68；SHA-256 a307a93d071c360bb4d86a1c95c2ddf3d90e49b694ab9d41d6a7c3a731ac411a）。以后所有 FIP 都复用，不再重编或改名。
+- 固定 FIP 模板 `…/prebuilt/DS100_V2_fip-template.bin`（BL31 + 旧 BL33），SHA-256 8fda4f35…；新 `scripts/build-fip-reuse-bl2.sh` 只编 U-Boot（导出 CROSS_COMPILE=aarch64-linux-gnu-），编译 host fiptool，`fiptool update --nt-fw` 替换模板 BL33，更新 checksum。不调用 ATF/BL2 build。V3 已实际运行该脚本成功，日志见本地资料。
+- 输出固定 BL2 SHA-256 a307a93d… 与 V2完全相同；未产生新 BL2 文件。
 
-## 四、V2 唯一本地产物
+## 四、V3 最终产物
 
-| 项目 | 文件 / 数值 |
+| 项目 | 值 |
 |---|---|
-| 唯一 FIP | `DS100_V2_fip-mt7981_ds100_SP2-Yuzhii-dhcpd-fixed-parts-multi-layout_md5-17dcc251ee635361c66c37069caea1ca.bin` |
-| FIP 大小 | 986,880 字节 |
-| FIP MD5 | `17dcc251ee635361c66c37069caea1ca` |
-| FIP SHA-256 | `8fda4f35d192eea5a3ceb39cf21196aff6d2535e8beff09a9284677daf01cfd7` |
-| BL2 | `DS100_V2_bl2-mt7981_ds100_SP2.bin`，172,544 字节 |
-| BL2 MD5 | `4991cc4872a5431c8eec5c6377702c68` |
-| BL2 SHA-256 | `a307a93d071c360bb4d86a1c95c2ddf3d90e49b694ab9d41d6a7c3a731ac411a` |
-| U-Boot / DTB | 945,040 / 11,880 字节 |
+| 唯一 FIP | `DS100_V3_fip-mt7981_ds100_SP2-Yuzhii-dhcpd-fixed-parts-multi-layout_md5-ac022a8193dd2a681ad17f8e8b7c82ad.bin` |
+| FIP 大小 | 987,020 字节 |
+| FIP MD5 | `ac022a8193dd2a681ad17f8e8b7c82ad` |
+| FIP SHA-256 | `a055be392b33dd210cecd0ae3978e202314d2c1f4d2d3750ed15739e339eca01` |
+| 配套固定 BL2 | `DS100_V2_bl2-mt7981_ds100_SP2.bin`，172,544 字节（与 V2 相同哈希，未重编） |
+| U-Boot | 945,184 字节；SHA-256 `5343c221922cd197ed47be1a5a714c49f0075a251dcd1f7042908f03e4afc8a3` |
+| DTB | 12,040 字节 |
 
-### 自动验证（V2）
+静态验证：解 DTB model V3；reset gpios `<0x0d 0x01 0x01>`、wps `<0x0d 0x00 0x01>`；reg-names驱动兼容、gpio-controller phandle0x0d、reset-gpios同步、bootph-all；layout 120m/230m/default，default 与230m均有0xe600000(ubi)；DTB在u-boot.bin与FIP、u-boot.bin在FIP（BL33 0xE6C20，BL31固定0xA294）；u-boot.bin含 diag/direct fallback；FIP MD5与文件名一致。以上为静态校验，**V3 尚未实机验证**。
 
-- 解编译 DTB 的 `pinctrl@11d00000/reg-names` 为 `"gpio\0iocfg_rt\0iocfg_rm\0iocfg_rb\0iocfg_lb\0iocfg_bl\0iocfg_tm\0iocfg_tl\0eint"`，与驱动 `base_names` 一致（无 `_base`）。
-- `gpio-keys` 有且仅有 reset/wps；gpios `<0x0d 0x01 0x01>` / `<0x0d 0x00 0x00>`；gpio-controller phandle=0x0d；reset-gpios同步；bootph-all。
-- model 精确 `Dinstar DS100 V2 (128/256MiB SPI-NAND)`，无 FIP 后缀。
-- DTB 字节在 u-boot.bin 与 FIP，u-boot.bin 也在 FIP；u-boot.bin 含 direct GPIO fallback 与 diag 字符串；FIP MD5 与文件名一致。
-- 以上为静态验证；pinctrl 修复是否使按键在实际板上触发，尚需 V2 实机串口日志。
+## 五、U-Boot 源码、workflow、刷机
 
-## 五、固定源码、构建与刷写
-
-- `tuqipei/bl-mt798x-dhcpd:ds100-fip` @ `fa28abe6494291c21603a9f308c0321d751aae25`（父 `2cc64e0a…`）：两份 DTS 的 pinctrl reg-names 改为驱动期望值、model `V2`；reset/wps片段/0x0d不变；glbtn.c 与父相同（保留 by-label + direct GPIO fallback + 诊断）。
-- workflow `.github/workflows/build-fip.yml` 单 job、`DS100_VERSION=V2`、`BL_REF=fa28abe6…`：断言 reg-names 及无 `gpio_base`、reset/wps/0x0d/phandle0x0d/bootph-all、model仅V2、glbtn fallback+diag；构建后解 DTB 再验证；artifact `ds100-V2-fip`。
-- 参数 `BOARD=ds100 VERSION=SP2 VARIANT=default MULTI_LAYOUT=1 FIXED_MTDPARTS=1 COPY_BL2=0 SILENT=Y TELNETD=1`；ATF `_NAND_NMBM=y`、base0x3c0000/size2MiB。
-- 使用：断电→按住RESET或WPS/MESH→上电后持续按住，建议≥10秒，直到串口glbtn计数并启动httpd；LAN访问192.168.1.1（DHCP从.100起）。正常启动不按键。请把V2全部串口日志发来，重点 `glbtn: diag ...`、`direct GPIO...ret=...`、`is pressed for`。若仍有 `-22` 或 probe 错误，日志可继续定位。
-- 仅256MiB NAND DS100；UART/bootROM：**BL2→`0x0`，FIP→`0x3c0000`**；必须230m布局；120m无匹配固件，128MiB NAND不支持。同包FIP+BL2；勿把FIP当普通固件写。bdinfo不动；默认root密码root。
+- `tuqipei/bl-mt798x-dhcpd:ds100-fip @ bfc6fcb760554cc60d4f03fff9366d86008193c0`（父 `563c3fe9…`：WPS低有效/default230m/modelV3；再父 `fa28abe6…` V2 pinctrl fix）。该 commit 另把 glbtn direct WPS fallback 改 active-low true。
+- workflow `.github/workflows/build-fip.yml` 单 job、`DS100_VERSION=V3`、`BL_REF=bfc6fcb7…`；断言源 DTS 与解编译 DTB 的 WPS active-low、default布局、model V3、reg-names、reset节点/phandle0x0d/bootph-all、glbtn direct fallback active-low；构建调用 `scripts/build-fip-reuse-bl2.sh`；验证固定 BL2哈希。artifact `ds100-V3-fip`。
+- 使用：正常上电不按键应直接启动系统且不进 Web；需要进时按住 RESET 或 WPS/MESH（低电平），上电后保持建议≥10秒，直到串口计数并启动httpd。接LAN访问192.168.1.1。请把 V3 串口发来：未按时 `reset state=0`、`wps state=0`、无 `is pressed for`；并确认布局选择230m/default UBI0xe600000。
+- 仅256MiB NAND DS100；BL2→NAND `0x0`，FIP→`0x3c0000`；必须230m布局（当前V2固件仅256m profile）；120m无配对固件，128MiB不支持。bdinfo不动；默认root密码root。固件版本独立：当前V2、下次重编V3。

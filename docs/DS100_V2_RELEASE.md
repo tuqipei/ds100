@@ -58,9 +58,9 @@ qfirehose -f /tmp/qfirehose-fw/
 
 ## 设备与刷写约束
 
-- 仅适用于 **256 MiB NAND** 的 DS100；V2 只有 `256m` profile，配合当前新序列单个 FIP **V2**（pinctrl reg-names 修复使 U-Boot GPIO 能 probe；用户 reset/wps 片段原样、phandle 0x0d；glbtn by-label + 直接 GPIO fallback + 串口诊断；板卡显示仅 `V2` 无后缀；同包 BL2）的 **`230m` 布局**。
+- 仅适用于 **256 MiB NAND** 的 DS100；V2 只有 `256m` profile，配合当前新序列单个 FIP **V3**（WPS 低有效修复上电自动进Web、default布局=230m、pinctrl reg-names 已修、glbtn by-label + direct GPIO fallback + 串口诊断；model仅 `V3` 无后缀；复用固定 V2 BL2）的 **`230m` 布局**。
 - 不使用 `120m` 布局的固件（不存在匹配的 V2 固件），不在 128 MiB NAND 上使用 V2 固件。
-- V2 固件不构建 FIP/BL2；按键 FIP/BL2 由 `build-fip.yml` 单独维护。FIP 版本从新 V1 重新开始，当前 **V2**（V1 是上一诊断版）：含用户片段原样的 `reset`（PIO1 低有效、gpios 0x0d 01 01）与 `wps`（PIO0 高有效、gpios 0x0d 00 00）两节点；gpio-controller phandle0x0d；关键修复为 U-Boot pinctrl `reg-names` 去掉 `_base` 后缀以匹配驱动，使 GPIO 能 probe；glbtn 无条件 by-label reset/wps，并直接读 MT7981 pinctrl GPIO1/GPIO0 fallback。板卡 model 只显示 `Dinstar DS100 V2 (128/256MiB SPI-NAND)`，不追加后缀。
-- 固件与 FIP 版本独立、逐次递增：已发布固件 V2，下一次重编 V3；FIP 新序列当前 V2，下一次 **V3**。旧编号序列只作历史。
+- V2 固件不构建 FIP/BL2；FIP/BL2 由 `build-fip.yml` 单独维护。FIP 版本从新 V1 重新开始，当前 **V3**（V2是pinctrl修复但WPS高有效错误，V1诊断版）：`reset` gpios `<0x0d 0x01 0x01>`低有效；`wps` gpios `<0x0d 0x00 0x01>`低有效（串口实测WPS空闲高，原厂Linux flags高有效错误）；gpio-controller phandle0x0d；U-Boot pinctrl reg-names无`_base`；新增default布局=230m；glbtn无条件by-label reset/wps + direct GPIO fallback + diag。板卡model `Dinstar DS100 V3 (128/256MiB SPI-NAND)`，不追加后缀。
+- 固件与 FIP 版本独立、逐次递增：已发布固件 V2，下一次重编 V3；FIP 新序列当前 V3，下一次 **V4**。旧编号序列只作历史。FIP V3只编U-Boot、复用固定V2 BL2（不再重编BL2）。
 - 首次启动后默认 root 密码为 `root`，请立即修改。
 - 当前仓库不发布或重新构建 FanchmWrt/OpenWrt；旧 Release 及旧目标 assets/artifacts 已删除，不再支持。

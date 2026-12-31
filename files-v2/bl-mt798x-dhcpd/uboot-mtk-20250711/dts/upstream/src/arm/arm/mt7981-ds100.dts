@@ -5,7 +5,7 @@
 	interrupt-parent = <0x01>;
 	#address-cells = <0x01>;
 	#size-cells = <0x01>;
-	model = "Dinstar DS100 V2 (128/256MiB SPI-NAND)";
+	model = "Dinstar DS100 V3 (128/256MiB SPI-NAND)";
 
 	cpus {
 		#address-cells = <0x01>;
@@ -54,6 +54,12 @@
 			mtdids = "nmbm0=nmbm0";
 			mtdparts = "nmbm0:1024k(bl2),512k(u-boot-env),2048k(factory),256k(bdinfo),2048k(fip),0xe600000(ubi)";
 		};
+
+		layout@2 {
+			label = "default";
+			mtdids = "nmbm0=nmbm0";
+			mtdparts = "nmbm0:1024k(bl2),512k(u-boot-env),2048k(factory),256k(bdinfo),2048k(fip),0xe600000(ubi)";
+		};
 	};
 
 	gpio-keys {
@@ -69,7 +75,7 @@
 		wps {
 			label = "wps";
 			linux,code = <0x211>; /* KEY_WPS_BUTTON */
-			gpios = <0x0d 0x00 0x00>;
+			gpios = <0x0d 0x00 0x01>; /* GPIO_ACTIVE_LOW; serial log showed idle wps state=1 with active-high */
 		};
 	};
 

@@ -12,6 +12,8 @@ PREBUILT="${ROOT}/files-v2/bl-mt798x-dhcpd/prebuilt"
 TEMPLATE="${PREBUILT}/DS100_V2_fip-template.bin"
 BL2="${PREBUILT}/DS100_V2_bl2-mt7981_ds100_SP2.bin"
 VERSION="${DS100_VERSION:?DS100_VERSION is required, e.g. V2}"
+# build.sh exports this for its U-Boot make invocation; the standalone path needs it too.
+export CROSS_COMPILE="${CROSS_COMPILE:-aarch64-linux-gnu-}"
 
 test -d "${UB}"
 test -f "${TEMPLATE}"

@@ -338,7 +338,7 @@ static int do_glbtn(struct cmd_tbl *cmdtp, int flag, int argc, char *const argv[
 		printf("glbtn: reset label unavailable, direct GPIO1 fallback ret=%d\n", ret);
 	}
 	if (!glbtn_has_label(keys, key_count, "wps")) {
-		int ret = glbtn_add_gpio_key(keys, &key_count, "mt7981_pinctrl0", false);
+		int ret = glbtn_add_gpio_key(keys, &key_count, "mt7981_pinctrl0", true);
 		printf("glbtn: wps label unavailable, direct GPIO0 fallback ret=%d\n", ret);
 	}
 

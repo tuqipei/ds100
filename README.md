@@ -1,60 +1,54 @@
-# Dinstar DS100 自动化编译仓库（新序列 FIP V2 / pinctrl 修复版）
+# Dinstar DS100 自动化编译仓库（新序列 FIP V3 / WPS低有效 + 默认230m）
 
-仓库：<https://github.com/tuqipei/ds100> · 更新记录：[CHANGELOG.md](CHANGELOG.md) · 固件：[docs/DS100_V2_RELEASE.md](docs/DS100_V2_RELEASE.md) · FIP：[docs/DS100_FIP_RELEASE.md](docs/DS100_FIP_RELEASE.md)
+仓库：<https://github.com/tuqipei/ds100> · 更新记录：[CHANGELOG.md](CHANGELOG.md) · 固件说明：[docs/DS100_V2_RELEASE.md](docs/DS100_V2_RELEASE.md) · FIP：[docs/DS100_FIP_RELEASE.md](docs/DS100_FIP_RELEASE.md)
 
-当前发布：<https://github.com/tuqipei/ds100/releases/tag/ds100-fip-v2-20261231>
+当前发布：<https://github.com/tuqipei/ds100/releases/tag/ds100-fip-v3-20261231>  
+上一版 V2 按用户要求保留：<https://github.com/tuqipei/ds100/releases/tag/ds100-fip-v2-20261231>（有“上电自动进Web”问题，实际使用请刷 V3）。
 
 ## 版本规则（板卡显示只改 V 数字）
 
-- 新序列 FIP：**V2 当前**（V1 为上一诊断版），下一次 **V3**；旧编号序列全部只作历史。
-- U-Boot `model` 当前 `Dinstar DS100 V2 (128/256MiB SPI-NAND)`；不追加其它后缀。以后每次只把 V2 改成 V3…，并与 FIP 版本同步。用户给出的实际硬件是 DS100 V4，按用户要求显示版本从 V1 重启。
-- ImmortalWrt 固件独立：已发布 V2，下一次重编 V3。
+- 新序列 FIP：**V3 当前**（V2 pinctrl 修复版；V1 诊断版已撤回），下一次 **V4**。
+- U-Boot model 当前 `Dinstar DS100 V3 (128/256MiB SPI-NAND)`；不追加 FIP 等其它文字。以后每次只把 `V3` 改为 `V4`…，并与 FIP 版本同步。硬件按用户说明为 DS100 V4、256 MiB 内存、230m 布局。
+- ImmortalWrt 固件独立：当前 V2，下一次重编 V3。旧 firmware Releases/tags/artifacts 已删除；GitHub 现只保留 V2 与 V3 两个 FIP Release。
 
-### BL2 固定复用（不再每次重编）
+## V3：串口已实机确认的根因与修复
 
-- 已验证的 V2 BL2 固定为 `files-v2/bl-mt798x-dhcpd/prebuilt/DS100_V2_bl2-mt7981_ds100_SP2.bin`，SHA-256 `a307a93d071c360bb4d86a1c95c2ddf3d90e49b694ab9d41d6a7c3a731ac411a`；以后所有 FIP 版本都复用此文件，不再重新编译或按新版本改名。
-- FIP 的其他 ATF 部件同样固定：`files-v2/bl-mt798x-dhcpd/prebuilt/DS100_V2_fip-template.bin` 提供已验证的 BL31/模板。后续构建 `scripts/build-fip-reuse-bl2.sh` **只编译 U-Boot**，再用 fiptool `update --nt-fw` 替换模板里的 BL33/U-Boot 并重算 FIP checksum；**跳过 ATF/BL2 编译**，不调用 `build.sh` 的 build_atf。
-- workflow 构建步骤调用该脚本，验证输出只有一个 `DS100_${DS100_VERSION}_fip-*.bin` 且 `DS100_V2_bl2-…bin` 哈希始终等于上述固定值。下次只升级版本显示/FIP，BL2 不产生新哈希。
-
-## 串口 -22 定位到真正的根因（V2 修复）
-
-用户新 V1 串口：
+用户刷 V2 的串口（GPIO/pinctrl 已正常绑定）：
 
 ```
-glbtn: reset label unavailable, direct GPIO1 fallback ret=-22
-glbtn: wps label unavailable, direct GPIO0 fallback ret=-22
-No valid glbtn_key/glbtn_gpio found
+MTD layout: 'default' not found, falling back to '120m'
+...
+glbtn: checking reset,wps
+glbtn: diag env glbtn_key=(unset) glbtn_gpio=(unset) key_count=2
+glbtn: diag button 'reset' state=0
+glbtn: diag button 'wps' state=1
+wps is pressed for:  3 second(s)
+Web failsafe UI started
 ```
 
-- `ret=-22` 是 `-EINVAL`。查看 U-Boot `drivers/pinctrl/mediatek/pinctrl-mt7981.c`：`mt7981_data.base_names` 是 `"gpio","iocfg_rt","iocfg_rm","iocfg_rb","iocfg_lb","iocfg_bl","iocfg_tm","iocfg_tl","eint"`。
-- 我们的 U-Boot DTS（来自 Linux 反编译）却写成 `"gpio_base","iocfg_rt_base",...`，导致 `mtk_pinctrl_common_probe()` 调用 `dev_read_addr_name` 找不到寄存器而返回 `-EINVAL`。因此 pinctrl/GPIO 设备从未成功 probe：`gpio-keys` 不能绑定、`dm_gpio_lookup_name("mt7981_pinctrl0/1")` 也返回 EINVAL，by-label 与直接 GPIO 两条路都失败。
-- **V2 修复**：两份 DTS 的 pinctrl `reg-names` 改为 MT7981 U-Boot 驱动期望的 `"gpio","iocfg_rt",...,"eint"`（与可进 Web 的 360T7 参考 FIP DTB 相同命名）。这样 pinctrl 能 probe、GPIO controller 注册、`gpio-keys` 可绑定，直接 GPIO fallback 的名称查询也可用。仅改 `reg-names`，没有改用户 reset/wps 片段。
+1. **WPS 实际是低有效**：V2 的 `wps state=1` 在未按键时成立、于是上电自动进入 Web。V2 DTS 的 flags=0（ACTIVE_HIGH，来自原厂 Linux DTS）是错的；V3 把 WPS gpios 改为 **`<0x0d 0x00 0x01>`（ACTIVE_LOW）**。reset 空闲 state=0 正确，保持 `<0x0d 0x01 0x01>`。未按键时两键都应为 state=0，不会再自动进入 Web；按住 reset 或 wps（拉低到地）才触发。
+2. **MTD 默认布局错选 120m**：DTB 只有 `120m`、`230m`，无 `default`，`mtd_layout.c` fallback 到第一个子节点 120m。V2 固件只有 256m profile，必须 230m。V3 新增 `layout@2 { label="default"; mtdparts=…0xe600000(ubi)… }`，mtdids/mtdparts 与 230m 完全相同；同时保留 `230m` 和 `120m` 标签。默认应选 230m（UBI 长度 0xe600000）。
+3. 保留 V2 已修好的 pinctrl `reg-names = gpio,iocfg_rt,...`（无 `_base`，与 MT7981 驱动匹配）；保留 glbtn 无条件 reset/wps by-label + direct GPIO fallback + diag。用户给的 reset/wps 节点只把 WPS flags 从0改1，phandle 0x0d、reset gpios 0x0d0101、键码均不变；gpio-controller phandle0x0d、reset-gpios同步、bootph-all保留。
 
-## 保留的按键实现
+## BL2 固定复用（不再每次重编）
 
-两份 `mt7981-ds100.dts` 的同一 `gpio-keys/bootph-all` 原样：
+- 已验证的 V2 BL2 固定为 `files-v2/bl-mt798x-dhcpd/prebuilt/DS100_V2_bl2-mt7981_ds100_SP2.bin`，SHA-256 `a307a93d071c360bb4d86a1c95c2ddf3d90e49b694ab9d41d6a7c3a731ac411a`，以后所有 FIP 版本都复用此文件，不再重新编译或按新版本改名。
+- FIP 的 ATF BL31 模板固定为 `files-v2/bl-mt798x-dhcpd/prebuilt/DS100_V2_fip-template.bin`。`scripts/build-fip-reuse-bl2.sh` **只编译 U-Boot**，再构建 host fiptool、`update --nt-fw` 替换 BL33 并重算 FIP checksum；**不编译 ATF/BL2**。脚本导出 `CROSS_COMPILE=aarch64-linux-gnu-`。
+- **V3 已实际用该脚本编出**：U-Boot 945,184 字节，无新 BL2；输出固定 BL2 仍是 V2 同一 SHA-256。workflow 构建步骤调用该脚本，并验证输出只有一个 `DS100_${VERSION}_fip-*.bin` 及 `DS100_V2_bl2-…bin` 哈希始终 a307a93d…。
 
-```dts
-reset { label = "reset"; linux,code = <0x198>; gpios = <0x0d 0x01 0x01>; };
-wps   { label = "wps";   linux,code = <0x211>; gpios = <0x0d 0x00 0x00>; };
-```
+## 当前 V3 产物（唯一 FIP）
 
-U-Boot gpio-controller phandle 0x0d、reset-gpios `<0x0d 0x27 0x00>` 同步；reset=PIO1 低有效，wps=PIO0 高有效（WPS/MESH同键）。`cmd/glbtn.c` 保留：env 读取前无条件按 label 加入 reset/wps；失败时直接 `glbtn_add_gpio_key` 取 `mt7981_pinctrl1`（reset，低有效）/`mt7981_pinctrl0`（wps，高有效）兜底；启动串口打印 direct fallback ret、env/key_count、每个键状态。现在 pinctrl 修复后这些路径应有真实 GPIO 设备可读。
+- FIP：`DS100_V3_fip-mt7981_ds100_SP2-Yuzhii-dhcpd-fixed-parts-multi-layout_md5-ac022a8193dd2a681ad17f8e8b7c82ad.bin`，987,020 字节；MD5 `ac022a8193dd2a681ad17f8e8b7c82ad`；SHA-256 `a055be392b33dd210cecd0ae3978e202314d2c1f4d2d3750ed15739e339eca01`。
+- 配套固定 BL2：`DS100_V2_bl2-mt7981_ds100_SP2.bin`，172,544 字节；MD5 `4991cc4872a5431c8eec5c6377702c68`；SHA-256 `a307a93d071c360bb4d86a1c95c2ddf3d90e49b694ab9d41d6a7c3a731ac411a`（与 V2 同一文件，V3 未重编 BL2）。
+- U-Boot 945,184 字节、DTB 12,040 字节。`u-boot.bin` 的 SHA-256 `5343c221922cd197ed47be1a5a714c49f0075a251dcd1f7042908f03e4afc8a3`；FIP 中 BL33 大小 0xE6C20，由固定 V2 模板 BL31 0xA294 + V3 U-Boot 组成。
+- 固定 U-Boot 源：`tuqipei/bl-mt798x-dhcpd:ds100-fip@bfc6fcb760554cc60d4f03fff9366d86008193c0`（父 `563c3fe9…`；含 WPS DTS active-low、default 230m、direct GPIO WPS fallback 也改 active-low）。workflow `.github/workflows/build-fip.yml` 单 job、`DS100_VERSION=V3`、`BL_REF=bfc6fcb7…`。
+- 静态验证：解 DTB 的 model 仅 V3；reset gpios `<0x0d 0x01 0x01>`、wps `<0x0d 0x00 0x01>`；gpio-controller phandle0x0d、reset-gpios同步、reg-names 驱动兼容、bootph-all；layout 120m/230m/default，default 的 UBI 0xe600000 与230m相同；u-boot.bin 含 diag 与 direct fallback 字符串；DTB 在 u-boot.bin 与 FIP、u-boot.bin 在 FIP；MD5/文件名一致。**V3 尚待用户刷机串口确认。**
 
-## 新 V2 产物（唯一 FIP）
+## 使用 / 刷写
 
-- FIP：`DS100_V2_fip-mt7981_ds100_SP2-Yuzhii-dhcpd-fixed-parts-multi-layout_md5-17dcc251ee635361c66c37069caea1ca.bin`，986,880 字节；MD5 `17dcc251ee635361c66c37069caea1ca`；SHA-256 `8fda4f35d192eea5a3ceb39cf21196aff6d2535e8beff09a9284677daf01cfd7`。
-- BL2：`DS100_V2_bl2-mt7981_ds100_SP2.bin`，172,544 字节；MD5 `4991cc4872a5431c8eec5c6377702c68`；SHA-256 `a307a93d071c360bb4d86a1c95c2ddf3d90e49b694ab9d41d6a7c3a731ac411a`。
-- U-Boot 945,040 字节、DTB 11,880 字节。包内 README、日志、解编译 DTS、校验清单。
-- 固定源码：`tuqipei/bl-mt798x-dhcpd:ds100-fip@fa28abe6494291c21603a9f308c0321d751aae25`（父 `2cc64e0a…`）。
-- workflow `.github/workflows/build-fip.yml` 单 job、`DS100_VERSION=V2`、`BL_REF=fa28abe6…`；断言 reg-names 驱动兼容且无 `_base`、reset/wps 原样 0x0d/phandle0x0d/bootph-all、model 仅 V2、glbtn fallback+诊断；构建后解 DTB 再验证，artifact `ds100-V2-fip`。
-- 静态验证：解 DTB model V2；pinctrl reg-names = `gpio\0iocfg_rt\0...\0eint`；reset/wps/0x0d/bootph-all 均正确；DTB 在 u-boot.bin 与 FIP；u-boot.bin 也在 FIP；含 diag/direct fallback 字符串；MD5一致。**尚待实机验证。**
-- 使用：断电→按住RESET或WPS/MESH→上电持续按住，建议≥10秒，直到串口计数并启动 httpd。网线接LAN访问 `http://192.168.1.1/`。请把 V2 的完整串口日志发来（重点 `glbtn: diag ...`、`direct GPIO...ret=...`、`is pressed for`）。
-
-## 硬件/刷写
-
-目标：DS100 V4，256 MiB 内存，230m MTD 布局；memory reg 0x40000000 0x10000000 =256MiB，`/mtd-layout` 230m。仅256MiB NAND；当前V2 ImmortalWrt固件只有256m profile，必须选230m；120m无匹配固件，128MiB NAND不支持。UART/bootROM：**BL2→`0x0`，FIP→`0x3c0000`**；u-boot-env 0x100000、Factory0x180000、bdinfo0x380000、ubi0x5c0000起。同包FIP+BL2；不要把FIP当普通固件刷。bdinfo不动；默认root密码root。
+断电→需要恢复时按住 **RESET 或 WPS/MESH**→上电持续按住，建议≥10秒，直到串口 glbtn 计数约4秒并启动 httpd。正常上电不按键应直接启动系统、不进入 Web。LAN 访问 `http://192.168.1.1/`。请用 V3 FIP + 同一固定 V2 BL2；刷后发启动日志确认：`MTD layout...` 应为230m、未按键 `reset state=0`、`wps state=0`、没有 `is pressed for`。
+仅256MiB NAND DS100；UART/bootROM BL2→`0x0`，FIP→`0x3c0000`。不得用120m固件；128MiB NAND不支持。bdinfo不动；默认root密码root。
 
 ## ImmortalWrt V2（qfirehose）
 
-ImmortalWrt `tuqipei/immortalwrt:ds100-firmware` @ `685c1c807b089185b18979466c3b93303dad7fca`；LuCI `d350e7c5…`、Packages `2ae29a3b…`；QModem `cf4185da…`（3.4.0_rc3，qmodem/luci-app-qmodem-next）；qfirehose 1.4.17-r1 vendored `package/qfirehose/`（C源 nippynetworks@fbbb4fe… 经tuqipei@81b0964）。workflow 设置CONFIG_PACKAGE_qfirehose=y等、defconfig/manifest断言、收集qmodem/qfirehose apk。qfirehose仅用于Quectel模组，不是刷主固件工具。V2 release早于qfirehose；下次重编V3。
+`tuqipei/immortalwrt:ds100-firmware@685c1c807b089185b18979466c3b93303dad7fca`；QModem cf4185da…；qfirehose 1.4.17-r1 vendored `package/qfirehose/`。当前V2已发布固件早于qfirehose，下次重编V3。FIP/固件版本独立。
