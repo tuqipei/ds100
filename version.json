@@ -129,7 +129,7 @@
     "u_boot_dtb_size": 11880,
     "bootph_all": true,
     "model": "Dinstar DS100 V2 (128/256MiB SPI-NAND)",
-    "model_version_rule": "Only the V-number changes on rebuilds (V1 current, V2 next). Do not append FIP text or other suffixes.",
+    "model_version_rule": "Only the V-number changes on rebuilds (V2 current, V3 next). Do not append FIP text or other suffixes.",
     "target": {
       "board": "Dinstar DS100 V4",
       "ram_mib": 256,
@@ -242,6 +242,16 @@
       "cause": "U-Boot DTS inherited Linux reg-names gpio_base,iocfg_rt_base,... but MT7981 pinctrl driver base_names are gpio,iocfg_rt,...; mtk_pinctrl_common_probe returned -EINVAL before registering GPIO devices. button-gpio and direct dm_gpio_lookup_name both failed.",
       "fix": "Set U-Boot DTS pinctrl reg-names to gpio,iocfg_rt,iocfg_rm,iocfg_rb,iocfg_lb,iocfg_bl,iocfg_tm,iocfg_tl,eint. Confirmed decoded DTB matches driver names and working 360T7 reference.",
       "hardware_confirmed": false
+    },
+    "bl2_reuse": {
+      "fixed": true,
+      "version": "V2",
+      "file": "files-v2/bl-mt798x-dhcpd/prebuilt/DS100_V2_bl2-mt7981_ds100_SP2.bin",
+      "sha256": "a307a93d071c360bb4d86a1c95c2ddf3d90e49b694ab9d41d6a7c3a731ac411a",
+      "template": "files-v2/bl-mt798x-dhcpd/prebuilt/DS100_V2_fip-template.bin",
+      "template_sha256": "8fda4f35d192eea5a3ceb39cf21196aff6d2535e8beff09a9284677daf01cfd7",
+      "build_script": "scripts/build-fip-reuse-bl2.sh",
+      "method": "Compile U-Boot only; build host fiptool; fiptool update --nt-fw replaces BL33 in fixed V2 FIP template. Do not run ATF/BL2 build; BL2 hash never changes per FIP version."
     }
   },
   "layouts": [

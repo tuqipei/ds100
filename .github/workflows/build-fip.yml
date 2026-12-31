@@ -1,4 +1,4 @@
-name: Build DS100 FIP (V2 pinctrl reg-names fix + verbatim keys + direct GPIO fallback)
+name: Build DS100 FIP (V2 pinctrl fix; U-Boot only, reuse fixed V2 BL2)
 
 on:
   workflow_dispatch:
@@ -90,13 +90,11 @@ jobs:
           grep -Fq 'glbtn: diag gpio' "$GLBTN"
           echo "V2: pinctrl reg-names match MT7981 driver, verbatim keys at phandle 0x0d, model V2, diagnostics + direct GPIO fallback"
 
-      - name: Build combined Web failsafe FIP
+      - name: Build U-Boot only and repack fixed V2 FIP template (do not rebuild BL2)
         run: |
           set -euo pipefail
-          cd src/bl-mt798x-dhcpd
-          BOARD=ds100 VERSION=SP2 VARIANT=default \
-            MULTI_LAYOUT=1 FIXED_MTDPARTS=1 COPY_BL2=0 SILENT=Y TELNETD=1 \
-            bash build.sh 2>&1 | tee -a build.log
+          DS100_VERSION="${DS100_VERSION}" bash scripts/build-fip-reuse-bl2.sh \
+            2>&1 | tee -a src/bl-mt798x-dhcpd/build.log
 
       - name: Verify original reset/wps nodes and polarity in built DTB
         run: |
@@ -121,17 +119,13 @@ jobs:
           test "$(grep -Ec '^[[:space:]]*(reset|wps) \{' "$DT")" -eq 2
           sed -n '/gpio-keys {/,/^\t};/p' "$DT"
 
-      - name: Collect combined FIP and BL2
+      - name: Verify FIP-only output and fixed V2 BL2 hash
         run: |
           set -euo pipefail
-          mkdir -p out
-          cp -v src/bl-mt798x-dhcpd/output/fip-*.bin out/
-          cp -v src/bl-mt798x-dhcpd/atf-20260123/build/mt7981/release/bl2.img out/bl2-mt7981_ds100_SP2.bin
-          PREFIX="DS100_${DS100_VERSION}"
-          for f in out/fip-*.bin; do mv "$f" "out/${PREFIX}_${f##*/}"; done
-          mv out/bl2-mt7981_ds100_SP2.bin "out/${PREFIX}_bl2-mt7981_ds100_SP2.bin"
-          (cd out && sha256sum * > sha256sums)
-          ls -lh out
+          test "$(find out -maxdepth 1 -type f -name "DS100_${DS100_VERSION}_fip-*.bin" | wc -l)" -eq 1
+          echo "a307a93d071c360bb4d86a1c95c2ddf3d90e49b694ab9d41d6a7c3a731ac411a  out/DS100_V2_bl2-mt7981_ds100_SP2.bin" | sha256sum -c -
+          test -f out/sha256sums
+          cat out/sha256sums
 
       - name: Upload build log
         if: always()

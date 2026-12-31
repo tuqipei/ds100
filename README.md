@@ -10,6 +10,12 @@
 - U-Boot `model` 当前 `Dinstar DS100 V2 (128/256MiB SPI-NAND)`；不追加其它后缀。以后每次只把 V2 改成 V3…，并与 FIP 版本同步。用户给出的实际硬件是 DS100 V4，按用户要求显示版本从 V1 重启。
 - ImmortalWrt 固件独立：已发布 V2，下一次重编 V3。
 
+### BL2 固定复用（不再每次重编）
+
+- 已验证的 V2 BL2 固定为 `files-v2/bl-mt798x-dhcpd/prebuilt/DS100_V2_bl2-mt7981_ds100_SP2.bin`，SHA-256 `a307a93d071c360bb4d86a1c95c2ddf3d90e49b694ab9d41d6a7c3a731ac411a`；以后所有 FIP 版本都复用此文件，不再重新编译或按新版本改名。
+- FIP 的其他 ATF 部件同样固定：`files-v2/bl-mt798x-dhcpd/prebuilt/DS100_V2_fip-template.bin` 提供已验证的 BL31/模板。后续构建 `scripts/build-fip-reuse-bl2.sh` **只编译 U-Boot**，再用 fiptool `update --nt-fw` 替换模板里的 BL33/U-Boot 并重算 FIP checksum；**跳过 ATF/BL2 编译**，不调用 `build.sh` 的 build_atf。
+- workflow 构建步骤调用该脚本，验证输出只有一个 `DS100_${DS100_VERSION}_fip-*.bin` 且 `DS100_V2_bl2-…bin` 哈希始终等于上述固定值。下次只升级版本显示/FIP，BL2 不产生新哈希。
+
 ## 串口 -22 定位到真正的根因（V2 修复）
 
 用户新 V1 串口：
