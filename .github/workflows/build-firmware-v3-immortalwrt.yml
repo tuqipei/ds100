@@ -1,4 +1,4 @@
-name: Build DS100 V2 ImmortalWrt Firmware
+name: Build DS100 V3 ImmortalWrt Firmware
 
 on:
   workflow_dispatch:
@@ -7,9 +7,9 @@ permissions:
   contents: read
 
 env:
-  DS100_VERSION: V2
+  DS100_VERSION: V3
   OPENWRT_REPO: tuqipei/immortalwrt
-  # V2 source commit (includes DS100 qfirehose support)
+  # ImmortalWrt 源码快照 685c1c80（firmware 线仍沿用该 commit，含 qfirehose 支持）
   OPENWRT_REF: 685c1c807b089185b18979466c3b93303dad7fca
   QMODEM_REPO: tuqipei/QModem
   QMODEM_REF: cf4185da37e4b4c55d91508b359baaccb0ed8a86
@@ -94,9 +94,15 @@ jobs:
           printf '\nsrc-git qmodem https://github.com/%s.git;main\n' "$QMODEM_REPO" >> feeds.conf.default
           grep -Fq 'src-git qmodem https://github.com/tuqipei/QModem.git;main' feeds.conf.default
           ./scripts/feeds update -a
-          git -C feeds/luci checkout "$LUCI_REF"
-          git -C feeds/packages checkout "$PACKAGES_REF"
-          git -C feeds/qmodem checkout "$QMODEM_REF"
+          # feeds update uses a depth-1 clone. Fetch each pinned commit explicitly
+          # before detaching; packages master may have advanced past PACKAGES_REF,
+          # in which case its tree is absent from the shallow clone.
+          git -C feeds/luci fetch --depth=1 origin "$LUCI_REF"
+          git -C feeds/luci -c advice.detachedHead=false checkout --detach "$LUCI_REF"
+          git -C feeds/packages fetch --depth=1 origin "$PACKAGES_REF"
+          git -C feeds/packages -c advice.detachedHead=false checkout --detach "$PACKAGES_REF"
+          git -C feeds/qmodem fetch --depth=1 origin "$QMODEM_REF"
+          git -C feeds/qmodem -c advice.detachedHead=false checkout --detach "$QMODEM_REF"
           ./scripts/feeds update -i -a
           ./scripts/feeds install -a
           test -f feeds/luci/luci.mk
@@ -159,25 +165,25 @@ jobs:
             bin/targets/mediatek/filogic/*dinstar_ds100-256m-initramfs-kernel.bin; do
             if [ -f "$f" ]; then cp -v "$f" out/; fi
           done
-          mv out/*dinstar_ds100-256m-squashfs-sysupgrade.bin out/DS100_V2_ImmortalWrt_256m_squashfs-sysupgrade.bin
-          mv out/*dinstar_ds100-256m.manifest out/DS100_V2_ImmortalWrt_256m.manifest
+          mv out/*dinstar_ds100-256m-squashfs-sysupgrade.bin out/DS100_V3_ImmortalWrt_256m_squashfs-sysupgrade.bin
+          mv out/*dinstar_ds100-256m.manifest out/DS100_V3_ImmortalWrt_256m.manifest
           if [ -f out/*dinstar_ds100-256m.buildinfo ]; then
-            mv out/*dinstar_ds100-256m.buildinfo out/DS100_V2_ImmortalWrt_256m.buildinfo
+            mv out/*dinstar_ds100-256m.buildinfo out/DS100_V3_ImmortalWrt_256m.buildinfo
           fi
           if [ -f out/*dinstar_ds100-256m-initramfs-kernel.bin ]; then
-            mv out/*dinstar_ds100-256m-initramfs-kernel.bin out/DS100_V2_ImmortalWrt_256m_initramfs-kernel.bin
+            mv out/*dinstar_ds100-256m-initramfs-kernel.bin out/DS100_V3_ImmortalWrt_256m_initramfs-kernel.bin
           fi
-          test -f out/DS100_V2_ImmortalWrt_256m_squashfs-sysupgrade.bin
-          grep -q '^qmodem ' out/DS100_V2_ImmortalWrt_256m.manifest
-          grep -q '^luci-app-qmodem-next ' out/DS100_V2_ImmortalWrt_256m.manifest
-          grep -q '^qfirehose ' out/DS100_V2_ImmortalWrt_256m.manifest
-          grep -q '^luci-i18n-base-zh-cn ' out/DS100_V2_ImmortalWrt_256m.manifest
-          grep -q '^luci-i18n-firewall-zh-cn ' out/DS100_V2_ImmortalWrt_256m.manifest
-          grep -q '^luci-i18n-package-manager-zh-cn ' out/DS100_V2_ImmortalWrt_256m.manifest
-          grep -q '^luci-i18n-qmodem-next-zh-cn ' out/DS100_V2_ImmortalWrt_256m.manifest
-          grep -q '^luci-i18n-ds100-zh-cn ' out/DS100_V2_ImmortalWrt_256m.manifest
-          grep -q '^ds100 ' out/DS100_V2_ImmortalWrt_256m.manifest
-          grep -q '^luci-app-ds100 ' out/DS100_V2_ImmortalWrt_256m.manifest
+          test -f out/DS100_V3_ImmortalWrt_256m_squashfs-sysupgrade.bin
+          grep -q '^qmodem ' out/DS100_V3_ImmortalWrt_256m.manifest
+          grep -q '^luci-app-qmodem-next ' out/DS100_V3_ImmortalWrt_256m.manifest
+          grep -q '^qfirehose ' out/DS100_V3_ImmortalWrt_256m.manifest
+          grep -q '^luci-i18n-base-zh-cn ' out/DS100_V3_ImmortalWrt_256m.manifest
+          grep -q '^luci-i18n-firewall-zh-cn ' out/DS100_V3_ImmortalWrt_256m.manifest
+          grep -q '^luci-i18n-package-manager-zh-cn ' out/DS100_V3_ImmortalWrt_256m.manifest
+          grep -q '^luci-i18n-qmodem-next-zh-cn ' out/DS100_V3_ImmortalWrt_256m.manifest
+          grep -q '^luci-i18n-ds100-zh-cn ' out/DS100_V3_ImmortalWrt_256m.manifest
+          grep -q '^ds100 ' out/DS100_V3_ImmortalWrt_256m.manifest
+          grep -q '^luci-app-ds100 ' out/DS100_V3_ImmortalWrt_256m.manifest
           mkdir -p out/packages
           find bin -type f \( -name '*qmodem*.ipk' -o -name '*qmodem*.apk' \
             -o -name '*qfirehose*.ipk' -o -name '*qfirehose*.apk' \) \
@@ -191,13 +197,13 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ds100-V2-immortalwrt-build-log-${{ github.run_number }}
+          name: ds100-V3-immortalwrt-build-log-${{ github.run_number }}
           path: src/openwrt/build.log
           if-no-files-found: ignore
 
       - name: Upload firmware artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ds100-V2-immortalwrt-firmware
+          name: ds100-V3-immortalwrt-firmware
           path: src/openwrt/out/
           if-no-files-found: error
