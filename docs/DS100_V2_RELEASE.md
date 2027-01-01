@@ -1,5 +1,7 @@
 # DS100 V2 ImmortalWrt 固件说明（含 qfirehose）
 
+> **历史说明**：当前已由 [ImmortalWrt V3 固件说明](DS100_V3_FIRMWARE_RELEASE.md) 取代。V3 已由 GitHub Actions run 53098269399 成功编译并发布 `ds100-v3-20270101`；本文保留 V2 源码/驱动背景，不再代表当前固件版本。
+
 更新日期：2026-12-31
 
 本仓库的 V2 固件只支持 **ImmortalWrt**。FanchmWrt 和 OpenWrt 支持已于 2026-12-31 移除，对应的 workflow、源码快照和旧 V1 发布说明不再保留。

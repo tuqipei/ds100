@@ -1,15 +1,16 @@
-# Dinstar DS100 自动化编译仓库（新序列 FIP V3 / WPS低有效 + 默认230m）
+# Dinstar DS100 自动化编译仓库（ImmortalWrt 固件 V3 已编译发布 + FIP V3）
 
-仓库：<https://github.com/tuqipei/ds100> · 更新记录：[CHANGELOG.md](CHANGELOG.md) · 固件说明：[docs/DS100_V2_RELEASE.md](docs/DS100_V2_RELEASE.md) · FIP：[docs/DS100_FIP_RELEASE.md](docs/DS100_FIP_RELEASE.md)
+仓库：<https://github.com/tuqipei/ds100> · 更新记录：[CHANGELOG.md](CHANGELOG.md)（按用户要求清空） · 固件V3：[docs/DS100_V3_FIRMWARE_RELEASE.md](docs/DS100_V3_FIRMWARE_RELEASE.md) · FIP：[docs/DS100_FIP_RELEASE.md](docs/DS100_FIP_RELEASE.md)
 
 当前发布：<https://github.com/tuqipei/ds100/releases/tag/ds100-fip-v3-20261231>  
 上一版 V2 按用户要求保留：<https://github.com/tuqipei/ds100/releases/tag/ds100-fip-v2-20261231>（有“上电自动进Web”问题，实际使用请刷 V3）。
+ImmortalWrt 固件 V3 Release：<https://github.com/tuqipei/ds100/releases/tag/ds100-v3-20270101>。
 
 ## 版本规则（板卡显示只改 V 数字）
 
 - 新序列 FIP：**V3 当前**（V2 pinctrl 修复版；V1 诊断版已撤回），下一次 **V4**。
 - U-Boot model 当前 `Dinstar DS100 V3 (128/256MiB SPI-NAND)`；不追加 FIP 等其它文字。以后每次只把 `V3` 改为 `V4`…，并与 FIP 版本同步。硬件按用户说明为 DS100 V4、256 MiB 内存、230m 布局。
-- ImmortalWrt 固件独立：当前 V2，下一次重编 V3。旧 firmware Releases/tags/artifacts 已删除；GitHub 现只保留 V2 与 V3 两个 FIP Release。
+- ImmortalWrt 固件独立：**V3 已由 GitHub Actions 编译成功并发布**（run 53098269399，全部步骤成功）；下一次重编 **V4**。旧 firmware Releases/tags/artifacts 已删除；当前 Release：FIP V2、FIP V3、固件 V3。
 
 ## V3：串口已实机确认的根因与修复
 
@@ -49,6 +50,11 @@ Web failsafe UI started
 断电→需要恢复时按住 **RESET 或 WPS/MESH**→上电持续按住，建议≥10秒，直到串口 glbtn 计数约4秒并启动 httpd。正常上电不按键应直接启动系统、不进入 Web。LAN 访问 `http://192.168.1.1/`。请用 V3 FIP + 同一固定 V2 BL2；刷后发启动日志确认：`MTD layout...` 应为230m、未按键 `reset state=0`、`wps state=0`、没有 `is pressed for`。
 仅256MiB NAND DS100；UART/bootROM BL2→`0x0`，FIP→`0x3c0000`。不得用120m固件；128MiB NAND不支持。bdinfo不动；默认root密码root。
 
-## ImmortalWrt V2（qfirehose）
+## ImmortalWrt V3（qfirehose + QModem，GitHub Actions 成功）
 
-`tuqipei/immortalwrt:ds100-firmware@685c1c807b089185b18979466c3b93303dad7fca`；QModem cf4185da…；qfirehose 1.4.17-r1 vendored `package/qfirehose/`。当前V2已发布固件早于qfirehose，下次重编V3。FIP/固件版本独立。
+- workflow `.github/workflows/build-firmware-v3-immortalwrt.yml`，基于用户上传的 V3 workflow，规范文件名并移除旧V2 workflow与`(1)`重复文件。修复浅克隆：feeds update后显式 `git fetch --depth=1 origin <固定SHA>` 再detached checkout luci/packages/qmodem；packages master已前进，直接checkout旧pin `2ae29a3…`曾报 `unable to read tree`。
+- 构建run [53098269399](https://github.com/tuqipei/ds100/actions/runs/53098269399) 于2027-01-01完成 `success`：下载源码→feeds→Build 256MiB variant→Collect→Upload artifact全部成功。调度提交`98d66670440c2600df910b25e629d0621a3b98c8`。
+- 源码仍按你上传workflow固定：ImmortalWrt `685c1c807b089185b18979466c3b93303dad7fca`、LuCI `d350e7c5…`、packages `2ae29a3b…`、QModem `cf4185da…`(3.4.0_rc3)、qfirehose 1.4.17-r1。**注意：Linux DTS源码未改，仍写 model `Dinstar DS100 V2 256MiB SPI-NAND`、WPS `GPIO_ACTIVE_HIGH`；本次只编出V3固件产物，U-Boot FIP V3的低有效修复不等于Linux源码已改。**
+- [Sysupgrade固件](https://github.com/tuqipei/ds100/releases/tag/ds100-v3-20270101) `DS100_V3_ImmortalWrt_256m_squashfs-sysupgrade.bin`：15,974,674字节，SHA-256 `e03144efaac54b6d96f0a419d2a759f65f51a20e05b25b7b69c37f83152e881d`。initramfs 15,126,980字节 SHA-256 `ce099110699e7e6fa7b5cee36070f2f5d91f619c11572a2e7aed807fda01f62e`；manifest 8,700字节 SHA-256 `6a555c6248fc50537d4c075c2414094463bf664da17f2b230d8be8d141da428c`。Release另含packages.zip、完整bundle、SHA256SUMS、README与build-log.zip。
+- 校验：下载的Actions artifact ZIP SHA-256 `d837e32060f31e94b900f81b30b1fb91b3b96c7848c0c04c16d595606de834a9` 与GitHub digest一致；固件sha256sums 3项、packages sha256sums 8项全部通过；manifest含qmodem、luci-app-qmodem-next、qfirehose、ds100、luci-app-ds100及5个中文包。详见 [固件V3发布说明](docs/DS100_V3_FIRMWARE_RELEASE.md)。
+- 这是 **固件 sysupgrade**，不是FIP；不要写进FIP分区。仅256MiB NAND DS100、230m布局；刷前备份，`sysupgrade -n`/LuCI升级，清除旧配置。FIP版本与固件版本独立。

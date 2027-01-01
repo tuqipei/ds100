@@ -1,12 +1,12 @@
 {
   "schema_version": 4,
-  "updated_at": "2026-12-31",
+  "updated_at": "2027-01-01",
   "repository": "https://github.com/tuqipei/ds100",
   "previous_repository": "https://github.com/tuqipei/ds100-openwrt",
-  "version": "V2",
-  "latest_version": "V2",
+  "version": "V3",
+  "latest_version": "V3",
   "maintained": [
-    "ImmortalWrt V2 firmware with QModem and qfirehose",
+    "ImmortalWrt V3 firmware (GitHub Actions success, qfirehose + QModem + zh-cn); FIP new V3 separately current",
     "FIP new V3: WPS active-low (serial idle wps state=1 proved active-high was wrong), default layout alias selects 230m; pinctrl reg-names fix + diagnostics; built U-Boot-only reusing fixed V2 BL2"
   ],
   "removed_targets": [
@@ -16,8 +16,8 @@
   "firmware_types": [
     {
       "name": "ImmortalWrt",
-      "version": "V2",
-      "next_rebuild_version": "V3",
+      "version": "V3",
+      "next_rebuild_version": "V4",
       "repo": "tuqipei/immortalwrt",
       "branch": "ds100-firmware",
       "ref": "685c1c807b089185b18979466c3b93303dad7fca",
@@ -26,8 +26,8 @@
       "luci_ref": "d350e7c51abb1a82488bc9c90ba65e4c5604e8b9",
       "packages_repo": "immortalwrt/packages",
       "packages_ref": "2ae29a3b91592a597af54299b48e99dd47d888fd",
-      "workflow": ".github/workflows/build-firmware-v2-immortalwrt.yml",
-      "artifact": "ds100-V2-immortalwrt-firmware",
+      "workflow": ".github/workflows/build-firmware-v3-immortalwrt.yml",
+      "artifact": "ds100-V3-immortalwrt-firmware",
       "profile": "256m",
       "target": "mediatek/filogic",
       "device": "dinstar_ds100-256m",
@@ -71,31 +71,115 @@
         },
         "script": "/usr/sbin/ds100-usb"
       },
-      "sysupgrade": "DS100_V2_ImmortalWrt_256m_squashfs-sysupgrade.bin",
-      "initramfs": "DS100_V2_ImmortalWrt_256m_initramfs-kernel.bin",
-      "manifest": "DS100_V2_ImmortalWrt_256m.manifest",
+      "sysupgrade": "DS100_V3_ImmortalWrt_256m_squashfs-sysupgrade.bin",
+      "initramfs": "DS100_V3_ImmortalWrt_256m_initramfs-kernel.bin",
+      "manifest": "DS100_V3_ImmortalWrt_256m.manifest",
       "published_release": {
-        "tag": "ds100-v2-20261229",
-        "status": "deleted",
-        "contains_qfirehose": false,
-        "historical": true,
-        "note": "Old firmware release and tag removed per user request to keep only the current V2 FIP. Old Actions artifacts also removed. Firmware version metadata remains V2, next rebuild V3."
+        "tag": "ds100-v3-20270101",
+        "status": "released",
+        "contains_qfirehose": true,
+        "build_success": true,
+        "date": "2027-01-01"
       },
       "previous_ref_before_polarity_fix": "090a1f930cbdcfd8774f9d891c97e26011cdd8b1",
       "previous_refs_before_polarity_corrections": [
         "090a1f930cbdcfd8774f9d891c97e26011cdd8b1",
         "52978c90e6d0e4168a5730ff88362919181ef765"
       ],
-      "wps_polarity": "GPIO_ACTIVE_HIGH per original firmware/live/roundtrip DTBs"
+      "wps_polarity": "Linux firmware source pinned at 685c1c80 still uses GPIO_ACTIVE_HIGH for WPS and model Dinstar DS100 V2. This V3 firmware compile follows the user-uploaded workflow without changing source. Hardware serial proved WPS is active-low; only U-Boot FIP V3 has that polarity fix. A future firmware V4 rebuild should correct Linux source.",
+      "build_v3": {
+        "date": "2027-01-01",
+        "runner": "GitHub Actions ubuntu-latest",
+        "event": "workflow_dispatch",
+        "run_id": 53098269399,
+        "run_url": "https://github.com/tuqipei/ds100/actions/runs/53098269399",
+        "head_sha": "98d66670440c2600df910b25e629d0621a3b98c8",
+        "conclusion": "success",
+        "started_at": "2027-01-01T06:05:22Z",
+        "completed_at": "2027-01-01T09:02:31Z",
+        "workflow_seconds": 10629,
+        "workflow": "build-firmware-v3-immortalwrt.yml",
+        "source_pin": "685c1c807b089185b18979466c3b93303dad7fca",
+        "source_unchanged_from_uploaded_workflow": true,
+        "feed_fix": "feeds update uses depth-1 clones; packages master advanced past PACKAGES_REF so checkout failed unable to read tree. Explicit git fetch --depth=1 origin pinned SHA for luci/packages/qmodem before detached checkout. Run 53098269399 passed feeds and build.",
+        "outputs": {
+          "sysupgrade": {
+            "file": "DS100_V3_ImmortalWrt_256m_squashfs-sysupgrade.bin",
+            "size": 15974674,
+            "sha256": "e03144efaac54b6d96f0a419d2a759f65f51a20e05b25b7b69c37f83152e881d"
+          },
+          "initramfs": {
+            "file": "DS100_V3_ImmortalWrt_256m_initramfs-kernel.bin",
+            "size": 15126980,
+            "sha256": "ce099110699e7e6fa7b5cee36070f2f5d91f619c11572a2e7aed807fda01f62e"
+          },
+          "manifest": {
+            "file": "DS100_V3_ImmortalWrt_256m.manifest",
+            "size": 8700,
+            "sha256": "6a555c6248fc50537d4c075c2414094463bf664da17f2b230d8be8d141da428c"
+          },
+          "packages_zip": {
+            "file": "DS100_V3_ImmortalWrt_256m_packages.zip",
+            "size": 300317,
+            "sha256": "aa599be24acc9432b8fe791beec4736d3506a2bb32a043d04c09d1463c466619"
+          },
+          "bundle": {
+            "file": "DS100_V3_ImmortalWrt_20270101_bundle.zip",
+            "size": 34564526,
+            "sha256": "67de4cf4b214055015f4002e2164ddb21bc9f50117cb2eef80b461526279e948"
+          }
+        },
+        "artifact_zips": {
+          "firmware": {
+            "id": 18392541289,
+            "name": "ds100-V3-immortalwrt-firmware",
+            "size": 31368507,
+            "sha256": "d837e32060f31e94b900f81b30b1fb91b3b96c7848c0c04c16d595606de834a9"
+          },
+          "build_log": {
+            "id": 18393040662,
+            "name": "ds100-V3-immortalwrt-build-log-1",
+            "size": 3318572,
+            "sha256": "55e9955660f6bc3f3823e4e740b1d71fb4718fa3c99b5d83b0c1394d100b1432"
+          }
+        },
+        "verified": [
+          "sha256sum -c firmware sha256sums 3/3 OK",
+          "packages sha256sums 8/8 OK",
+          "manifest contains qmodem, luci-app-qmodem-next, qfirehose, ds100, luci-app-ds100 and zh-cn i18n",
+          "sysupgrade+initramfs+manifest packaged",
+          "Actions run completed success"
+        ],
+        "manifest_packages": [
+          "qmodem - 3.4.0_rc3-r1",
+          "luci-app-qmodem-next - 3.4.0_rc3-r4",
+          "qfirehose - 1.4.17-r1",
+          "ds100 - 1.0-r1",
+          "luci-app-ds100 - 0",
+          "libqmodem-sms - 3.4.0_rc3-r1"
+        ],
+        "software_packages": [
+          "DS100_V3_ImmortalWrt_256m_packages.zip",
+          "DS100_V3_ImmortalWrt_20270101_bundle.zip",
+          "DS100_V3_ImmortalWrt_20270101_SHA256SUMS.txt",
+          "DS100_V3_ImmortalWrt_README.md"
+        ]
+      },
+      "workflow_fix_v3": {
+        "old_workflow_removed": ".github/workflows/build-firmware-v2-immortalwrt.yml",
+        "uploaded_duplicate_removed": ".github/workflows/build-firmware-v3-immortalwrt(1).yml",
+        "canonical": ".github/workflows/build-firmware-v3-immortalwrt.yml",
+        "commit": "98d66670440c2600df910b25e629d0621a3b98c8"
+      }
     }
   ],
   "version_policy": {
     "rule": "Firmware and FIP are numbered independently. Every new compile/release increments that product by one in order; never reuse an older number.",
     "firmware_sequence": [
       "V1",
-      "V2 (current published release)",
-      "V3 (next rebuild)",
-      "V4"
+      "V2 (old release removed)",
+      "V3 (current published, Actions success 2027-01-01)",
+      "V4 (next)"
     ],
     "fip_sequence": [
       "new V1 (diagnostic, replaced)",
@@ -323,7 +407,7 @@
   "initial_root_password": "root",
   "source_snapshots": "files-v2/README.md",
   "release_notes": {
-    "firmware": "docs/DS100_V2_RELEASE.md",
+    "firmware": "docs/DS100_V3_FIRMWARE_RELEASE.md",
     "fip": "docs/DS100_FIP_RELEASE.md"
   },
   "version_scheme": {
@@ -343,6 +427,7 @@
     "keep_previous": [
       "ds100-fip-v2-20261231"
     ],
-    "note": "Per user keep V2; new V3 is required to fix power-on auto Web. V2 stays available but is superseded for use by V3. All older releases/tags/artifacts remain deleted."
+    "firmware_release_tag": "ds100-v3-20270101",
+    "note": "FIP V2 retained per user; FIP V3 current. ImmortalWrt firmware V3 successfully compiled by GitHub Actions and published; old firmware V1/V2 releases remain removed."
   }
 }
