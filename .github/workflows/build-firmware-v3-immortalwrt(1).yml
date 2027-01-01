@@ -1,0 +1,204 @@
+name: Build DS100 V3 ImmortalWrt Firmware
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DS100_VERSION: V3
+  OPENWRT_REPO: tuqipei/immortalwrt
+  # ImmortalWrt 源码快照 685c1c80（firmware 线仍沿用该 commit，含 qfirehose 支持）
+  OPENWRT_REF: 685c1c807b089185b18979466c3b93303dad7fca
+  QMODEM_REPO: tuqipei/QModem
+  QMODEM_REF: cf4185da37e4b4c55d91508b359baaccb0ed8a86
+  LUCI_REPO: immortalwrt/luci
+  LUCI_REF: d350e7c51abb1a82488bc9c90ba65e4c5604e8b9
+  PACKAGES_REF: 2ae29a3b91592a597af54299b48e99dd47d888fd
+
+jobs:
+  firmware:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/src/openwrt/.ccache
+    steps:
+      - name: Checkout build kit
+        uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/boost 2>/dev/null || true
+          df -h /
+
+      - name: Install ImmortalWrt build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential gawk gettext git \
+            libncurses-dev libssl-dev zlib1g-dev swig unzip python3 \
+            python3-setuptools rsync subversion flex bison libelf-dev \
+            device-tree-compiler file wget curl ccache bc zstd xz-utils
+
+      - name: Download ImmortalWrt source
+        run: |
+          set -euo pipefail
+          mkdir -p src/openwrt
+          curl -fsSL --retry 3 -o openwrt.tar.gz \
+            "https://codeload.github.com/${OPENWRT_REPO}/tar.gz/${OPENWRT_REF}"
+          tar -xzf openwrt.tar.gz -C src/openwrt --strip-components=1
+          test -f src/openwrt/scripts/feeds
+          test -f src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
+          test ! -e src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-128m.dts
+          ! grep -q 'Device/dinstar_ds100-128m' src/openwrt/target/linux/mediatek/image/filogic.mk
+          grep -q 'Device/dinstar_ds100-256m' src/openwrt/target/linux/mediatek/image/filogic.mk
+          grep -q 'bdinfo' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
+          grep -q 'macaddr_bdinfo_de00' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
+          grep -q 'Dinstar DS100 V2' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
+          test -f src/openwrt/package/ds100/Makefile
+          test -f src/openwrt/package/luci-app-ds100/Makefile
+          test -f src/openwrt/package/qfirehose/Makefile
+          test -f src/openwrt/package/qfirehose/src/qfirehose.c
+          grep -q 'qfirehose' src/openwrt/target/linux/mediatek/image/filogic.mk
+          test -x src/openwrt/package/luci-app-ds100/root/usr/sbin/ds100-usb
+          grep -q 'mediatek,u3p-dis-msk' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts || true
+          grep -q "USB mode" src/openwrt/package/luci-app-ds100/htdocs/luci-static/resources/view/ds100/info.js
+          test -x src/openwrt/package/ds100/files/etc/uci-defaults/60-ds100-wireless
+          grep -q 'label = "Factory"' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
+          grep -q '0x180000 0x200000' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
+          grep -q 'reg = <0x380000 0x40000>' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
+          grep -q 'reg = <0x3c0000 0x200000>' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
+          grep -q 'reg = <0x5c0000 0xe600000>' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
+      - name: Cache ImmortalWrt downloads
+        uses: actions/cache@v4
+        with:
+          path: src/openwrt/dl
+          key: ds100-autobuild-dl-v1
+          restore-keys: |
+            ds100-autobuild-dl-
+
+      - name: Cache ccache
+        uses: actions/cache@v4
+        with:
+          path: src/openwrt/.ccache
+          key: ds100-autobuild-ccache-${{ github.run_id }}
+          restore-keys: |
+            ds100-autobuild-ccache-
+
+      - name: Update ImmortalWrt, LuCI and QModem feeds
+        working-directory: src/openwrt
+        run: |
+          set -euo pipefail
+          grep -Fq 'src-git luci https://github.com/immortalwrt/luci.git' feeds.conf.default
+          printf '\nsrc-git qmodem https://github.com/%s.git;main\n' "$QMODEM_REPO" >> feeds.conf.default
+          grep -Fq 'src-git qmodem https://github.com/tuqipei/QModem.git;main' feeds.conf.default
+          ./scripts/feeds update -a
+          git -C feeds/luci checkout "$LUCI_REF"
+          git -C feeds/packages checkout "$PACKAGES_REF"
+          git -C feeds/qmodem checkout "$QMODEM_REF"
+          ./scripts/feeds update -i -a
+          ./scripts/feeds install -a
+          test -f feeds/luci/luci.mk
+          test -f package/luci-app-ds100/Makefile
+          test -f feeds/qmodem/luci/luci-app-qmodem-next/Makefile
+          test -f package/feeds/qmodem/luci-app-qmodem-next/Makefile
+          grep -q 'luci-app-qmodem-next' feeds/qmodem.index
+          test -x package/luci-app-ds100/root/usr/sbin/ds100-usb
+          grep -q 'USB mode' package/luci-app-ds100/htdocs/luci-static/resources/view/ds100/info.js
+
+      - name: Build 256MiB variant
+        working-directory: src/openwrt
+        run: |
+          set -euo pipefail
+          cat > .config <<'EOF'
+          CONFIG_TARGET_mediatek=y
+          CONFIG_TARGET_mediatek_filogic=y
+          CONFIG_TARGET_mediatek_filogic_DEVICE_dinstar_ds100-256m=y
+          CONFIG_CCACHE=y
+          CONFIG_BUSYBOX_CUSTOM=y
+          CONFIG_BUSYBOX_CONFIG_MICROCOM=y
+          CONFIG_BUSYBOX_CONFIG_FLOCK=y
+          CONFIG_PACKAGE_luci=y
+          CONFIG_LUCI_LANG_zh_Hans=y
+          CONFIG_PACKAGE_luci-i18n-base-zh-cn=y
+          CONFIG_PACKAGE_luci-i18n-firewall-zh-cn=y
+          CONFIG_PACKAGE_luci-i18n-package-manager-zh-cn=y
+          CONFIG_PACKAGE_luci-i18n-qmodem-next-zh-cn=y
+          CONFIG_PACKAGE_luci-i18n-ds100-zh-cn=y
+          CONFIG_PACKAGE_qmodem=y
+          CONFIG_PACKAGE_luci-app-qmodem-next=y
+          CONFIG_PACKAGE_qfirehose=y
+          CONFIG_PACKAGE_luci-app-ds100=y
+          CONFIG_PACKAGE_ds100=y
+          EOF
+          make defconfig
+          echo '=== selected target/profile (256m) ==='
+          grep -E 'CONFIG_TARGET_mediatek_filogic_DEVICE_dinstar_ds100|^CONFIG_PACKAGE_(qmodem|luci-app-qmodem-next|ds100|luci-base)=' .config || true
+          grep -q '^CONFIG_TARGET_mediatek_filogic_DEVICE_dinstar_ds100-256m=y$' .config
+          grep -q '^CONFIG_PACKAGE_ds100=y$' .config
+          grep -q '^CONFIG_PACKAGE_qmodem=y$' .config
+          grep -q '^CONFIG_PACKAGE_qfirehose=y$' .config
+          grep -q '^CONFIG_PACKAGE_luci-app-qmodem-next=y$' .config
+          grep -q '^CONFIG_LUCI_LANG_zh_Hans=y$' .config
+          grep -q '^CONFIG_PACKAGE_luci-app-ds100=y$' .config
+          grep -q '^CONFIG_PACKAGE_luci-i18n-ds100-zh-cn=y$' .config
+          grep -q '^CONFIG_BUSYBOX_CONFIG_FLOCK=y$' .config
+          set -o pipefail
+          make -j"$(nproc)" V=s 2>&1 | tee -a build.log
+
+      - name: Collect firmware
+        working-directory: src/openwrt
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          cp -v bin/targets/mediatek/filogic/*dinstar_ds100-256m-squashfs-sysupgrade.bin out/
+          cp -v bin/targets/mediatek/filogic/*dinstar_ds100-256m.manifest out/
+          for f in \
+            bin/targets/mediatek/filogic/*dinstar_ds100-256m.buildinfo \
+            bin/targets/mediatek/filogic/*dinstar_ds100-256m-initramfs-kernel.bin; do
+            if [ -f "$f" ]; then cp -v "$f" out/; fi
+          done
+          mv out/*dinstar_ds100-256m-squashfs-sysupgrade.bin out/DS100_V3_ImmortalWrt_256m_squashfs-sysupgrade.bin
+          mv out/*dinstar_ds100-256m.manifest out/DS100_V3_ImmortalWrt_256m.manifest
+          if [ -f out/*dinstar_ds100-256m.buildinfo ]; then
+            mv out/*dinstar_ds100-256m.buildinfo out/DS100_V3_ImmortalWrt_256m.buildinfo
+          fi
+          if [ -f out/*dinstar_ds100-256m-initramfs-kernel.bin ]; then
+            mv out/*dinstar_ds100-256m-initramfs-kernel.bin out/DS100_V3_ImmortalWrt_256m_initramfs-kernel.bin
+          fi
+          test -f out/DS100_V3_ImmortalWrt_256m_squashfs-sysupgrade.bin
+          grep -q '^qmodem ' out/DS100_V3_ImmortalWrt_256m.manifest
+          grep -q '^luci-app-qmodem-next ' out/DS100_V3_ImmortalWrt_256m.manifest
+          grep -q '^qfirehose ' out/DS100_V3_ImmortalWrt_256m.manifest
+          grep -q '^luci-i18n-base-zh-cn ' out/DS100_V3_ImmortalWrt_256m.manifest
+          grep -q '^luci-i18n-firewall-zh-cn ' out/DS100_V3_ImmortalWrt_256m.manifest
+          grep -q '^luci-i18n-package-manager-zh-cn ' out/DS100_V3_ImmortalWrt_256m.manifest
+          grep -q '^luci-i18n-qmodem-next-zh-cn ' out/DS100_V3_ImmortalWrt_256m.manifest
+          grep -q '^luci-i18n-ds100-zh-cn ' out/DS100_V3_ImmortalWrt_256m.manifest
+          grep -q '^ds100 ' out/DS100_V3_ImmortalWrt_256m.manifest
+          grep -q '^luci-app-ds100 ' out/DS100_V3_ImmortalWrt_256m.manifest
+          mkdir -p out/packages
+          find bin -type f \( -name '*qmodem*.ipk' -o -name '*qmodem*.apk' \
+            -o -name '*qfirehose*.ipk' -o -name '*qfirehose*.apk' \) \
+            -exec cp -v {} out/packages/ \; || true
+          (cd out && find . -maxdepth 1 -type f ! -name sha256sums -printf '%f\n' \
+            | sort | xargs -r sha256sum > sha256sums)
+          (cd out/packages && sha256sum * > sha256sums 2>/dev/null || true)
+          ls -lh out
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ds100-V3-immortalwrt-build-log-${{ github.run_number }}
+          path: src/openwrt/build.log
+          if-no-files-found: ignore
+
+      - name: Upload firmware artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ds100-V3-immortalwrt-firmware
+          path: src/openwrt/out/
+          if-no-files-found: error
+
