@@ -1,12 +1,12 @@
 {
   "schema_version": 4,
-  "updated_at": "2027-01-01",
+  "updated_at": "2027-01-02",
   "repository": "https://github.com/tuqipei/ds100",
   "previous_repository": "https://github.com/tuqipei/ds100-openwrt",
-  "version": "V3",
-  "latest_version": "V3",
+  "version": "V4",
+  "latest_version": "V4",
   "maintained": [
-    "ImmortalWrt V3 firmware (GitHub Actions success, qfirehose + QModem + zh-cn); FIP new V3 separately current",
+    "ImmortalWrt V4 RG200U-CN slim firmware (222 packages, qfirehose removed; GitHub Actions success); FIP new V3 separately current",
     "FIP new V3: WPS active-low (serial idle wps state=1 proved active-high was wrong), default layout alias selects 230m; pinctrl reg-names fix + diagnostics; built U-Boot-only reusing fixed V2 BL2"
   ],
   "removed_targets": [
@@ -16,30 +16,32 @@
   "firmware_types": [
     {
       "name": "ImmortalWrt",
-      "version": "V3",
-      "next_rebuild_version": "V4",
+      "version": "V4",
+      "next_rebuild_version": "V5",
       "repo": "tuqipei/immortalwrt",
       "branch": "ds100-firmware",
-      "ref": "685c1c807b089185b18979466c3b93303dad7fca",
+      "ref": "883c86f0a8b2e1b9d547f82d571f6f5406f8ad20",
       "base_commit_before_qfirehose": "62e85f661a37482d67ae06f1d8fee2621de6b669",
       "luci_repo": "immortalwrt/luci",
       "luci_ref": "d350e7c51abb1a82488bc9c90ba65e4c5604e8b9",
       "packages_repo": "immortalwrt/packages",
       "packages_ref": "2ae29a3b91592a597af54299b48e99dd47d888fd",
-      "workflow": ".github/workflows/build-firmware-v3-immortalwrt.yml",
-      "artifact": "ds100-V3-immortalwrt-firmware",
+      "workflow": ".github/workflows/build-firmware-v4-immortalwrt-slim.yml",
+      "artifact": "ds100-V4-immortalwrt-firmware",
       "profile": "256m",
       "target": "mediatek/filogic",
       "device": "dinstar_ds100-256m",
       "qmodem": {
         "repo": "tuqipei/QModem",
-        "branch": "main",
-        "ref": "cf4185da37e4b4c55d91508b359baaccb0ed8a86",
+        "branch": "ds100-rg200u-slim",
+        "ref": "8decc04bfd994b05f7d3b10e1e471fa1ce6ea4ca",
         "version": "3.4.0_rc3",
         "packages": [
           "qmodem",
           "luci-app-qmodem-next"
-        ]
+        ],
+        "main_ref_untouched": "cf4185da37e4b4c55d91508b359baaccb0ed8a86",
+        "slim_change": "Remove dependencies not used by RG200U-CN: vendor/generic QMI drivers, quectel-CM variants, huawei-cdc-ncm, usb-serial-qualcomm."
       },
       "qfirehose": {
         "package": "qfirehose",
@@ -50,8 +52,10 @@
         "c_source_upstream": "nippynetworks/qfirehose",
         "c_source_ref": "fbbb4feeea19c265a1ed01d5eedf72e33974bac5",
         "vendored_in": "package/qfirehose/src/",
-        "workflow_selected": true,
-        "manifest_asserted": true
+        "workflow_selected": false,
+        "manifest_asserted": false,
+        "installed_in_slim": false,
+        "note": "V4 slim: qfirehose removed from DEVICE_PACKAGES, .config, positive assertions and packages.zip per user. Recipe remains in ImmortalWrt source but is not selected."
       },
       "i18n": {
         "language_config": "CONFIG_LUCI_LANG_zh_Hans=y",
@@ -71,22 +75,22 @@
         },
         "script": "/usr/sbin/ds100-usb"
       },
-      "sysupgrade": "DS100_V3_ImmortalWrt_256m_squashfs-sysupgrade.bin",
-      "initramfs": "DS100_V3_ImmortalWrt_256m_initramfs-kernel.bin",
-      "manifest": "DS100_V3_ImmortalWrt_256m.manifest",
+      "sysupgrade": "DS100_V4_ImmortalWrt_256m_squashfs-sysupgrade.bin",
+      "initramfs": "DS100_V4_ImmortalWrt_256m_initramfs-kernel.bin",
+      "manifest": "DS100_V4_ImmortalWrt_256m.manifest",
       "published_release": {
-        "tag": "ds100-v3-20270101",
+        "tag": "ds100-v4-20270102",
         "status": "released",
-        "contains_qfirehose": true,
+        "contains_qfirehose": false,
         "build_success": true,
-        "date": "2027-01-01"
+        "date": "2027-01-02"
       },
       "previous_ref_before_polarity_fix": "090a1f930cbdcfd8774f9d891c97e26011cdd8b1",
       "previous_refs_before_polarity_corrections": [
         "090a1f930cbdcfd8774f9d891c97e26011cdd8b1",
         "52978c90e6d0e4168a5730ff88362919181ef765"
       ],
-      "wps_polarity": "Linux firmware source pinned at 685c1c80 still uses GPIO_ACTIVE_HIGH for WPS and model Dinstar DS100 V2. This V3 firmware compile follows the user-uploaded workflow without changing source. Hardware serial proved WPS is active-low; only U-Boot FIP V3 has that polarity fix. A future firmware V4 rebuild should correct Linux source.",
+      "wps_polarity": "GPIO_ACTIVE_LOW in Linux DS100 DTS as of V4 source 883c86f0, matching U-Boot FIP V3 hardware serial evidence.",
       "build_v3": {
         "date": "2027-01-01",
         "runner": "GitHub Actions ubuntu-latest",
@@ -170,6 +174,177 @@
         "uploaded_duplicate_removed": ".github/workflows/build-firmware-v3-immortalwrt(1).yml",
         "canonical": ".github/workflows/build-firmware-v3-immortalwrt.yml",
         "commit": "98d66670440c2600df910b25e629d0621a3b98c8"
+      },
+      "build_v4": {
+        "date": "2027-01-02",
+        "runner": "GitHub Actions ubuntu-latest",
+        "event": "workflow_dispatch",
+        "run_id": 53271091286,
+        "run_url": "https://github.com/tuqipei/ds100/actions/runs/53271091286",
+        "head_sha": "ab8b7c8cb03518881fa4f75ddff8c0d926ca785a",
+        "conclusion": "success",
+        "started_at": "2027-01-02T08:16:41Z",
+        "completed_at": "2027-01-02T10:45:44Z",
+        "workflow_seconds": 8943,
+        "workflow": "build-firmware-v4-immortalwrt-slim.yml",
+        "openwrt_ref": "883c86f0a8b2e1b9d547f82d571f6f5406f8ad20",
+        "qmodem_ref": "8decc04bfd994b05f7d3b10e1e471fa1ce6ea4ca",
+        "target": "mediatek/filogic dinstar_ds100-256m",
+        "only_modem": "Quectel RG200U-CN (Quectel/Unisoc USB; QModem modes ECM, MBIM, RNDIS, NCM)",
+        "package_count_v3": 282,
+        "package_count_v4": 222,
+        "removed_count": 60,
+        "added_count": 0,
+        "removed_packages": [
+          "kmod-crypto-sha256",
+          "kmod-fixed-phy",
+          "kmod-fs-exfat",
+          "kmod-fs-ntfs3",
+          "kmod-fs-vfat",
+          "kmod-hid",
+          "kmod-hid-generic",
+          "kmod-input-core",
+          "kmod-lib-crc16",
+          "kmod-libphy",
+          "kmod-mdio-devres",
+          "kmod-net-selftests",
+          "kmod-nls-cp437",
+          "kmod-nls-iso8859-1",
+          "kmod-nls-utf8",
+          "kmod-phy-ax88796b",
+          "kmod-phy-microchip",
+          "kmod-phy-smsc",
+          "kmod-phylink",
+          "kmod-qmi_wwan_f",
+          "kmod-qmi_wwan_q",
+          "kmod-qmi_wwan_s",
+          "kmod-usb-hid",
+          "kmod-usb-net-aqc111",
+          "kmod-usb-net-asix",
+          "kmod-usb-net-asix-ax88179",
+          "kmod-usb-net-cdc-eem",
+          "kmod-usb-net-cdc-subset",
+          "kmod-usb-net-dm9601-ether",
+          "kmod-usb-net-hso",
+          "kmod-usb-net-huawei-cdc-ncm",
+          "kmod-usb-net-ipheth",
+          "kmod-usb-net-lan78xx",
+          "kmod-usb-net-mcs7830",
+          "kmod-usb-net-pegasus",
+          "kmod-usb-net-qmi-wwan",
+          "kmod-usb-net-rtl8150",
+          "kmod-usb-net-rtl8152",
+          "kmod-usb-net-sierrawireless",
+          "kmod-usb-net-smsc75xx",
+          "kmod-usb-net-smsc95xx",
+          "kmod-usb-net-sr9700",
+          "kmod-usb-serial-belkin",
+          "kmod-usb-serial-ch341",
+          "kmod-usb-serial-ch348",
+          "kmod-usb-serial-cp210x",
+          "kmod-usb-serial-ftdi",
+          "kmod-usb-serial-pl2303",
+          "kmod-usb-serial-qualcomm",
+          "kmod-usb-serial-sierrawireless",
+          "kmod-usb-serial-simple",
+          "kmod-usb-storage-extras",
+          "kmod-usb-storage-uas",
+          "libsodium",
+          "ndisc6",
+          "qfirehose",
+          "qmodem-seal",
+          "quectel-CM-5G-M",
+          "r8152-firmware",
+          "uqmi"
+        ],
+        "added_packages": [],
+        "changed_packages": {
+          "base-files": {
+            "v3": "0~98d6667",
+            "v4": "0~ab8b7c8"
+          },
+          "kernel": {
+            "v3": "6.18.68~7c381e30eb90fdbf1255e91e753c8eb6-r1",
+            "v4": "6.18.68~823d4fa1af431481295ea54c1f91bc4a-r1"
+          },
+          "luci-i18n-qmodem-next-zh-cn": {
+            "v3": "26.326.28011~cf4185d",
+            "v4": "27.002.29413~8decc04"
+          }
+        },
+        "removed": [
+          "qfirehose",
+          "QMI drivers (kmod-qmi_wwan_q/f/s, kmod-usb-net-qmi-wwan) and uqmi",
+          "quectel-CM-5G-M",
+          "Huawei CDC NCM and Qualcomm serial drivers",
+          "generic USB net/Ethernet dongles",
+          "generic USB serial adapters",
+          "USB HID/UAS/storage extras and vfat/exfat/ntfs3",
+          "qmodem-seal and ndisc6 optional QModem features"
+        ],
+        "kept_for_rg200u_cn": [
+          "kmod-usb3/usb2/usb-storage",
+          "kmod-usb-net-cdc-ether (ECM)",
+          "kmod-usb-net-cdc-mbim (MBIM)",
+          "kmod-usb-net-rndis (RNDIS)",
+          "kmod-usb-net-cdc-ncm (NCM)",
+          "kmod-usb-serial-option and required kmod-usb-serial-wwan",
+          "kmod-usb-acm, kmod-usb-wdm, umbim, usb-modeswitch",
+          "qmodem, luci-app-qmodem-next, QModem SMS helpers",
+          "LuCI, WiFi mt76/mt7915e/wpad, DS100 board packages"
+        ],
+        "outputs": {
+          "sysupgrade": {
+            "file": "DS100_V4_ImmortalWrt_256m_squashfs-sysupgrade.bin",
+            "size": 15145234,
+            "sha256": "0ce7988716b5625660f829e0ad8f647ea01fb8eceb68258ff74c9a8175c2f53a"
+          },
+          "initramfs": {
+            "file": "DS100_V4_ImmortalWrt_256m_initramfs-kernel.bin",
+            "size": 14395276,
+            "sha256": "629617a8c76e0213d9ca5945dfb05a2863e327cbbadb5e7c4ce440058c3e5b6d"
+          },
+          "manifest": {
+            "file": "DS100_V4_ImmortalWrt_256m.manifest",
+            "size": 6790,
+            "sha256": "cdee59240d4650cccdd5be487df3950c15910b30210199a9aed5ee2685f53a34"
+          },
+          "packages_zip": {
+            "file": "DS100_V4_ImmortalWrt_256m_packages.zip",
+            "size": 245385,
+            "sha256": "e05c49b212c58af8c77927ef1bda329c7fe50a96fad1f99a4fa1d13c41c47011"
+          },
+          "bundle": {
+            "file": "DS100_V4_ImmortalWrt_20270102_bundle.zip",
+            "size": 32860532,
+            "sha256": "840d77790a868a0464300a6015b382972bb92e4551c3039980c78892755d10e1"
+          }
+        },
+        "artifact_zips": {
+          "firmware": {
+            "id": 18460308954,
+            "name": "ds100-V4-immortalwrt-firmware",
+            "size": 29758595,
+            "sha256": "ef431e6823b83b4ac198fd9027b0e78cfa77cff0ab6d394f5388fffbfe233338"
+          },
+          "build_log": {
+            "id": 18461735080,
+            "name": "ds100-V4-immortalwrt-build-log-2",
+            "size": 3220333,
+            "sha256": "3606019f7e19abc0b879f915b4c80aef76d71596f264365d9a09acb7ecabc6bc"
+          }
+        },
+        "verified": [
+          "Actions run all steps success",
+          "firmware sha256sums 3/3 OK",
+          "packages sha256sums 6/6 OK",
+          "manifest count 222 vs V3 282; removed60 added0",
+          "required RG200U modes and AT dependencies present",
+          "qfirehose/qmodem-seal/ndisc6/quectel-CM/uqmi/QMI and pruned generic USB drivers absent",
+          "Linux DTS model V4 and WPS GPIO_ACTIVE_LOW asserted in source"
+        ],
+        "hardware_tested": false,
+        "hardware_test_notes": "Not yet hardware-tested with RG200U-CN. Slimming is based on QModem rg200u-cn supported modes ECM/MBIM/RNDIS/NCM and dependency graph."
       }
     }
   ],
@@ -178,8 +353,9 @@
     "firmware_sequence": [
       "V1",
       "V2 (old release removed)",
-      "V3 (current published, Actions success 2027-01-01)",
-      "V4 (next)"
+      "V3 (successful full build; previous)",
+      "V4 (current published RG200U-CN slim, Actions success 2027-01-02)",
+      "V5 (next)"
     ],
     "fip_sequence": [
       "new V1 (diagnostic, replaced)",
@@ -407,7 +583,7 @@
   "initial_root_password": "root",
   "source_snapshots": "files-v2/README.md",
   "release_notes": {
-    "firmware": "docs/DS100_V3_FIRMWARE_RELEASE.md",
+    "firmware": "docs/DS100_V4_FIRMWARE_RELEASE.md",
     "fip": "docs/DS100_FIP_RELEASE.md"
   },
   "version_scheme": {
@@ -427,7 +603,8 @@
     "keep_previous": [
       "ds100-fip-v2-20261231"
     ],
-    "firmware_release_tag": "ds100-v3-20270101",
-    "note": "FIP V2 retained per user; FIP V3 current. ImmortalWrt firmware V3 successfully compiled by GitHub Actions and published; old firmware V1/V2 releases remain removed."
+    "firmware_release_tag": "ds100-v4-20270102",
+    "firmware_previous_tag": "ds100-v3-20270101",
+    "note": "FIP V2 retained; FIP V3 current. Firmware V4 slim is current; firmware V3 remains previous release for rollback. Old firmware V1/V2 releases remain removed."
   }
 }

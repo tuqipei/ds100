@@ -1,5 +1,7 @@
 # DS100 源码快照（ImmortalWrt + 新序列 FIP V3）
 
+> **2027-01-02 当前状态**：固件已是 **V4 RG200U-CN 精简版**（Release `ds100-v4-20270102`），ImmortalWrt pin `883c86f0…`，QModem精简分支 `ds100-rg200u-slim @ 8decc04b…`，manifest 282→222包并移除qfirehose。本目录表内部分旧快照说明晚于V4，仅作历史；当前权威信息见根目录README、version.json、docs/DS100_V4_FIRMWARE_RELEASE.md。
+
 当前 FIP **V3**：修复 WPS 极性导致上电自动进入 Web，并令默认 MTD 布局实际选中230m；只编U-Boot，复用固定V2 BL2。FanchmWrt/OpenWrt已删除。
 
 | 目录 | 源码 |

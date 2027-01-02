@@ -1,5 +1,7 @@
 # DS100 ImmortalWrt 固件 V3 — GitHub Actions 编译成功
 
+> **历史版本**：当前为 [ImmortalWrt V4 RG200U-CN 精简固件](DS100_V4_FIRMWARE_RELEASE.md)（Release `ds100-v4-20270102`）。V4 删除60个不必要软件包（包括 qfirehose），并将Linux DTS model改为V4、WPS改低有效。V3 Release保留作回退。
+
 构建日期：2027-01-01（Asia/Shanghai）  
 Workflow run：[53098269399](https://github.com/tuqipei/ds100/actions/runs/53098269399) · `completed / success`
 
