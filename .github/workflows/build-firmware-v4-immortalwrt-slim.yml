@@ -192,7 +192,7 @@ jobs:
             kmod-qmi_wwan_q kmod-qmi_wwan_f kmod-qmi_wwan_s \
             kmod-usb-serial-ch341 kmod-usb-serial-ch348 kmod-usb-serial-cp210x kmod-usb-serial-ftdi \
             kmod-usb-serial-pl2303 kmod-usb-serial-simple kmod-usb-serial-belkin \
-            kmod-usb-serial-sierrawireless kmod-usb-serial-wwan kmod-usb-serial-qualcomm \
+            kmod-usb-serial-sierrawireless kmod-usb-serial-qualcomm \
             kmod-usb-storage-uas kmod-usb-storage-extras kmod-usb-hid \
             kmod-fs-vfat kmod-fs-exfat kmod-fs-ntfs3 r8152-firmware \
             uqmi quectel-CM-5G-M qmodem-seal ndisc6 qfirehose; do
@@ -243,9 +243,9 @@ jobs:
             kmod-usb-serial-option kmod-mt7915e kmod-mt7981-firmware kmod-usb3 wpad-openssl; do
             grep -q "^${p} " "$MANIFEST" || { echo "ERROR: required V4 package missing: ${p}" >&2; exit 1; }
           done
-          if grep -Eq '^(kmod-usb-net-(asix|asix-ax88179|rtl8150|rtl8152|aqc111|cdc-eem|cdc-subset|lan78xx|mcs7830|pegasus|smsc75xx|smsc95xx|dm9601-ether|ipheth|hso|sierrawireless|sr9700|qmi-wwan)|kmod-qmi_wwan_[qfs]|kmod-usb-serial-(ch341|ch348|cp210x|ftdi|pl2303|simple|belkin|sierrawireless|wwan|qualcomm)|kmod-fs-(vfat|exfat|ntfs3)|kmod-usb-hid|kmod-usb-storage-(uas|extras)|r8152-firmware|uqmi|quectel-CM-5G-M|qmodem-seal|ndisc6|qfirehose) - ' "$MANIFEST"; then
+          if grep -Eq '^(kmod-usb-net-(asix|asix-ax88179|rtl8150|rtl8152|aqc111|cdc-eem|cdc-subset|lan78xx|mcs7830|pegasus|smsc75xx|smsc95xx|dm9601-ether|ipheth|hso|sierrawireless|sr9700|qmi-wwan)|kmod-qmi_wwan_[qfs]|kmod-usb-serial-(ch341|ch348|cp210x|ftdi|pl2303|simple|belkin|sierrawireless|qualcomm)|kmod-fs-(vfat|exfat|ntfs3)|kmod-usb-hid|kmod-usb-storage-(uas|extras)|r8152-firmware|uqmi|quectel-CM-5G-M|qmodem-seal|ndisc6|qfirehose) - ' "$MANIFEST"; then
             echo "ERROR: slim V4 manifest still includes removed package(s):" >&2
-            grep -E '^(kmod-usb-net-(asix|asix-ax88179|rtl8150|rtl8152|aqc111|cdc-eem|cdc-subset|lan78xx|mcs7830|pegasus|smsc75xx|smsc95xx|dm9601-ether|ipheth|hso|sierrawireless|sr9700|qmi-wwan)|kmod-qmi_wwan_[qfs]|kmod-usb-serial-(ch341|ch348|cp210x|ftdi|pl2303|simple|belkin|sierrawireless|wwan|qualcomm)|kmod-fs-(vfat|exfat|ntfs3)|kmod-usb-hid|kmod-usb-storage-(uas|extras)|r8152-firmware|uqmi|quectel-CM-5G-M|qmodem-seal|ndisc6|qfirehose) - ' "$MANIFEST" >&2 || true
+            grep -E '^(kmod-usb-net-(asix|asix-ax88179|rtl8150|rtl8152|aqc111|cdc-eem|cdc-subset|lan78xx|mcs7830|pegasus|smsc75xx|smsc95xx|dm9601-ether|ipheth|hso|sierrawireless|sr9700|qmi-wwan)|kmod-qmi_wwan_[qfs]|kmod-usb-serial-(ch341|ch348|cp210x|ftdi|pl2303|simple|belkin|sierrawireless|qualcomm)|kmod-fs-(vfat|exfat|ntfs3)|kmod-usb-hid|kmod-usb-storage-(uas|extras)|r8152-firmware|uqmi|quectel-CM-5G-M|qmodem-seal|ndisc6|qfirehose) - ' "$MANIFEST" >&2 || true
             exit 1
           fi
           mkdir -p out/packages
