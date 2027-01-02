@@ -861,9 +861,8 @@
   },
   "retained_release_only": {
     "firmware_release_tag": "ds100-v5-20270102",
-    "previous_firmware_tag": "ds100-v4-20270102",
     "fip_tag": "ds100-fip-v3-20261231",
-    "note": "V5 local build published; V4 remains previous firmware; FIP V3 current. Old V1-V3 firmware/FIP V2 are not present in current GitHub release list."
+    "note": "Per user request 2027-01-02: GitHub repository retains only V5 firmware and latest FIP V3. Deleted V4 release ds100-v4-20270102 (9 assets), tags ds100-v4-20270102/ds100-v3-20270101/ds100-fip-v2-20261231, and all 4 old Actions artifacts (V3/V4 firmware and logs). V5 was compiled locally; no Actions artifacts expected. Older versions exist only as local historical outputs."
   },
   "wps_polarity": "GPIO_ACTIVE_LOW in Linux DS100 DTS since V4; V5 source d839db1 inherits it."
 }

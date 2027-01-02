@@ -2,6 +2,8 @@
 
 仓库：<https://github.com/tuqipei/ds100> · 固件 V5：[docs/DS100_V5_FIRMWARE_RELEASE.md](docs/DS100_V5_FIRMWARE_RELEASE.md) · FIP：[docs/DS100_FIP_RELEASE.md](docs/DS100_FIP_RELEASE.md) · `CHANGELOG.md`按用户要求留空。
 
+**GitHub仓库当前仅保留两个Release/tag：固件 V5 <https://github.com/tuqipei/ds100/releases/tag/ds100-v5-20270102> 与最新 FIP V3 <https://github.com/tuqipei/ds100/releases/tag/ds100-fip-v3-20261231>。** V4 Release（含9个资产）、其tag与旧V3/V4 Actions artifacts，以及残留旧tag已按用户要求删除；旧版本只在本地历史资料中。
+
 ## 当前版本
 
 - **ImmortalWrt 固件 V5（2027-01-02，本地 Docker 编译 `make -j8 V=s`，退出码0，未触发 GitHub Actions）**：V4 RG200U-CN 精简基础上增加运维/调试插件，下一版 V6。
