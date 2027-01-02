@@ -598,13 +598,8 @@
     "mtd_layout": "230m"
   },
   "retained_release_only": {
-    "tag": "ds100-fip-v3-20261231",
-    "version": "V3",
-    "keep_previous": [
-      "ds100-fip-v2-20261231"
-    ],
     "firmware_release_tag": "ds100-v4-20270102",
-    "firmware_previous_tag": "ds100-v3-20270101",
-    "note": "FIP V2 retained; FIP V3 current. Firmware V4 slim is current; firmware V3 remains previous release for rollback. Old firmware V1/V2 releases remain removed."
+    "fip_tag": "ds100-fip-v3-20261231",
+    "note": "GitHub API release list at 2027-01-02 after V4 publication shows only these two releases. Older firmware V3 and FIP V2 no longer present remotely; local historical outputs remain."
   }
 }

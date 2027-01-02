@@ -3,7 +3,7 @@
 仓库：<https://github.com/tuqipei/ds100> · 固件 V4：[docs/DS100_V4_FIRMWARE_RELEASE.md](docs/DS100_V4_FIRMWARE_RELEASE.md) · FIP：[docs/DS100_FIP_RELEASE.md](docs/DS100_FIP_RELEASE.md) · 更新记录`CHANGELOG.md`按用户要求留空。
 
 当前固件发布：<https://github.com/tuqipei/ds100/releases/tag/ds100-v4-20270102>  
-FIP 当前发布：<https://github.com/tuqipei/ds100/releases/tag/ds100-fip-v3-20261231>（FIP V2、固件V3作为旧版保留）。
+FIP 当前发布：<https://github.com/tuqipei/ds100/releases/tag/ds100-fip-v3-20261231>。GitHub 当前仅保留固件 V4 与 FIP V3 两个 Release；旧固件V3、FIP V2等已不在远端发布列表（本地历史输出仍在）。
 
 ## 当前版本
 
