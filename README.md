@@ -1,62 +1,50 @@
-# Dinstar DS100 自动化编译仓库（ImmortalWrt 固件 V4 RG200U-CN 精简版 + FIP V3）
+# Dinstar DS100 自动化编译仓库（ImmortalWrt 固件 V5 本地构建 + FIP V3）
 
-仓库：<https://github.com/tuqipei/ds100> · 固件 V4：[docs/DS100_V4_FIRMWARE_RELEASE.md](docs/DS100_V4_FIRMWARE_RELEASE.md) · FIP：[docs/DS100_FIP_RELEASE.md](docs/DS100_FIP_RELEASE.md) · 更新记录`CHANGELOG.md`按用户要求留空。
-
-当前固件发布：<https://github.com/tuqipei/ds100/releases/tag/ds100-v4-20270102>  
-FIP 当前发布：<https://github.com/tuqipei/ds100/releases/tag/ds100-fip-v3-20261231>。GitHub 当前仅保留固件 V4 与 FIP V3 两个 Release；旧固件V3、FIP V2等已不在远端发布列表（本地历史输出仍在）。
+仓库：<https://github.com/tuqipei/ds100> · 固件 V5：[docs/DS100_V5_FIRMWARE_RELEASE.md](docs/DS100_V5_FIRMWARE_RELEASE.md) · FIP：[docs/DS100_FIP_RELEASE.md](docs/DS100_FIP_RELEASE.md) · `CHANGELOG.md`按用户要求留空。
 
 ## 当前版本
 
-- **ImmortalWrt 固件 V4（2027-01-02）**：RG200U-CN 专用精简版，GitHub Actions run 53271091286 `success`，下一版 **V5**。
-- U-Boot FIP **V3**：model `Dinstar DS100 V3 (128/256MiB SPI-NAND)`；下一版 V4。FIP 与固件版本独立。
-- 目标：DS100 V4，256 MiB内存，256MiB SPI-NAND，230m UBI布局；仅支持256MiB NAND。
+- **ImmortalWrt 固件 V5（2027-01-02，本地 Docker 编译 `make -j8 V=s`，退出码0，未触发 GitHub Actions）**：V4 RG200U-CN 精简基础上增加运维/调试插件，下一版 V6。
+- U-Boot FIP **V3**，下一版 V4；FIP与固件独立。
+- 设备：DS100 V4，256 MiB内存，256MiB SPI-NAND，MTD 230m UBI布局；仅256MiB NAND。Linux DTS model现为`Dinstar DS100 V5 256MiB SPI-NAND`，WPS `GPIO_ACTIVE_LOW`。
 
-## V4 精简范围（282 → 222 包，删除60、增加0）
+## V5 新增插件（本地编入，249包= V4 222 +27）
 
-按用户要求只保留 **Quectel RG200U-CN**（QModem模式表：Quectel/Unisoc USB，支持 **ECM / MBIM / RNDIS / NCM**，不含QMI），并去掉 `qfirehose`。
+| 功能 | 软件包 | 版本 | 说明 |
+|---|---|---|---|
+| 网页终端 | `luci-app-ttyd` + `ttyd` | app 0.261224.33286 / ttyd 1.7.7-r2 | LuCI网页终端，调试AT/模块；依赖libwebsockets-full23、libuv1 |
+| 定时重启 | `luci-app-autoreboot` | 0.261224.33286 | 定时重启计划，自带zh_Hans并加i18n包 |
+| 自定义命令 | `luci-app-commands` | 0.261224.33286 | LuCI自定义AT/重启模组脚本 |
+| 日志轮转 | `logrotate` | 3.22.0-r2 | 防止日志占满闪存，带libpopt0/libacl/libcap |
+| 资源监控 | `luci-app-statistics` + collectd | app 0.261224.33286 / collectd 5.13.2-r2 | CPU、内存、负载、接口/流量、网络、WiFi iwinfo；rrdtool1 1.0.50-r7 |
+| 串口工具 | `picocom` | 3.1-r5 | 选picocom，不加入minicom |
+| USB查看 | `usbutils` | 020-r1 | **V4已有**，本版继续保留（lsusb/usb-devices） |
 
-### 删除
+对应的中文包：`luci-i18n-ttyd-zh-cn`、`luci-i18n-autoreboot-zh-cn`、`luci-i18n-commands-zh-cn`、`luci-i18n-statistics-zh-cn`均加入。
 
-- **明确要求**：`qfirehose`；QModem可选 `qmodem-seal`、`ndisc6`。
-- **QMI路径（RG200U-CN不使用）**：`kmod-qmi_wwan_q/f/s`、`kmod-usb-net-qmi-wwan`、`uqmi`。
-- **其他连接管理器**：`quectel-CM-5G-M`。
-- **其他厂商专用驱动**：`kmod-usb-net-huawei-cdc-ncm`、`kmod-usb-serial-qualcomm`。
-- **通用USB串口转换器**：ch341/ch348/cp210x/ftdi/pl2303/simple/belkin/sierrawireless。
-- **通用USB网卡/外设**：asix、asix-ax88179、rtl8150、rtl8152（及r8152-firmware）、aqc111、cdc-eem、cdc-subset、lan78xx、mcs7830、pegasus、smsc75xx/smsc95xx、dm9601-ether、ipheth、hso、sierrawireless、sr9700。
-- **USB HID / 外接存储文件系统**：kmod-usb-hid（连带 hid/hid-generic/input-core）、kmod-usb-storage-uas、kmod-usb-storage-extras、kmod-fs-vfat/exfat/ntfs3及NLS/CRC依赖。
-- **随之自动移除**：部分不再需要的PHY/MDIO/libsodium等依赖（完整名单及版本见 [V4发布说明](docs/DS100_V4_FIRMWARE_RELEASE.md) 与manifest）。
+**未加入**：`luci-app-netdata`/`netdata`（C++/protobuf/bash/libuv重依赖，256MiB小内存谨慎，采用轻量 luci-app-statistics）；`minicom`（选择了picocom）。`qfirehose` 仍按之前要求不含；QMI/uqmi/Quectel-CM/qmodem-seal/ndisc6及通用USB外设/文件系统驱动仍保持V4精简移除。RG200U-CN 蜂窝信号仍看QModem页面，collectd统计不直接读模组信号。
 
-### 保留（RG200U-CN/DS100必需）
+## V5 产物（本地编译）
 
-- `kmod-usb3`/`usb2`、`kmod-usb-storage`、`usb-modeswitch`、`kmod-usb-acm`、`kmod-usb-wdm`
-- **ECM** `kmod-usb-net-cdc-ether`；**MBIM** `kmod-usb-net-cdc-mbim` + `umbim`；**RNDIS** `kmod-usb-net-rndis`；**NCM** `kmod-usb-net-cdc-ncm`
-- **AT口** `kmod-usb-serial-option`（自动依赖`kmod-usb-serial-wwan`，二者均保留）
-- QModem 3.4.0_rc3、luci-app-qmodem-next、qmodem-settings/smsd、libqmodem-sms、SMS/AT工具（tom_modem、sms-tool_q、sms-forwarder-next、modem_scan、ubus-at-daemon）
-- DS100/luci-app-ds100、LuCI + 5个中文包、WiFi mt76/mt7915e/wpad、基础网络/防火墙/系统组件。
-- `qmodem` Makefile精简：去掉QMI/quectel-CM/huawei-cdc-ncm/qualcomm serial依赖；保留 QModem UI/SMS 与上述接口。
+- `DS100_V5_ImmortalWrt_256m_squashfs-sysupgrade.bin`：16,548,114字节，SHA-256 `2b90851eef6b9a7e84d0a85d237694f29e0dbeb3c2653ad6ddc5e702932297aa`
+- `DS100_V5_ImmortalWrt_256m_initramfs-kernel.bin`：15,556,044字节，SHA-256 `47bc649697ea349de0c3a50310ed812e0e7c73f26513bf83b73876a6c4c00f41`
+- `DS100_V5_ImmortalWrt_256m.manifest`：7,499字节，SHA-256 `0014077e5337d93834fcce60a512a4c5606422750016018ccf0e8937d4277c44`（249包）
+- Release/bundle追加：`DS100_V5_ImmortalWrt_256m_packages.zip`（159个与manifest精确版本匹配的APK，11,743,488字节，SHA-256 `8f6fea0a9655947cb0b43d8dd8d202d45fbc027d1c814a8890646889102f1ec4`）、`DS100_V5_ImmortalWrt_build-log.zip`（53,492字节）、`DS100_V5_ImmortalWrt_20270102_bundle.zip`（43,870,969字节，SHA-256 `99271dcbd32730bcd513536b36d1a268331b22536c700a38a17e2cc201795ada`）。
+- 校验：sysupgrade/initramfs/manifest sha256sum 3/3通过；APK按manifest精确版本收集；V5 manifest比V4新增27、移除0。V5 sysupgrade比V4增加1,402,880字节。**编译成功但插件尚未实机验证**。
 
-## V4 源与构建
+## V5 源与本地编译环境
 
-- ImmortalWrt `tuqipei/immortalwrt:ds100-firmware @ 883c86f0a8b2e1b9d547f82d571f6f5406f8ad20`：DS100 DEVICE_PACKAGES精简；Linux DTS `model = "Dinstar DS100 V4 256MiB SPI-NAND"`；WPS `GPIO_ACTIVE_LOW`（与U-Boot FIP V3串口实证一致）。
-- QModem `tuqipei/QModem:ds100-rg200u-slim @ 8decc04bfd994b05f7d3b10e1e471fa1ce6ea4ca`（新分支；main仍是`cf4185da…`）。
-- LuCI `d350e7c5…`、packages `2ae29a3b…` 保持固定；feeds先显式`git fetch --depth=1`再detach固定SHA。
-- workflow `.github/workflows/build-firmware-v4-immortalwrt-slim.yml`（V3 firmware workflow已由V4替代）；run [53271091286](https://github.com/tuqipei/ds100/actions/runs/53271091286) 于2027-01-02 `success`。校验源包、配置负选、manifest必需/禁止清单；`SLIM_PACKAGE_COUNT=222`。
-- 源码及metadata固定：`version.json`、`docs/DS100_V4_FIRMWARE_RELEASE.md`。
+- ImmortalWrt `tuqipei/immortalwrt:ds100-firmware @ d839db1b9ef0e53f062e4fe5039ed66a980d2abc`；QModem精简分支 `tuqipei/QModem:ds100-rg200u-slim @ 8decc04bfd994b05f7d3b10e1e471fa1ce6ea4ca`。
+- 本地 Docker `ds100-immortalwrt-builder:latest`（带gawk/ccache）；`make -j8 V=s`退出0，模型 `Dinstar DS100 V5 256MiB SPI-NAND`，源版本戳`r0-d839db1`，base-files版本`270102.48403~d839db1`。
+- **本地feed快照较旧**：V5 manifest中luci-base等为`0.261224.33286`（V4 Actions为`26.358...~d350e7c`），qmodem等为`3.4.0_rc3-r0`（V4 Actions为r1）；新增插件依赖和功能均成功编入。另有29项版本变化源于本地snapshot落后，若要与云端V4逐包版本一致需更新feed后重编为V6。
+- 本地构建复用旧V2缓存并覆盖V5源码；初次误用FIP镜像（mawk）导致配置选择失败，换正确`ds100-immortalwrt-builder`解决；collectd5.13.2 tarball下载卡住，放入哈希匹配的OpenWrt CDN缓存（`f037bb5d...`）后重跑成功。
+- workflow `.github/workflows/build-firmware-v5-immortalwrt-plugins.yml`已同步V5插件配置供将来使用，但**本次未触发Actions**。源码固定d839db1、配置断言、manifest必需/禁止清单和构建说明均在`docs/DS100_V5_FIRMWARE_RELEASE.md`与`version.json`记录。
 
-## V4 产物
+## V4 RG200U-CN 精简背景
 
-- `DS100_V4_ImmortalWrt_256m_squashfs-sysupgrade.bin`：**15,145,234字节**，SHA-256 `0ce7988716b5625660f829e0ad8f647ea01fb8eceb68258ff74c9a8175c2f53a`（V3为15,974,674字节，缩小829,440字节）
-- `DS100_V4_ImmortalWrt_256m_initramfs-kernel.bin`：14,395,276字节，SHA-256 `629617a8c76e0213d9ca5945dfb05a2863e327cbbadb5e7c4ce440058c3e5b6d`
-- `DS100_V4_ImmortalWrt_256m.manifest`：6,790字节，SHA-256 `cdee59240d4650cccdd5be487df3950c15910b30210199a9aed5ee2685f53a34`（V3 8,700字节）
-- Release另含：`DS100_V4_ImmortalWrt_256m_packages.zip`（6 APK+校验）、`DS100_V4_ImmortalWrt_20270102_bundle.zip`（32,860,532字节，SHA-256 `840d77790a868a0464300a6015b382972bb92e4551c3039980c78892755d10e1`）、`DS100_V4_ImmortalWrt_20270102_SHA256SUMS.txt`、README、build-log.zip。
-- 校验：firmware sha256sums 3/3通过、packages 6/6通过；Actions firmware artifact ZIP SHA-256 `ef431e6823b83b4ac198fd9027b0e78cfa77cff0ab6d394f5388fffbfe233338`与API digest一致。**编译成功；RG200U-CN硬件识别/拨号尚未实机测试。**
-- 使用：用 `sysupgrade -n DS100_V4_ImmortalWrt_256m_squashfs-sysupgrade.bin` 或LuCI清配置升级（先备份）。这是固件sysupgrade，不是FIP。若RG200U-CN实机识别异常，请保留`dmesg`、QModem日志以确认是否缺少特定驱动。
+V4相对V3 282→222包，删除60个：qfirehose；QMI/qmi_wwan_q/f/s/uqmi；quectel-CM-5G-M；qmodem-seal、ndisc6；其他厂商/通用USB网卡、USB转串口、HID/UAS/storage extras、vfat/exfat/ntfs3等。保留RG200U-CN模式表所需ECM `cdc-ether`/MBIM `cdc-mbim`/RNDIS/`cdc-ncm`、AT口`usb-serial-option`及依赖`usb-serial-wwan`、`usb-storage`/`usb-modeswitch`/`umbim`/`usb-acm`/`usb-wdm`，QModem/LuCI/SMS工具/WiFi/DS100。详见V4发布说明与manifest。V4 sysupgrade 15,145,234字节。
 
-## FIP V3（U-Boot，另一独立产品线）
+## FIP V3（独立产品线）
 
-- serial实测V2：reset空闲state0、wps state1（未按）→自动进Web。FIP V3修正WPS为`GPIO_ACTIVE_LOW` `<0x0d 0x00 0x01>`；新增default=230m布局（原default缺失回退120m）；此前已修pinctrl reg-names。发布 `ds100-fip-v3-20261231`，旧V2保留但过时。
-- FIP V3仅编U-Boot，编译时复用固定V2 BL2（SHA-256 a307a93d…），以后不重编BL2；`scripts/build-fip-reuse-bl2.sh`。FIP详情见[docs/DS100_FIP_RELEASE.md](docs/DS100_FIP_RELEASE.md)。
-
-## 注意
-
-V4 Linux DTS已改model V4和WPS低有效，但本次尚未实机验证固件内WPS行为；U-Boot FIP V3的WPS修复此前也只经静态验证，仍需实机串口确认。
+- 串口实测V2: reset空闲state0、wps state1（未按）导致自动进Web；FIP V3 WPS改`GPIO_ACTIVE_LOW` `<0x0d 0x00 0x01>`，新增default=230m布局（原default缺失回退120m），此前pinctrl reg-names已修。发布`ds100-fip-v3-20261231`。
+- FIP V3只编U-Boot并复用固定V2 BL2（SHA-256 a307a93d…），以后不重编BL2；`scripts/build-fip-reuse-bl2.sh`。详情见FIP说明。

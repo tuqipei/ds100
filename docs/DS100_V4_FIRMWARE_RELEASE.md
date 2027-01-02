@@ -1,6 +1,8 @@
 # DS100 ImmortalWrt V4 — RG200U-CN 精简固件
 
-构建日期：2027-01-02（Asia/Shanghai）  
+> **历史版本**：当前为 [ImmortalWrt V5 本地构建运维插件版](DS100_V5_FIRMWARE_RELEASE.md)（2027-01-02，本地 Docker，无Actions）。V4保留RG200U-CN精简基础，V5新增ttyd/autoreboot/commands/logrotate/luci-app-statistics/picocom；详细版本差异见V5说明。
+
+构建日期：2027-01-02（Asia/Shanghai）
 GitHub Actions run：[53271091286](https://github.com/tuqipei/ds100/actions/runs/53271091286) · `completed / success`  
 触发提交：`ab8b7c8cb03518881fa4f75ddff8c0d926ca785a`
 

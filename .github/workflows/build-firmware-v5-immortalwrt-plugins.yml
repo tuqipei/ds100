@@ -1,4 +1,4 @@
-name: Build DS100 V4 ImmortalWrt Firmware (RG200U-CN slim)
+name: Build DS100 V5 ImmortalWrt Firmware (RG200U-CN slim + ops plugins)
 
 on:
   workflow_dispatch:
@@ -7,10 +7,10 @@ permissions:
   contents: read
 
 env:
-  DS100_VERSION: V4
+  DS100_VERSION: V5
   OPENWRT_REPO: tuqipei/immortalwrt
-  # V4 slim: DS100 profile only keeps the RG200U-CN modem, model V4, WPS active-low.
-  OPENWRT_REF: 883c86f0a8b2e1b9d547f82d571f6f5406f8ad20
+  # V5 slim: DS100 profile only keeps the RG200U-CN modem, model V5, WPS active-low.
+  OPENWRT_REF: d839db1b9ef0e53f062e4fe5039ed66a980d2abc
   QMODEM_REPO: tuqipei/QModem
   # ds100-rg200u-slim: drop QMI/quectel-CM/huawei-ncm/qualcomm-serial deps
   QMODEM_REF: 8decc04bfd994b05f7d3b10e1e471fa1ce6ea4ca
@@ -56,7 +56,7 @@ jobs:
           grep -q 'Device/dinstar_ds100-256m' src/openwrt/target/linux/mediatek/image/filogic.mk
           grep -q 'bdinfo' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
           grep -q 'macaddr_bdinfo_de00' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
-          grep -q 'Dinstar DS100 V4' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
+          grep -q 'Dinstar DS100 V5' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
           grep -q 'gpios = <&pio 0 GPIO_ACTIVE_LOW>;' src/openwrt/target/linux/mediatek/dts/mt7981b-dinstar-ds100-256m.dts
           test -f src/openwrt/package/ds100/Makefile
           test -f src/openwrt/package/luci-app-ds100/Makefile
@@ -170,6 +170,16 @@ jobs:
           CONFIG_PACKAGE_luci-app-qmodem-next=y
           CONFIG_PACKAGE_luci-app-ds100=y
           CONFIG_PACKAGE_ds100=y
+          CONFIG_PACKAGE_luci-app-ttyd=y
+          CONFIG_PACKAGE_luci-i18n-ttyd-zh-cn=y
+          CONFIG_PACKAGE_luci-app-autoreboot=y
+          CONFIG_PACKAGE_luci-i18n-autoreboot-zh-cn=y
+          CONFIG_PACKAGE_luci-app-commands=y
+          CONFIG_PACKAGE_luci-i18n-commands-zh-cn=y
+          CONFIG_PACKAGE_luci-app-statistics=y
+          CONFIG_PACKAGE_luci-i18n-statistics-zh-cn=y
+          CONFIG_PACKAGE_logrotate=y
+          CONFIG_PACKAGE_picocom=y
           EOF
           make defconfig
           echo '=== selected target/profile (256m) ==='
@@ -182,6 +192,12 @@ jobs:
           grep -q '^CONFIG_PACKAGE_luci-app-ds100=y$' .config
           grep -q '^CONFIG_PACKAGE_luci-i18n-ds100-zh-cn=y$' .config
           grep -q '^CONFIG_BUSYBOX_CONFIG_FLOCK=y$' .config
+          for p in luci-app-ttyd luci-i18n-ttyd-zh-cn luci-app-autoreboot luci-i18n-autoreboot-zh-cn \
+            luci-app-commands luci-i18n-commands-zh-cn luci-app-statistics luci-i18n-statistics-zh-cn \
+            logrotate picocom; do
+            grep -q "^CONFIG_PACKAGE_${p}=y$" .config || { echo "ERROR V5 plugin missing from config: ${p}" >&2; exit 1; }
+          done
+          ! grep -q '^CONFIG_PACKAGE_luci-app-netdata=y$\|^CONFIG_PACKAGE_netdata=y$\|^CONFIG_PACKAGE_minicom=y$' .config
           grep -q '^# CONFIG_PACKAGE_qmodem_INCLUDE_SEAL is not set$' .config
           grep -q '^CONFIG_PACKAGE_qmodem_INCLUDE_no_ndisc_rdisc6=y$' .config
           for p in kmod-usb-net-rtl8152 kmod-usb-net-asix kmod-usb-net-asix-ax88179 \
@@ -197,7 +213,7 @@ jobs:
             kmod-fs-vfat kmod-fs-exfat kmod-fs-ntfs3 r8152-firmware \
             uqmi quectel-CM-5G-M qmodem-seal ndisc6 qfirehose; do
             if grep -q "^CONFIG_PACKAGE_${p}=y$" .config; then
-              echo "ERROR: slim V4 still selects removed package ${p}" >&2
+              echo "ERROR: slim V5 still selects removed package ${p}" >&2
               exit 1
             fi
           done
@@ -216,36 +232,40 @@ jobs:
             bin/targets/mediatek/filogic/*dinstar_ds100-256m-initramfs-kernel.bin; do
             if [ -f "$f" ]; then cp -v "$f" out/; fi
           done
-          mv out/*dinstar_ds100-256m-squashfs-sysupgrade.bin out/DS100_V4_ImmortalWrt_256m_squashfs-sysupgrade.bin
-          mv out/*dinstar_ds100-256m.manifest out/DS100_V4_ImmortalWrt_256m.manifest
+          mv out/*dinstar_ds100-256m-squashfs-sysupgrade.bin out/DS100_V5_ImmortalWrt_256m_squashfs-sysupgrade.bin
+          mv out/*dinstar_ds100-256m.manifest out/DS100_V5_ImmortalWrt_256m.manifest
           if [ -f out/*dinstar_ds100-256m.buildinfo ]; then
-            mv out/*dinstar_ds100-256m.buildinfo out/DS100_V4_ImmortalWrt_256m.buildinfo
+            mv out/*dinstar_ds100-256m.buildinfo out/DS100_V5_ImmortalWrt_256m.buildinfo
           fi
           if [ -f out/*dinstar_ds100-256m-initramfs-kernel.bin ]; then
-            mv out/*dinstar_ds100-256m-initramfs-kernel.bin out/DS100_V4_ImmortalWrt_256m_initramfs-kernel.bin
+            mv out/*dinstar_ds100-256m-initramfs-kernel.bin out/DS100_V5_ImmortalWrt_256m_initramfs-kernel.bin
           fi
-          test -f out/DS100_V4_ImmortalWrt_256m_squashfs-sysupgrade.bin
-          grep -q '^qmodem ' out/DS100_V4_ImmortalWrt_256m.manifest
-          grep -q '^luci-app-qmodem-next ' out/DS100_V4_ImmortalWrt_256m.manifest
-          grep -q '^luci-i18n-base-zh-cn ' out/DS100_V4_ImmortalWrt_256m.manifest
-          grep -q '^luci-i18n-firewall-zh-cn ' out/DS100_V4_ImmortalWrt_256m.manifest
-          grep -q '^luci-i18n-package-manager-zh-cn ' out/DS100_V4_ImmortalWrt_256m.manifest
-          grep -q '^luci-i18n-qmodem-next-zh-cn ' out/DS100_V4_ImmortalWrt_256m.manifest
-          grep -q '^luci-i18n-ds100-zh-cn ' out/DS100_V4_ImmortalWrt_256m.manifest
-          grep -q '^ds100 ' out/DS100_V4_ImmortalWrt_256m.manifest
-          grep -q '^luci-app-ds100 ' out/DS100_V4_ImmortalWrt_256m.manifest
-          MANIFEST=out/DS100_V4_ImmortalWrt_256m.manifest
+          test -f out/DS100_V5_ImmortalWrt_256m_squashfs-sysupgrade.bin
+          grep -q '^qmodem ' out/DS100_V5_ImmortalWrt_256m.manifest
+          grep -q '^luci-app-qmodem-next ' out/DS100_V5_ImmortalWrt_256m.manifest
+          grep -q '^luci-i18n-base-zh-cn ' out/DS100_V5_ImmortalWrt_256m.manifest
+          grep -q '^luci-i18n-firewall-zh-cn ' out/DS100_V5_ImmortalWrt_256m.manifest
+          grep -q '^luci-i18n-package-manager-zh-cn ' out/DS100_V5_ImmortalWrt_256m.manifest
+          grep -q '^luci-i18n-qmodem-next-zh-cn ' out/DS100_V5_ImmortalWrt_256m.manifest
+          grep -q '^luci-i18n-ds100-zh-cn ' out/DS100_V5_ImmortalWrt_256m.manifest
+          grep -q '^ds100 ' out/DS100_V5_ImmortalWrt_256m.manifest
+          grep -q '^luci-app-ds100 ' out/DS100_V5_ImmortalWrt_256m.manifest
+          MANIFEST=out/DS100_V5_ImmortalWrt_256m.manifest
           COUNT="$(grep -c ' - ' "$MANIFEST")"
           echo "SLIM_PACKAGE_COUNT=${COUNT}"
           test "$COUNT" -lt 282
           for p in qmodem luci-app-qmodem-next ds100 luci-app-ds100 umbim usb-modeswitch \
             kmod-usb-net-cdc-ether kmod-usb-net-rndis kmod-usb-net-cdc-ncm kmod-usb-net-cdc-mbim \
-            kmod-usb-serial-option kmod-mt7915e kmod-mt7981-firmware kmod-usb3 wpad-openssl; do
-            grep -q "^${p} " "$MANIFEST" || { echo "ERROR: required V4 package missing: ${p}" >&2; exit 1; }
+            kmod-usb-serial-option kmod-mt7915e kmod-mt7981-firmware kmod-usb3 wpad-openssl \
+            luci-app-ttyd luci-i18n-ttyd-zh-cn ttyd luci-app-autoreboot luci-i18n-autoreboot-zh-cn \
+            luci-app-commands luci-i18n-commands-zh-cn luci-app-statistics luci-i18n-statistics-zh-cn \
+            collectd collectd-mod-cpu collectd-mod-memory collectd-mod-interface collectd-mod-network \
+            collectd-mod-load collectd-mod-iwinfo collectd-mod-rrdtool logrotate picocom usbutils; do
+            grep -q "^${p} " "$MANIFEST" || { echo "ERROR: required V5 package missing: ${p}" >&2; exit 1; }
           done
-          if grep -Eq '^(kmod-usb-net-(asix|asix-ax88179|rtl8150|rtl8152|aqc111|cdc-eem|cdc-subset|lan78xx|mcs7830|pegasus|smsc75xx|smsc95xx|dm9601-ether|ipheth|hso|sierrawireless|sr9700|qmi-wwan)|kmod-qmi_wwan_[qfs]|kmod-usb-serial-(ch341|ch348|cp210x|ftdi|pl2303|simple|belkin|sierrawireless|qualcomm)|kmod-fs-(vfat|exfat|ntfs3)|kmod-usb-hid|kmod-usb-storage-(uas|extras)|r8152-firmware|uqmi|quectel-CM-5G-M|qmodem-seal|ndisc6|qfirehose) - ' "$MANIFEST"; then
-            echo "ERROR: slim V4 manifest still includes removed package(s):" >&2
-            grep -E '^(kmod-usb-net-(asix|asix-ax88179|rtl8150|rtl8152|aqc111|cdc-eem|cdc-subset|lan78xx|mcs7830|pegasus|smsc75xx|smsc95xx|dm9601-ether|ipheth|hso|sierrawireless|sr9700|qmi-wwan)|kmod-qmi_wwan_[qfs]|kmod-usb-serial-(ch341|ch348|cp210x|ftdi|pl2303|simple|belkin|sierrawireless|qualcomm)|kmod-fs-(vfat|exfat|ntfs3)|kmod-usb-hid|kmod-usb-storage-(uas|extras)|r8152-firmware|uqmi|quectel-CM-5G-M|qmodem-seal|ndisc6|qfirehose) - ' "$MANIFEST" >&2 || true
+          if grep -Eq '^(kmod-usb-net-(asix|asix-ax88179|rtl8150|rtl8152|aqc111|cdc-eem|cdc-subset|lan78xx|mcs7830|pegasus|smsc75xx|smsc95xx|dm9601-ether|ipheth|hso|sierrawireless|sr9700|qmi-wwan)|kmod-qmi_wwan_[qfs]|kmod-usb-serial-(ch341|ch348|cp210x|ftdi|pl2303|simple|belkin|sierrawireless|qualcomm)|kmod-fs-(vfat|exfat|ntfs3)|kmod-usb-hid|kmod-usb-storage-(uas|extras)|r8152-firmware|uqmi|quectel-CM-5G-M|qmodem-seal|ndisc6|qfirehose|luci-app-netdata|netdata|minicom) - ' "$MANIFEST"; then
+            echo "ERROR: slim V5 manifest still includes removed package(s):" >&2
+            grep -E '^(kmod-usb-net-(asix|asix-ax88179|rtl8150|rtl8152|aqc111|cdc-eem|cdc-subset|lan78xx|mcs7830|pegasus|smsc75xx|smsc95xx|dm9601-ether|ipheth|hso|sierrawireless|sr9700|qmi-wwan)|kmod-qmi_wwan_[qfs]|kmod-usb-serial-(ch341|ch348|cp210x|ftdi|pl2303|simple|belkin|sierrawireless|qualcomm)|kmod-fs-(vfat|exfat|ntfs3)|kmod-usb-hid|kmod-usb-storage-(uas|extras)|r8152-firmware|uqmi|quectel-CM-5G-M|qmodem-seal|ndisc6|qfirehose|luci-app-netdata|netdata|minicom) - ' "$MANIFEST" >&2 || true
             exit 1
           fi
           mkdir -p out/packages
@@ -260,13 +280,13 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ds100-V4-immortalwrt-build-log-${{ github.run_number }}
+          name: ds100-V5-immortalwrt-build-log-${{ github.run_number }}
           path: src/openwrt/build.log
           if-no-files-found: ignore
 
       - name: Upload firmware artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ds100-V4-immortalwrt-firmware
+          name: ds100-V5-immortalwrt-firmware
           path: src/openwrt/out/
           if-no-files-found: error

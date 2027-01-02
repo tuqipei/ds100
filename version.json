@@ -3,10 +3,10 @@
   "updated_at": "2027-01-02",
   "repository": "https://github.com/tuqipei/ds100",
   "previous_repository": "https://github.com/tuqipei/ds100-openwrt",
-  "version": "V4",
-  "latest_version": "V4",
+  "version": "V5",
+  "latest_version": "V5",
   "maintained": [
-    "ImmortalWrt V4 RG200U-CN slim firmware (222 packages, qfirehose removed; GitHub Actions success); FIP new V3 separately current",
+    "ImmortalWrt V5 local-built firmware: RG200U-CN slim base plus ttyd/autoreboot/commands/logrotate/luci-app-statistics/picocom; usbutils retained; qfirehose excluded",
     "FIP new V3: WPS active-low (serial idle wps state=1 proved active-high was wrong), default layout alias selects 230m; pinctrl reg-names fix + diagnostics; built U-Boot-only reusing fixed V2 BL2"
   ],
   "removed_targets": [
@@ -16,18 +16,18 @@
   "firmware_types": [
     {
       "name": "ImmortalWrt",
-      "version": "V4",
-      "next_rebuild_version": "V5",
+      "version": "V5",
+      "next_rebuild_version": "V6",
       "repo": "tuqipei/immortalwrt",
       "branch": "ds100-firmware",
-      "ref": "883c86f0a8b2e1b9d547f82d571f6f5406f8ad20",
+      "ref": "d839db1b9ef0e53f062e4fe5039ed66a980d2abc",
       "base_commit_before_qfirehose": "62e85f661a37482d67ae06f1d8fee2621de6b669",
       "luci_repo": "immortalwrt/luci",
       "luci_ref": "d350e7c51abb1a82488bc9c90ba65e4c5604e8b9",
       "packages_repo": "immortalwrt/packages",
       "packages_ref": "2ae29a3b91592a597af54299b48e99dd47d888fd",
-      "workflow": ".github/workflows/build-firmware-v4-immortalwrt-slim.yml",
-      "artifact": "ds100-V4-immortalwrt-firmware",
+      "workflow": ".github/workflows/build-firmware-v5-immortalwrt-plugins.yml",
+      "artifact": "ds100-V5-immortalwrt-firmware-local",
       "profile": "256m",
       "target": "mediatek/filogic",
       "device": "dinstar_ds100-256m",
@@ -75,14 +75,15 @@
         },
         "script": "/usr/sbin/ds100-usb"
       },
-      "sysupgrade": "DS100_V4_ImmortalWrt_256m_squashfs-sysupgrade.bin",
-      "initramfs": "DS100_V4_ImmortalWrt_256m_initramfs-kernel.bin",
-      "manifest": "DS100_V4_ImmortalWrt_256m.manifest",
+      "sysupgrade": "DS100_V5_ImmortalWrt_256m_squashfs-sysupgrade.bin",
+      "initramfs": "DS100_V5_ImmortalWrt_256m_initramfs-kernel.bin",
+      "manifest": "DS100_V5_ImmortalWrt_256m.manifest",
       "published_release": {
-        "tag": "ds100-v4-20270102",
+        "tag": "ds100-v5-20270102",
         "status": "released",
         "contains_qfirehose": false,
         "build_success": true,
+        "build_kind": "local-docker",
         "date": "2027-01-02"
       },
       "previous_ref_before_polarity_fix": "090a1f930cbdcfd8774f9d891c97e26011cdd8b1",
@@ -345,6 +346,266 @@
         ],
         "hardware_tested": false,
         "hardware_test_notes": "Not yet hardware-tested with RG200U-CN. Slimming is based on QModem rg200u-cn supported modes ECM/MBIM/RNDIS/NCM and dependency graph."
+      },
+      "build_v5": {
+        "date": "2027-01-02",
+        "kind": "local-docker-linux",
+        "image": "ds100-immortalwrt-builder:latest",
+        "github_actions_triggered": false,
+        "command": "docker run ... ds100-immortalwrt-builder:latest bash /build-v5.sh; make -j8 V=s",
+        "source_version": "r0-d839db1",
+        "openwrt_ref": "d839db1b9ef0e53f062e4fe5039ed66a980d2abc",
+        "container_exit": 0,
+        "original_source_model": "Dinstar DS100 V5 256MiB SPI-NAND",
+        "package_count_v4": 222,
+        "package_count_v5": 249,
+        "added_count": 27,
+        "removed_count": 0,
+        "added_packages": {
+          "collectd": "5.13.2-r2",
+          "collectd-mod-cpu": "5.13.2-r2",
+          "collectd-mod-interface": "5.13.2-r2",
+          "collectd-mod-iwinfo": "5.13.2-r2",
+          "collectd-mod-load": "5.13.2-r2",
+          "collectd-mod-memory": "5.13.2-r2",
+          "collectd-mod-network": "5.13.2-r2",
+          "collectd-mod-rrdtool": "5.13.2-r2",
+          "libacl": "2.4.0-r1",
+          "libcap": "2.78-r1",
+          "libltdl7": "2.6.2-r1",
+          "libpopt0": "1.19-r1",
+          "librrd1": "1.0.50-r7",
+          "libuv1": "1.48.0-r1",
+          "libwebsockets-full23": "5.1.0-r1",
+          "logrotate": "3.22.0-r2",
+          "luci-app-autoreboot": "0.261224.33286",
+          "luci-app-commands": "0.261224.33286",
+          "luci-app-statistics": "0.261224.33286",
+          "luci-app-ttyd": "0.261224.33286",
+          "luci-i18n-autoreboot-zh-cn": "0.261224.33286",
+          "luci-i18n-commands-zh-cn": "0.261224.33286",
+          "luci-i18n-statistics-zh-cn": "0.261224.33286",
+          "luci-i18n-ttyd-zh-cn": "0.261224.33286",
+          "picocom": "3.1-r5",
+          "rrdtool1": "1.0.50-r7",
+          "ttyd": "1.7.7-r2"
+        },
+        "changed_packages": {
+          "base-files": {
+            "v4_actions": "0~ab8b7c8",
+            "v5_local": "270102.48403~d839db1"
+          },
+          "libqmodem-sms": {
+            "v4_actions": "3.4.0_rc3-r1",
+            "v5_local": "3.4.0_rc3-r0"
+          },
+          "luci": {
+            "v4_actions": "26.358.33286~d350e7c",
+            "v5_local": "0.261224.33286"
+          },
+          "luci-app-ds100": {
+            "v4_actions": "0",
+            "v5_local": "0.261229.37143"
+          },
+          "luci-app-firewall": {
+            "v4_actions": "26.358.33286~d350e7c",
+            "v5_local": "0.261224.33286"
+          },
+          "luci-app-package-manager": {
+            "v4_actions": "26.358.33286~d350e7c",
+            "v5_local": "0.261224.33286"
+          },
+          "luci-base": {
+            "v4_actions": "26.358.33286~d350e7c",
+            "v5_local": "0.270102.49298"
+          },
+          "luci-i18n-base-zh-cn": {
+            "v4_actions": "26.358.33286~d350e7c",
+            "v5_local": "0.261224.33286"
+          },
+          "luci-i18n-ds100-zh-cn": {
+            "v4_actions": "0",
+            "v5_local": "0.261229.37149"
+          },
+          "luci-i18n-firewall-zh-cn": {
+            "v4_actions": "26.358.33286~d350e7c",
+            "v5_local": "0.261224.33286"
+          },
+          "luci-i18n-package-manager-zh-cn": {
+            "v4_actions": "26.358.33286~d350e7c",
+            "v5_local": "0.261224.33286"
+          },
+          "luci-i18n-qmodem-next-zh-cn": {
+            "v4_actions": "27.002.29413~8decc04",
+            "v5_local": "0.261122.28011"
+          },
+          "luci-lib-uqr": {
+            "v4_actions": "26.358.33286~d350e7c",
+            "v5_local": "0.261224.33286"
+          },
+          "luci-light": {
+            "v4_actions": "26.358.33286~d350e7c",
+            "v5_local": "0.261224.33286"
+          },
+          "luci-mod-admin-full": {
+            "v4_actions": "26.358.33286~d350e7c",
+            "v5_local": "0.261224.33286"
+          },
+          "luci-mod-network": {
+            "v4_actions": "26.358.33286~d350e7c",
+            "v5_local": "0.261224.33286"
+          },
+          "luci-mod-status": {
+            "v4_actions": "26.358.33286~d350e7c",
+            "v5_local": "0.261224.33286"
+          },
+          "luci-mod-system": {
+            "v4_actions": "26.358.33286~d350e7c",
+            "v5_local": "0.261224.33286"
+          },
+          "luci-proto-ipv6": {
+            "v4_actions": "26.358.33286~d350e7c",
+            "v5_local": "0.261224.33286"
+          },
+          "luci-proto-ppp": {
+            "v4_actions": "26.358.33286~d350e7c",
+            "v5_local": "0.261224.33286"
+          },
+          "luci-theme-bootstrap": {
+            "v4_actions": "26.358.33286~d350e7c",
+            "v5_local": "0.261224.33286"
+          },
+          "modem_scan": {
+            "v4_actions": "3.4.0_rc3-r1",
+            "v5_local": "3.4.0_rc3-r0"
+          },
+          "qmodem": {
+            "v4_actions": "3.4.0_rc3-r1",
+            "v5_local": "3.4.0_rc3-r0"
+          },
+          "qmodem-settings": {
+            "v4_actions": "3.4.0_rc3-r1",
+            "v5_local": "3.4.0_rc3-r0"
+          },
+          "qmodem-smsd": {
+            "v4_actions": "3.4.0_rc3-r1",
+            "v5_local": "3.4.0_rc3-r0"
+          },
+          "sms-forwarder-next": {
+            "v4_actions": "3.4.0_rc3-r1",
+            "v5_local": "3.4.0_rc3-r0"
+          },
+          "sms-tool_q": {
+            "v4_actions": "3.4.0_rc3-r1",
+            "v5_local": "3.4.0_rc3-r0"
+          },
+          "tom_modem": {
+            "v4_actions": "3.4.0_rc3-r1",
+            "v5_local": "3.4.0_rc3-r0"
+          },
+          "ubus-at-daemon": {
+            "v4_actions": "3.4.0_rc3-r1",
+            "v5_local": "3.4.0_rc3-r0"
+          }
+        },
+        "removed_packages": [],
+        "plugins": {
+          "luci-app-ttyd": {
+            "version": "0.261224.33286",
+            "purpose": "web terminal",
+            "requires": "ttyd 1.7.7-r2",
+            "i18n": "luci-i18n-ttyd-zh-cn"
+          },
+          "luci-app-autoreboot": {
+            "version": "0.261224.33286",
+            "purpose": "scheduled reboot",
+            "i18n": "luci-i18n-autoreboot-zh-cn"
+          },
+          "luci-app-commands": {
+            "version": "0.261224.33286",
+            "purpose": "custom shell/AT/reboot-modem commands",
+            "i18n": "luci-i18n-commands-zh-cn"
+          },
+          "logrotate": {
+            "version": "3.22.0-r2",
+            "purpose": "log rotation"
+          },
+          "luci-app-statistics": {
+            "version": "0.261224.33286",
+            "purpose": "collectd CPU/memory/load/interface/network/WiFi statistics",
+            "i18n": "luci-i18n-statistics-zh-cn"
+          },
+          "picocom": {
+            "version": "3.1-r5",
+            "purpose": "serial terminal; chosen instead of minicom"
+          },
+          "usbutils": {
+            "version": "020-r1",
+            "purpose": "lsusb/usb-devices; already present in V4"
+          },
+          "luci-app-netdata": {
+            "status": "not added",
+            "reason": "netdata C++/protobuf/libuv/bash runtime is heavy for 256MiB RAM; use luci-app-statistics"
+          },
+          "minicom": {
+            "status": "not added",
+            "reason": "picocom chosen for picocom-or-minicom"
+          }
+        },
+        "local_feed_snapshot": {
+          "note": "Local existing feed snapshots are older than V4 Actions pins; added plugin packages exist and were compiled. Versions of many base packages differ from V4; listed in changed_packages.",
+          "luci_base_v5": "0.270102.49298",
+          "qmodem_v5": "3.4.0_rc3-r0",
+          "qmodem_feed_release_diff": "local snapshot r0 vs GitHub Actions V4 r1; slim Makefile from ds100-rg200u-slim applied"
+        },
+        "local_build_issues_resolved": [
+          "first attempt used ds100-fip-builder with mawk, failed target config selection; switched to ds100-immortalwrt-builder with gawk",
+          "collectd-5.13.2 tar download stalled; placed hash-verified tarball from sources.cdn.openwrt.org into local dl cache and restarted container"
+        ],
+        "outputs": {
+          "sysupgrade": {
+            "file": "DS100_V5_ImmortalWrt_256m_squashfs-sysupgrade.bin",
+            "size": 16548114,
+            "sha256": "2b90851eef6b9a7e84d0a85d237694f29e0dbeb3c2653ad6ddc5e702932297aa"
+          },
+          "initramfs": {
+            "file": "DS100_V5_ImmortalWrt_256m_initramfs-kernel.bin",
+            "size": 15556044,
+            "sha256": "47bc649697ea349de0c3a50310ed812e0e7c73f26513bf83b73876a6c4c00f41"
+          },
+          "manifest": {
+            "file": "DS100_V5_ImmortalWrt_256m.manifest",
+            "size": 7499,
+            "sha256": "0014077e5337d93834fcce60a512a4c5606422750016018ccf0e8937d4277c44"
+          },
+          "packages_zip": {
+            "file": "DS100_V5_ImmortalWrt_256m_packages.zip",
+            "size": 11743488,
+            "sha256": "8f6fea0a9655947cb0b43d8dd8d202d45fbc027d1c814a8890646889102f1ec4",
+            "apk_count": 159
+          },
+          "bundle": {
+            "file": "DS100_V5_ImmortalWrt_20270102_bundle.zip",
+            "size": 43870969,
+            "sha256": "99271dcbd32730bcd513536b36d1a268331b22536c700a38a17e2cc201795ada"
+          },
+          "build_log_zip": {
+            "file": "DS100_V5_ImmortalWrt_build-log.zip",
+            "size": 53492,
+            "sha256": "305a3c0cea3db2ca2066f7a1d4718c69ea0596c2bbbe18e074f3c5196111b000"
+          }
+        },
+        "verified": [
+          "local make -j8 V=s exited0 and generated target firmware",
+          "sha256sum -c out-v5/sha256sums 3/3 OK",
+          "manifest V5 count249 vs V4 222; added27 removed0",
+          "requested apps present including zh-cn i18n; usbutils present; picocom present",
+          "qfirehose, qmodem-seal, ndisc6, uqmi, quectel-CM-5G-M, QMI drivers, generic USB extras remain absent",
+          "netdata and minicom absent",
+          "159 APK files with exact manifest name/version collected, packages sha256sums regenerated"
+        ],
+        "hardware_tested": false,
+        "hardware_test_notes": "Local compile/static verification only; web terminal, autoreboot, commands, statistics, logrotate rotation, picocom and RG200U-CN operation not yet hardware-tested."
       }
     }
   ],
@@ -353,9 +614,10 @@
     "firmware_sequence": [
       "V1",
       "V2 (old release removed)",
-      "V3 (successful full build; previous)",
-      "V4 (current published RG200U-CN slim, Actions success 2027-01-02)",
-      "V5 (next)"
+      "V3 (GitHub Actions full build; historical)",
+      "V4 (GitHub Actions RG200U-CN slim; previous)",
+      "V5 (current local-Docker build with ops plugins)",
+      "V6 (next)"
     ],
     "fip_sequence": [
       "new V1 (diagnostic, replaced)",
@@ -583,7 +845,7 @@
   "initial_root_password": "root",
   "source_snapshots": "files-v2/README.md",
   "release_notes": {
-    "firmware": "docs/DS100_V4_FIRMWARE_RELEASE.md",
+    "firmware": "docs/DS100_V5_FIRMWARE_RELEASE.md",
     "fip": "docs/DS100_FIP_RELEASE.md"
   },
   "version_scheme": {
@@ -598,8 +860,10 @@
     "mtd_layout": "230m"
   },
   "retained_release_only": {
-    "firmware_release_tag": "ds100-v4-20270102",
+    "firmware_release_tag": "ds100-v5-20270102",
+    "previous_firmware_tag": "ds100-v4-20270102",
     "fip_tag": "ds100-fip-v3-20261231",
-    "note": "GitHub API release list at 2027-01-02 after V4 publication shows only these two releases. Older firmware V3 and FIP V2 no longer present remotely; local historical outputs remain."
-  }
+    "note": "V5 local build published; V4 remains previous firmware; FIP V3 current. Old V1-V3 firmware/FIP V2 are not present in current GitHub release list."
+  },
+  "wps_polarity": "GPIO_ACTIVE_LOW in Linux DS100 DTS since V4; V5 source d839db1 inherits it."
 }
